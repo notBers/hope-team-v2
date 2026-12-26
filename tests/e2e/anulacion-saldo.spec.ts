@@ -32,7 +32,7 @@ async function clienteCon(email: string) {
 }
 
 function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 
 // Mes siguiente completo: las tarifas iniciales rigen desde que se creó la base.
@@ -63,7 +63,7 @@ async function captura(page: Page, testInfo: TestInfo, nombre: string) {
 // La familia queda con deuda y alumnos en un grupo: entraría en la vista
 // previa de avisos.spec.ts. Usa el mismo turno que esa prueba y la de caja.
 async function conTurno<T>(fn: () => Promise<T>): Promise<T> {
-  const ruta = join(tmpdir(), "leones-fc-cola-envios.lock");
+  const ruta = join(tmpdir(), "hope-team-cola-envios.lock");
   for (;;) {
     try {
       mkdirSync(ruta);
@@ -166,7 +166,7 @@ async function recorrido(browser: Browser, testInfo: TestInfo) {
 
   // 2. La familia ve el saldo aplicado.
   const representante = await ingresar(browser, correo, "/acceso", /\/familia\/inicio$/);
-  await representante.page.goto("/familia/pagos");
+  await representante.page.goto("/portal/pagos");
   const resumen = representante.page.getByLabel("Resumen de pagos");
   await expect(resumen).toContainText("Saldo pendiente$20.00");
   await expect(resumen).toContainText("Saldo a favor$0.00");

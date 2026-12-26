@@ -95,7 +95,7 @@ test("foto de perfil: carga con recorte, fichas, sustitución, retiro, vínculo 
   const familia = await ingresar(browser, datos.correo);
   const page = familia.page;
 
-  await page.goto(`/familia/documentos?alumno=${datos.alumno}`);
+  await page.goto(`/portal/documentos?alumno=${datos.alumno}`);
   const tarjeta = page.getByRole("region", { name: "Foto de perfil" });
   await expect(tarjeta.getByText("Sin foto", { exact: true })).toBeVisible();
   await expect(tarjeta.getByRole("img", { name: `${datos.nombre} sin foto` })).toHaveText("VS");
@@ -151,7 +151,7 @@ test("foto de perfil: carga con recorte, fichas, sustitución, retiro, vínculo 
   await captura(page, testInfo, "03-familia-foto-guardada");
 
   // Ficha familiar con la misma versión.
-  await page.goto(`/familia/alumnos/${datos.alumno}`);
+  await page.goto(`/portal/alumnos/${datos.alumno}`);
   expect(await srcFoto(page.getByRole("img", { name: `Foto de ${datos.nombre}` }))).toBe(v1);
   await captura(page, testInfo, "04-familia-ficha");
 
@@ -171,7 +171,7 @@ test("foto de perfil: carga con recorte, fichas, sustitución, retiro, vínculo 
   expect(await estado(page, "/fotos/..%2F..%2Fetc")).toBe(404);
 
   // Sustitución: la URL anterior deja de servir para todos y su objeto se elimina.
-  await page.goto(`/familia/documentos?alumno=${datos.alumno}`);
+  await page.goto(`/portal/documentos?alumno=${datos.alumno}`);
   const v2 = await guardar(page, await ilustracion("#555B63", "#F5F6F7", "Foto de prueba 2"), "valentina-2.jpg", "Foto sustituida.", "Sustituir foto");
   expect(v2).not.toBe(v1);
   expect(await estado(page, v1)).toBe(404);
@@ -219,7 +219,7 @@ test("foto de perfil: carga con recorte, fichas, sustitución, retiro, vínculo 
       .error,
   ).toBeNull();
   expect(await estado(page, v4)).toBe(404);
-  await page.goto("/familia/documentos");
+  await page.goto("/portal/documentos");
   await expect(page.getByText("Tu cuenta todavía no tiene alumnos vinculados.")).toBeVisible();
   expect(await estado(admin.page, v4)).toBe(200);
 

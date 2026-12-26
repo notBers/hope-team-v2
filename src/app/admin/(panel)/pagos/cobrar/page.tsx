@@ -11,7 +11,7 @@ import { textoDolares } from "../../../../../modules/finanzas/cobros/reparto";
 import { RevisionCobro } from "../../../../../modules/finanzas/cobros/revision-cobro";
 import { hoyEnQuito } from "../../../../../modules/finanzas/planes/vigencia";
 
-export const metadata: Metadata = { title: "Registrar pago | Administración Leones FC" };
+export const metadata: Metadata = { title: "Registrar pago" };
 
 // Pago recibido en oficina y saldo a favor de una familia, con el mismo
 // reparto que la revisión de comprobantes (T027, PR B).

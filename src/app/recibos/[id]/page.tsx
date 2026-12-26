@@ -6,10 +6,10 @@ import { obtenerPago } from "../../../modules/finanzas/cobros/datos";
 import { describirPeriodo, disponiblePago, numeroRecibo, textoMedio } from "../../../modules/finanzas/cobros/saldos";
 import { formatearDia } from "../../../modules/finanzas/planes/vigencia";
 import { ClubHeader } from "../../../shared/club-header";
-import { formatUsd } from "../../../shared/format-usd";
+import { formatMxn } from "../../../shared/format-mxn";
 import { createSupabaseServerClient } from "../../../shared/supabase/server";
 
-export const metadata: Metadata = { title: "Recibo | Leones FC" };
+export const metadata: Metadata = { title: "Recibo" };
 
 // Recibo interno de un pago validado. La familia que pagó y la administración
 // lo ven; para cualquier otra sesión no existe. No es una factura.
@@ -41,7 +41,7 @@ export default async function ReciboPage({ params }: PageProps<"/recibos/[id]">)
           Recibo {numeroRecibo(pago.recibo_numero)}
           {anulado ? <span className="status-tag pago-anulado">Anulado</span> : null}
         </h1>
-        <p className="admin-lead">Recibo interno de Academia Leones FC. No es un comprobante tributario.</p>
+        <p className="admin-lead">Recibo interno de Academia Hope Team. No es un comprobante tributario.</p>
         {anulado ? (
           <p className="receipt-anulado" role="note">
             Este recibo se anuló el {formatearFecha(pago.anulado_en!)} porque el pago se validó por error. No acredita ningún pago y no
@@ -55,7 +55,7 @@ export default async function ReciboPage({ params }: PageProps<"/recibos/[id]">)
           </div>
           <div>
             <dt>Importe recibido</dt>
-            <dd>{formatUsd(pago.importe_centavos)}</dd>
+            <dd>{formatMxn(pago.importe_centavos)}</dd>
           </div>
           <div>
             <dt>Medio</dt>
@@ -87,13 +87,13 @@ export default async function ReciboPage({ params }: PageProps<"/recibos/[id]">)
             {aplicados.map((c) => (
               <li key={c.cargoId}>
                 <strong>{c.descripcion}</strong>
-                <span>{formatUsd(c.centavos)}</span>
+                <span>{formatMxn(c.centavos)}</span>
               </li>
             ))}
           </ul>
         )}
         <p className="receipt-total">
-          Saldo a favor: <strong>{formatUsd(disponiblePago(pago, pago.aplicado))}</strong>
+          Saldo a favor: <strong>{formatMxn(disponiblePago(pago, pago.aplicado))}</strong>
         </p>
       </main>
     </>

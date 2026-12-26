@@ -15,7 +15,7 @@ type Props = {
   reglas: (previo: EstadoReglasFicticias, form: FormData) => Promise<EstadoReglasFicticias>;
 };
 
-const hora = new Intl.DateTimeFormat("es-EC", { timeZone: "America/Guayaquil", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const hora = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export function Simulador({ telefonos, relojInicial, conversar, reglas }: Props) {
   const inicial: EstadoSimuladorBot = { telefono: telefonos[0]?.telefono ?? "", reloj: relojInicial, familias: 6, conversacion: [], estado: { bajas: [], sesiones: {} } };

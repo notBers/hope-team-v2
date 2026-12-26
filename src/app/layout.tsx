@@ -1,17 +1,20 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import "@fontsource-variable/inter-tight";
-import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/archivo/wdth.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Inicio familiar | Leones FC",
-  description: "Pantalla de muestra de la academia Leones FC.",
+  title: { default: "Hope Team", template: "%s · Hope Team" },
+  description: "Academia y equipo de ciclismo de montaña.",
+  icons: { icon: "/marca/aro.png", apple: "/marca/aro.png" },
+  robots: { index: false, follow: false },
 };
+
+export const viewport: Viewport = { themeColor: "#050506", colorScheme: "dark" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es-EC">
+    <html lang="es-MX">
       <body>{children}</body>
     </html>
   );

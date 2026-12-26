@@ -1,6 +1,6 @@
 import type { EstadoFormulario } from "../../academia/admin/acciones";
 import { FormularioAccion } from "../../academia/admin/formulario-accion";
-import { formatUsd } from "../../../shared/format-usd";
+import { formatMxn } from "../../../shared/format-mxn";
 import { anularBeneficio, anularPlan, asignarPlan, finalizarBeneficio, finalizarPlan, registrarBeneficio } from "./acciones";
 import type { Beneficio, Plan, PlanAlumno } from "./datos";
 import { maximoMotivo, modalidades, tiposBeneficio } from "./validacion";
@@ -32,11 +32,11 @@ function textoReferencia(r: Referencia): string {
     case "sin_tarifa":
       return "El plan no tiene tarifa vigente.";
     case "tarifa":
-      return `Tarifa ${formatUsd(r.centavos)}.`;
+      return `Tarifa ${formatMxn(r.centavos)}.`;
     case "con_beneficio":
-      return `Tarifa ${formatUsd(r.tarifa)}; con el beneficio, ${formatUsd(r.centavos)}.`;
+      return `Tarifa ${formatMxn(r.tarifa)}; con el beneficio, ${formatMxn(r.centavos)}.`;
     case "acumulacion_pendiente":
-      return `Tarifa ${formatUsd(r.tarifa)} y ${r.beneficios} beneficios vigentes. La acumulación no está confirmada: revisa el importe a mano.`;
+      return `Tarifa ${formatMxn(r.tarifa)} y ${r.beneficios} beneficios vigentes. La acumulación no está confirmada: revisa el importe a mano.`;
   }
 }
 

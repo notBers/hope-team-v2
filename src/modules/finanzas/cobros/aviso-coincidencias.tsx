@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatUsd } from "../../../shared/format-usd";
+import { formatMxn } from "../../../shared/format-mxn";
 import { formatearDia } from "../planes/vigencia";
 import { textoMotivoCoincidencia, type CoincidenciaPago } from "./coincidencias";
 import { numeroRecibo, textoMedio } from "./saldos";
@@ -19,7 +19,7 @@ export function AvisoCoincidencias({ coincidencias, id }: { coincidencias: Coinc
           {coincidencias.map((c) => (
             <li key={c.id}>
               <Link href={`/admin/pagos/${c.id}`} target="_blank" rel="noopener">
-                {c.recibo_numero !== null ? `Recibo ${numeroRecibo(c.recibo_numero)}` : "Comprobante"} · {formatUsd(c.importe_centavos)}
+                {c.recibo_numero !== null ? `Recibo ${numeroRecibo(c.recibo_numero)}` : "Comprobante"} · {formatMxn(c.importe_centavos)}
               </Link>
               <span>
                 {textoMedio[c.medio]} del {formatearDia(c.fecha_pago)}

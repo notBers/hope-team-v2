@@ -5,7 +5,7 @@ import type { SesionAgenda } from "./datos";
 import { diaEnQuito, diasDeSemana, horaEnQuito, nombreDia, rangoSemana } from "./fechas";
 
 // Agenda semanal compartida por administración, familias y responsables. Cada
-// día lista sus sesiones en hora de Quito. Solo la administración enlaza al detalle.
+// día lista sus sesiones en hora de México. Solo la administración enlaza al detalle.
 
 export function NavegacionSemana({ lunes, ruta, extra }: { lunes: string; ruta: string; extra?: Record<string, string> }) {
   const enlace = (semana: string) => {

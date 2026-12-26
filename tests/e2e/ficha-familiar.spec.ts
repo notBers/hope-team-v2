@@ -35,7 +35,7 @@ test("ficha familiar: grupo, plan, documentos y trámites del alumno, con cambio
   await ingresar(page, andrade);
   const tarjeta = page.getByRole("list", { name: "Alumnos" }).getByRole("listitem").filter({ hasText: "Mateo Andrade" });
   await tarjeta.getByRole("link", { name: "Ver alumno" }).click();
-  await expect(page).toHaveURL(new RegExp(`/familia/alumnos/${mateo}$`));
+  await expect(page).toHaveURL(new RegExp(`/portal/alumnos/${mateo}$`));
   await expect(page.getByRole("heading", { level: 1, name: "Mateo Andrade" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Familia", exact: true }).getByRole("link", { name: "Inicio", exact: true })).toHaveAttribute(
     "aria-current",
@@ -55,10 +55,10 @@ test("ficha familiar: grupo, plan, documentos y trámites del alumno, con cambio
 
   const tramites = page.getByRole("navigation", { name: "Trámites" });
   await expect(tramites.getByRole("link")).toHaveText(["Documentos", "Pagos", "Calendario", "Asistencia"]);
-  await expect(tramites.getByRole("link", { name: "Documentos" })).toHaveAttribute("href", `/familia/documentos?alumno=${mateo}`);
-  await expect(tramites.getByRole("link", { name: "Pagos" })).toHaveAttribute("href", `/familia/pagos#alumno-${mateo}`);
-  await expect(tramites.getByRole("link", { name: "Calendario" })).toHaveAttribute("href", "/familia/calendario");
-  await expect(tramites.getByRole("link", { name: "Asistencia" })).toHaveAttribute("href", `/familia/asistencia#alumno-${mateo}`);
+  await expect(tramites.getByRole("link", { name: "Documentos" })).toHaveAttribute("href", `/portal/documentos?alumno=${mateo}`);
+  await expect(tramites.getByRole("link", { name: "Pagos" })).toHaveAttribute("href", `/portal/pagos#alumno-${mateo}`);
+  await expect(tramites.getByRole("link", { name: "Calendario" })).toHaveAttribute("href", "/portal/calendario");
+  await expect(tramites.getByRole("link", { name: "Asistencia" })).toHaveAttribute("href", `/portal/asistencia#alumno-${mateo}`);
   await captura(page, testInfo, "01-ficha-completa");
 
   // Con teclado: después de «Volver al inicio» llegan los alumnos de la cuenta.
@@ -68,21 +68,21 @@ test("ficha familiar: grupo, plan, documentos y trámites del alumno, con cambio
   await page.keyboard.press("Tab");
   await expect(cambio.getByRole("link", { name: "Lucía Andrade" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`/familia/alumnos/${lucia}$`));
+  await expect(page).toHaveURL(new RegExp(`/portal/alumnos/${lucia}$`));
   await expect(page.getByRole("heading", { level: 1, name: "Lucía Andrade" })).toBeVisible();
   await expect(datos.first()).toHaveText("Sub 10 femenino A");
 
   // El acceso a Documentos abre el alumno elegido.
   await page.getByRole("navigation", { name: "Trámites" }).getByRole("link", { name: "Documentos" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`/familia/documentos\\?alumno=${lucia}$`));
+  await expect(page).toHaveURL(new RegExp(`/portal/documentos\\?alumno=${lucia}$`));
   await expect(page.getByRole("heading", { level: 2, name: "Lucía Andrade" })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "Lucía Andrade" })).toBeVisible();
 
   // Pagos se abre en la sección del alumno; los importes se consultan allí.
   await page.getByRole("navigation", { name: "Trámites" }).getByRole("link", { name: "Pagos" }).click();
-  await expect(page).toHaveURL(new RegExp(`/familia/pagos#alumno-${lucia}$`));
+  await expect(page).toHaveURL(new RegExp(`/portal/pagos#alumno-${lucia}$`));
   await expect(page.locator(`[id="alumno-${lucia}"]`)).toBeInViewport();
   await page.goBack();
 
@@ -135,7 +135,7 @@ test("ficha familiar: datos parciales, alumno archivado y vínculos revocados o 
 
   // Archivado, revocado, futuro, ajeno e inexistente responden igual.
   for (const id of [alumnos.archivado.id, alumnos.revocado.id, alumnos.futuro.id, mateo, randomUUID()]) {
-    const respuesta = await page.goto(`/familia/alumnos/${id}`);
+    const respuesta = await page.goto(`/portal/alumnos/${id}`);
     expect(respuesta?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Alumno no disponible" })).toBeVisible();
     await expect(page.locator("main")).not.toContainText(/Ramiro|Sara|Tobías|Mateo/);
@@ -144,14 +144,14 @@ test("ficha familiar: datos parciales, alumno archivado y vínculos revocados o 
 });
 
 test("ficha familiar: otra familia no abre la ficha por URL directa y sin sesión se pide acceso", async ({ page }, testInfo) => {
-  const anonima = await page.goto(`/familia/alumnos/${mateo}`);
+  const anonima = await page.goto(`/portal/alumnos/${mateo}`);
   expect(anonima?.status()).toBe(200);
   await expect(page).toHaveURL(/\/acceso\?siguiente=/);
   await expect(page.getByText(/Mateo|Sub 12 masculino A/)).toHaveCount(0);
 
   await ingresar(page, benitez);
   for (const id of [mateo, lucia]) {
-    const respuesta = await page.goto(`/familia/alumnos/${id}`);
+    const respuesta = await page.goto(`/portal/alumnos/${id}`);
     expect(respuesta?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Alumno no disponible" })).toBeVisible();
     await expect(page.locator("main")).not.toContainText(/Mateo|Lucía|Sub 12 masculino A|Sub 10 femenino A|Mensualidad/);

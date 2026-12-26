@@ -3,8 +3,8 @@ export function estaVigente(desde: string, hasta: string | null, ahora: Date = n
   return new Date(desde) <= ahora && (hasta === null || new Date(hasta) > ahora);
 }
 
-const formato = new Intl.DateTimeFormat("es-EC", {
-  timeZone: "America/Guayaquil",
+const formato = new Intl.DateTimeFormat("es-MX", {
+  timeZone: "America/Mexico_City",
   day: "numeric",
   month: "short",
   year: "numeric",
@@ -13,7 +13,7 @@ const formato = new Intl.DateTimeFormat("es-EC", {
   hourCycle: "h23",
 });
 
-// Las fechas se guardan en UTC y se muestran con la hora de Quito.
+// Las fechas se guardan en UTC y se muestran con la hora de México.
 export function formatearFecha(valor: string): string {
   return formato.format(new Date(valor));
 }

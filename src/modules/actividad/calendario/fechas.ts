@@ -1,9 +1,9 @@
 import { hoyEnQuito, sumarDias } from "../../finanzas/planes/vigencia";
 
-// El calendario se muestra por semanas de lunes a domingo en hora de Quito
-// (America/Guayaquil, UTC−5 todo el año).
+// El calendario se muestra por semanas de lunes a domingo en hora de México
+// (America/Mexico_City, UTC−5 todo el año).
 
-export const zonaClub = "America/Guayaquil";
+export const zonaClub = "America/Mexico_City";
 const dia = /^\d{4}-\d{2}-\d{2}$/;
 
 export function esDia(valor: unknown): valor is string {
@@ -35,7 +35,7 @@ export function diaEnQuito(instante: string): string {
   return hoyEnQuito(new Date(instante));
 }
 
-const formatoHora = new Intl.DateTimeFormat("es-EC", { timeZone: zonaClub, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const formatoHora = new Intl.DateTimeFormat("es-MX", { timeZone: zonaClub, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 export function horaEnQuito(instante: string): string {
   return formatoHora.format(new Date(instante));
@@ -45,8 +45,8 @@ export function minutosEntre(inicio: string, fin: string): number {
   return Math.round((new Date(fin).getTime() - new Date(inicio).getTime()) / 60_000);
 }
 
-const formatoDiaLargo = new Intl.DateTimeFormat("es-EC", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
-const formatoDiaCorto = new Intl.DateTimeFormat("es-EC", { timeZone: "UTC", day: "numeric", month: "short" });
+const formatoDiaLargo = new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+const formatoDiaCorto = new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", day: "numeric", month: "short" });
 
 export function nombreDia(valor: string): string {
   const texto = formatoDiaLargo.format(new Date(`${valor}T00:00:00Z`));

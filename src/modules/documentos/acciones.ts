@@ -41,8 +41,8 @@ export async function subirDocumento(alumnoId: string, tipoId: string, _previo: 
     return error(mensajeDeError(registro.error));
   }
 
-  revalidatePath("/familia/documentos");
-  revalidatePath("/familia/inicio");
+  revalidatePath("/portal/documentos");
+  revalidatePath("/portal/inicio");
   return { ok: "Documento recibido. La administración lo revisará.", vez: Date.now() };
 }
 

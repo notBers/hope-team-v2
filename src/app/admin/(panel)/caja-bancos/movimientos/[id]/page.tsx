@@ -19,9 +19,9 @@ import { maximoConcepto, maximoReferenciaMovimiento } from "../../../../../../mo
 import { centavosATexto } from "../../../../../../modules/finanzas/cobros/validacion";
 import { maximoMotivo } from "../../../../../../modules/finanzas/planes/validacion";
 import { formatearDia, hoyEnQuito } from "../../../../../../modules/finanzas/planes/vigencia";
-import { formatUsd } from "../../../../../../shared/format-usd";
+import { formatMxn } from "../../../../../../shared/format-mxn";
 
-export const metadata: Metadata = { title: "Movimiento | Administración Leones FC" };
+export const metadata: Metadata = { title: "Movimiento" };
 
 export default async function MovimientoPage({ params, searchParams }: PageProps<"/admin/caja-bancos/movimientos/[id]">) {
   const { id } = await params;
@@ -50,7 +50,7 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
       <div className="admin-heading">
         <div>
           <h1>
-            {m.concepto} · {formatUsd(m.importe_centavos)}
+            {m.concepto} · {formatMxn(m.importe_centavos)}
           </h1>
           <p className="admin-lead">
             {textoTipoMovimiento[m.tipo]} en {m.cuenta} del {formatearDia(m.fecha)}
@@ -171,10 +171,10 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
                 <div>
                   <strong>
                     {r.id === m.id ? (
-                      `${textoEstadoMovimiento[estadoMovimiento(r, revertidos)]}: ${formatUsd(r.importe_centavos)} · ${r.cuenta}`
+                      `${textoEstadoMovimiento[estadoMovimiento(r, revertidos)]}: ${formatMxn(r.importe_centavos)} · ${r.cuenta}`
                     ) : (
                       <Link href={`/admin/caja-bancos/movimientos/${r.id}`}>
-                        {textoEstadoMovimiento[estadoMovimiento(r, revertidos)]}: {formatUsd(r.importe_centavos)} · {r.cuenta}
+                        {textoEstadoMovimiento[estadoMovimiento(r, revertidos)]}: {formatMxn(r.importe_centavos)} · {r.cuenta}
                       </Link>
                     )}
                   </strong>

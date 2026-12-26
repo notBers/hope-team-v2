@@ -150,7 +150,7 @@ export function leerFiltrosCuenta(p: ParametrosUrl): FiltrosCuenta {
 }
 
 export function rutaCuenta(f: FiltrosCuenta): string {
-  return construirRuta("/familia/pagos", {
+  return construirRuta("/portal/pagos", {
     alumno: f.alumno,
     anio: f.anio,
     pagos: textoCursor(f.pagos),

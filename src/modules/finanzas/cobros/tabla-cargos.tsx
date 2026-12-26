@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { formatUsd } from "../../../shared/format-usd";
+import { formatMxn } from "../../../shared/format-mxn";
 import { formatearDia } from "../planes/vigencia";
 import type { Cargo } from "./datos";
 import { describirPeriodo, detalleImporte, estadoCargo, saldoCargo, textoEstadoCargo } from "./saldos";
@@ -58,9 +58,9 @@ export function TablaCargos({
                 {acciones ? acciones(cargo) : null}
               </th>
               <td data-etiqueta="Vence">{formatearDia(cargo.vence_el)}</td>
-              <td data-etiqueta="Importe">{formatUsd(cargo.importe_centavos)}</td>
-              <td data-etiqueta="Aplicado">{formatUsd(cargo.aplicado)}</td>
-              <td data-etiqueta="Saldo">{formatUsd(saldoCargo(cargo, cargo.aplicado))}</td>
+              <td data-etiqueta="Importe">{formatMxn(cargo.importe_centavos)}</td>
+              <td data-etiqueta="Aplicado">{formatMxn(cargo.aplicado)}</td>
+              <td data-etiqueta="Saldo">{formatMxn(saldoCargo(cargo, cargo.aplicado))}</td>
               <td data-etiqueta="Estado">
                 <span className={`estado-tag cargo-${estado}`}>{textoEstadoCargo[estado]}</span>
               </td>

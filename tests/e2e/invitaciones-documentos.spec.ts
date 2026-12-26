@@ -160,7 +160,7 @@ test("la familia sube un documento, recibe una corrección y lo sustituye conser
     const tarjeta = familia.page.getByRole("list", { name: "Alumnos" }).getByRole("listitem").filter({ hasText: alumno });
     await expect(tarjeta).toContainText("Documentos: 3 por subir.");
     await tarjeta.getByRole("link", { name: "Documentos" }).click();
-    await expect(familia.page).toHaveURL(new RegExp(`/familia/documentos\\?alumno=${alumnoId}$`));
+    await expect(familia.page).toHaveURL(new RegExp(`/portal/documentos\\?alumno=${alumnoId}$`));
     await expect(familia.page.getByRole("heading", { name: alumno, level: 2 })).toBeVisible();
     const certificado = familia.page.getByRole("listitem").filter({ has: familia.page.getByRole("heading", { name: "Certificado médico" }) });
 
@@ -189,7 +189,7 @@ test("la familia sube un documento, recibe una corrección y lo sustituye conser
     expect((await request.get(archivoV1)).status()).toBe(404);
     const otra = await ingresar(browser, benitez);
     expect((await otra.page.request.get(archivoV1)).status()).toBe(404);
-    await otra.page.goto(`/familia/documentos?alumno=${alumnoId}`);
+    await otra.page.goto(`/portal/documentos?alumno=${alumnoId}`);
     await expect(otra.page.getByText(nombres)).toHaveCount(0);
     await otra.cerrar();
 
@@ -253,7 +253,7 @@ test("Storage bloquea el acceso directo y la descarga verifica la relación vige
   const familia = await ingresar(browser, carrera);
 
   try {
-    await familia.page.goto(`/familia/documentos?alumno=${alumnoId}`);
+    await familia.page.goto(`/portal/documentos?alumno=${alumnoId}`);
     const formulario = familia.page.getByRole("form", { name: `Documento de identidad de ${nombres}` });
     await formulario.getByLabel("Archivo").setInputFiles({ name: "identidad.pdf", mimeType: "application/pdf", buffer: await pdf() });
     await formulario.getByRole("button", { name: "Subir documento" }).click();

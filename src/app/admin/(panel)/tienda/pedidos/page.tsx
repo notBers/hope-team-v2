@@ -7,11 +7,11 @@ import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
 import { liberarReservasVencidas } from "../../../../../modules/tienda/acciones";
 import { listarPedidos, type BandejaPedidos } from "../../../../../modules/tienda/datos";
 import { bandejasPedidos, textoEstadoPedido, textoPagoPedido } from "../../../../../modules/tienda/textos";
-import { formatUsd } from "../../../../../shared/format-usd";
+import { formatMxn } from "../../../../../shared/format-mxn";
 import { Paginacion, ResumenResultados } from "../../../../../shared/listado";
 import { construirRuta, leerPagina, TAMANO_PAGINA, valor } from "../../../../../shared/listados";
 
-export const metadata: Metadata = { title: "Pedidos de la tienda | Administración Leones FC" };
+export const metadata: Metadata = { title: "Pedidos de la tienda" };
 
 export default async function PedidosAdminPage({ searchParams }: PageProps<"/admin/tienda/pedidos">) {
   const { supabase } = await exigirAdministrador("/admin/tienda/pedidos");
@@ -56,14 +56,14 @@ export default async function PedidosAdminPage({ searchParams }: PageProps<"/adm
               <div className="document-heading">
                 <h2 className="tienda-pedido-titulo">
                   <Link href={`/admin/tienda/pedidos/${p.id}`}>
-                    {p.numero_texto} · {p.familia} · {formatUsd(p.total_centavos)}
+                    {p.numero_texto} · {p.familia} · {formatMxn(p.total_centavos)}
                   </Link>
                 </h2>
                 <span className={`status-tag ${p.estado === "confirmado" ? `pedido-pago-${p.pago}` : `pedido-${p.estado}`}`}>{p.estado === "confirmado" ? textoPagoPedido[p.pago] : textoEstadoPedido[p.estado]}</span>
               </div>
               <p className="admin-fact">
                 Confirmado {formatearFecha(p.confirmado_en)}
-                {p.estado === "confirmado" ? ` · pendiente ${formatUsd(p.pendiente_centavos)}` : ""}
+                {p.estado === "confirmado" ? ` · pendiente ${formatMxn(p.pendiente_centavos)}` : ""}
                 {p.estado === "confirmado" && !p.reserva_vigente ? " · reserva vencida" : ""}
                 {p.estado === "confirmado" && p.reserva_vigente && p.pago !== "pagado" ? ` · reserva hasta ${formatearFecha(p.reserva_vence_en)}` : ""}
               </p>

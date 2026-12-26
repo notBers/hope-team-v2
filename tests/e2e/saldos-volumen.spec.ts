@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { formatUsd } from "../../src/shared/format-usd";
+import { formatMxn } from "../../src/shared/format-mxn";
 import {
   cargarVolumen,
   cargosAlumnoDos,
@@ -79,7 +79,7 @@ test("saldos: la familia ve su deuda y su saldo a favor completos con más de 1.
   await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Ingresar" }).click();
   await expect(page).toHaveURL(/\/familia\/inicio$/);
-  await page.goto("/familia/pagos");
+  await page.goto("/portal/pagos");
   const resumen = page.getByRole("definition");
   const etiquetas = page.getByLabel("Resumen de pagos").getByRole("term");
   // T027 C: lo declarado en comprobantes por revisar aparece aparte y no baja la deuda.
@@ -88,7 +88,7 @@ test("saldos: la familia ve su deuda y su saldo a favor completos con más de 1.
   const enRevision = revision.data!.reduce((t, p) => t + p.importe_declarado_centavos, 0);
   await expect(etiquetas).toHaveText(enRevision > 0 ? ["Saldo pendiente", "En revisión", "Saldo a favor"] : ["Saldo pendiente", "Saldo a favor"]);
   await expect(resumen).toHaveText(
-    enRevision > 0 ? [formatUsd(total.pendienteUno), formatUsd(enRevision), formatUsd(total.uno.a_favor)] : [formatUsd(total.pendienteUno), formatUsd(total.uno.a_favor)],
+    enRevision > 0 ? [formatMxn(total.pendienteUno), formatMxn(enRevision), formatMxn(total.uno.a_favor)] : [formatMxn(total.pendienteUno), formatMxn(total.uno.a_favor)],
   );
   await captura(page, testInfo, "01-familia-saldos-volumen");
 });
@@ -103,7 +103,7 @@ test("saldos: caja muestra el saldo completo de una cuenta con más de 1.000 mov
   await expect(page).toHaveURL(/\/admin\/alumnos$/);
   await page.goto("/admin/caja-bancos");
   const cuenta = page.getByLabel("Saldo de las cuentas hoy").locator("div").filter({ hasText: "Banco de volumen T020" });
-  await expect(cuenta.getByRole("definition")).toHaveText(formatUsd(total.saldoCuenta));
+  await expect(cuenta.getByRole("definition")).toHaveText(formatMxn(total.saldoCuenta));
   await cuenta.scrollIntoViewIfNeeded();
   await captura(page, testInfo, "02-caja-saldo-volumen");
 });

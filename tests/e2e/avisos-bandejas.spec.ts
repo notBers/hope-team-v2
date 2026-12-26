@@ -72,7 +72,7 @@ const resumen = (page: Page) => page.locator(".list-summary");
 // Los recorridos de avisos, caja y piloto publican avisos: se comparte su turno
 // para recorrer las páginas con datos estables.
 async function conTurno<T>(fn: () => Promise<T>): Promise<T> {
-  const ruta = join(tmpdir(), "leones-fc-cola-envios.lock");
+  const ruta = join(tmpdir(), "hope-team-cola-envios.lock");
   for (;;) {
     try {
       mkdirSync(ruta);

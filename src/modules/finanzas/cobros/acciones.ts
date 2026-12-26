@@ -50,7 +50,7 @@ async function ejecutar<T>(
   return { ok, vez: Date.now() };
 }
 
-const rutasPago = (pagoId: string) => ["/admin/pagos", `/admin/pagos/${pagoId}`, "/familia/pagos"];
+const rutasPago = (pagoId: string) => ["/admin/pagos", `/admin/pagos/${pagoId}`, "/portal/pagos"];
 
 // Emite el cargo y, en la misma transacción, la base aplica el saldo a favor
 // de la familia. El mensaje cuenta lo que se aplicó y lo que queda pendiente.
@@ -70,7 +70,7 @@ export async function emitirCargo(alumnoId: string, _previo: EstadoFormulario, f
   });
   if (fallo) return error(mensajeDeError(fallo));
   revalidatePath(`/admin/alumnos/${alumnoId}`);
-  revalidatePath("/familia/pagos");
+  revalidatePath("/portal/pagos");
   revalidatePath("/admin/pagos");
   const { data: operacion } = await supabase
     .from("operaciones_saldo")
@@ -90,7 +90,7 @@ export async function aplicarSaldo(cargoId: string, alumnoId: string, _previo: E
   const { data, error: fallo } = await supabase.rpc("admin_aplicar_saldo", { p_cargo: cargoId, p_clave: clave.datos });
   if (fallo) return error(mensajeDeError(fallo));
   revalidatePath(`/admin/alumnos/${alumnoId}`);
-  revalidatePath("/familia/pagos");
+  revalidatePath("/portal/pagos");
   revalidatePath("/admin/pagos");
   return { ok: mensajeSaldo("Saldo revisado.", data as OperacionSaldoBreve), vez: Date.now() };
 }
@@ -101,7 +101,7 @@ export async function anularCargo(cargoId: string, alumnoId: string, _previo: Es
     "admin_anular_cargo",
     (motivo) => ({ p_cargo: cargoId, p_motivo: motivo }),
     "Cargo anulado.",
-    [`/admin/alumnos/${alumnoId}`, "/familia/pagos"],
+    [`/admin/alumnos/${alumnoId}`, "/portal/pagos"],
   );
 }
 
@@ -191,7 +191,7 @@ export async function enviarComprobante(_previo: EstadoFormulario, form: FormDat
   // Un reenvío con la misma clave ya estaba registrado: este archivo sobra.
   if (resultado && !resultado.nuevo) await bucket.remove([ruta]);
 
-  revalidatePath("/familia/pagos");
+  revalidatePath("/portal/pagos");
   revalidatePath("/admin/pagos");
   return { ok: "Comprobante recibido. La administración lo revisará antes de aplicarlo.", vez: Date.now() };
 }

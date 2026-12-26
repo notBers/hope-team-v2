@@ -18,7 +18,7 @@ function sufijo(testInfo: TestInfo) {
 }
 
 function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 
 // Primer y último día del mes siguiente. Las tarifas iniciales rigen desde el
@@ -31,7 +31,7 @@ function mesSiguiente(hoy: string) {
 }
 
 function mesVisible(dia: string) {
-  return new Intl.DateTimeFormat("es-EC", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${dia}T00:00:00Z`));
+  return new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${dia}T00:00:00Z`));
 }
 
 async function pdf() {
@@ -147,7 +147,7 @@ test("cargo, comprobante, validación y aplicación con saldo a favor", async ({
     reparto: { modo: "cargos", cargos: [[concepto, "60"]], aFavor: true },
   });
   await esperarEnvio(familia.page);
-  await familia.page.goto("/familia/pagos");
+  await familia.page.goto("/portal/pagos");
   const enviado = familia.page.getByRole("list", { name: /^(Comprobantes en revisión|Pagos validados y anulados)$/ }).getByRole("listitem").filter({ hasText: referencia });
   await expect(enviado).toContainText("$100.00");
   await expect(enviado).toContainText("En revisión");
@@ -215,7 +215,7 @@ test("cargo, comprobante, validación y aplicación con saldo a favor", async ({
   const otra = await ingresar(browser, benitez);
   expect((await otra.page.request.get(`/comprobantes/${pagoId}`)).status()).toBe(404);
   expect((await otra.page.goto(`/recibos/${pagoId}`))?.status()).toBe(404);
-  await otra.page.goto("/familia/pagos");
+  await otra.page.goto("/portal/pagos");
   await expect(otra.page.getByText(alumno)).toHaveCount(0);
   await expect(otra.page.getByText(referencia)).toHaveCount(0);
   await otra.cerrar();
@@ -263,7 +263,7 @@ test("el saldo a favor se muestra por cuenta familiar", async ({ page }, testInf
   await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Ingresar" }).click();
   await expect(page).toHaveURL(/\/familia\/inicio$/);
-  await page.goto("/familia/pagos");
+  await page.goto("/portal/pagos");
   const resumen = page.locator("dl.balance-summary");
   for (const { nombre, saldo } of cuentas) {
     const etiqueta = resumen.getByText(`Saldo a favor · ${nombre}`, { exact: true });

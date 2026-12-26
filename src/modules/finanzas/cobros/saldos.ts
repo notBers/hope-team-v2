@@ -1,4 +1,4 @@
-import { formatUsd } from "../../../shared/format-usd";
+import { formatMxn } from "../../../shared/format-mxn";
 import { describirValor, formatearDia, sumarDias, textoTipoBeneficio, type BeneficioValor } from "../planes/vigencia";
 import type { TipoBeneficio } from "../planes/validacion";
 
@@ -49,7 +49,7 @@ export function venceSugerido(desde: string): string {
   return quinto >= desde ? quinto : sumarDias(desde, 4);
 }
 
-const formatoMes = new Intl.DateTimeFormat("es-EC", { timeZone: "UTC", month: "long", year: "numeric" });
+const formatoMes = new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", month: "long", year: "numeric" });
 
 export function describirPeriodo(desde: string, hasta: string): string {
   const mes = mesDe(desde);
@@ -70,7 +70,7 @@ export function detalleImporte(cargo: {
   beneficios: BeneficioCopia[];
   motivo_importe: string | null;
 }): string {
-  const tarifa = cargo.tarifa_centavos !== null ? `Tarifa ${formatUsd(cargo.tarifa_centavos)}` : "Sin tarifa vigente";
+  const tarifa = cargo.tarifa_centavos !== null ? `Tarifa ${formatMxn(cargo.tarifa_centavos)}` : "Sin tarifa vigente";
   const beneficios = cargo.beneficios.map(describirBeneficio);
   if (cargo.modo === "manual") {
     const referencia = [tarifa, ...beneficios].join("; ");
@@ -124,9 +124,9 @@ export function mensajeSaldo(inicio: string, operacion: OperacionSaldoBreve): st
   if (!operacion) return inicio;
   switch (operacion.estado) {
     case "aplicado":
-      return `${inicio} Se aplicaron ${formatUsd(operacion.aplicado_centavos)} del saldo a favor y el cargo quedó pagado.`;
+      return `${inicio} Se aplicaron ${formatMxn(operacion.aplicado_centavos)} del saldo a favor y el cargo quedó pagado.`;
     case "parcial":
-      return `${inicio} Se aplicaron ${formatUsd(operacion.aplicado_centavos)} del saldo a favor; quedan ${formatUsd(operacion.pendiente_centavos)} pendientes.`;
+      return `${inicio} Se aplicaron ${formatMxn(operacion.aplicado_centavos)} del saldo a favor; quedan ${formatMxn(operacion.pendiente_centavos)} pendientes.`;
     case "sin_saldo":
       return `${inicio} La familia no tiene saldo a favor; el cargo queda pendiente.`;
     case "pagado":

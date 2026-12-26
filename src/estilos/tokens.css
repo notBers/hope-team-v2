@@ -1,0 +1,48 @@
+/* Hope Team · tokens. Fondo, superficies, dorado y texto vienen de la primera aplicación. */
+:root {
+  --fondo: #050506;
+  --s1: #0b0d0d;
+  --s2: #121515;
+  --s3: #1b2020;
+  --linea: #232929;
+  --linea-fuerte: #465050;
+  --texto: #f4f4f5;
+  --tenue: #a9b0b0;
+  --oro: #d7a935;
+  --oro-claro: #ecc763;
+  --oro-hondo: #b88a24;
+  --tinta: #0a0903;
+  --ok: #86c293;
+  --ok-fondo: #0f1c13;
+  --alerta: #eb9a5b;
+  --alerta-fondo: #21150b;
+  --peligro: #f07f74;
+  --peligro-fondo: #230f0d;
+  --acero: #9ab4c4;
+  --acero-fondo: #0f171c;
+  --radio: 3px;
+  --corte: 14px;
+  --familia: "Archivo Variable", "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --ancho: 1240px;
+  --rapido: 130ms cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+html {
+  color-scheme: dark;
+  background: var(--fondo);
+  scrollbar-color: var(--linea-fuerte) var(--fondo);
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  font: 400 15px/22px var(--familia);
+  font-stretch: 100%;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "tnum" 1, "ss01" 1;
+}
+
+::selection {
+  background: var(--oro);
+  color: var(--tinta);
+}

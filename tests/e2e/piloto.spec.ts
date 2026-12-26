@@ -67,7 +67,7 @@ async function pdf(titulo: string) {
 }
 
 function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 
 // Mes siguiente completo: las tarifas iniciales rigen desde el día en que se
@@ -80,14 +80,14 @@ function mesSiguiente(hoy: string) {
 }
 
 function mesVisible(dia: string) {
-  return new Intl.DateTimeFormat("es-EC", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${dia}T00:00:00Z`));
+  return new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${dia}T00:00:00Z`));
 }
 
 // La cola de envíos es una sola para toda la base. Este recorrido la procesa
 // y su familia entra en la vista previa de recordatorios: comparte el turno de
 // avisos.spec.ts y caja-bancos.spec.ts.
 async function conTurno<T>(fn: () => Promise<T>): Promise<T> {
-  const ruta = join(tmpdir(), "leones-fc-cola-envios.lock");
+  const ruta = join(tmpdir(), "hope-team-cola-envios.lock");
   for (;;) {
     try {
       mkdirSync(ruta);
@@ -339,7 +339,7 @@ async function recorrido(browser: Browser, page: Page, testInfo: TestInfo) {
   await vega.cerrar();
 
   // 9. Familia: ve la sesión en su calendario y la marca de asistencia.
-  await f.goto(`/familia/calendario?semana=${semana}`);
+  await f.goto(`/portal/calendario?semana=${semana}`);
   await expect(f.locator(".agenda-item").filter({ hasText: tituloSesion })).toContainText(`Para: ${alumno}`);
   await captura(f, testInfo, "14-familia-calendario.png");
   await irA(f, "Familia", "Asistencia");
@@ -384,7 +384,7 @@ async function recorrido(browser: Browser, page: Page, testInfo: TestInfo) {
   await expect(a.getByRole("region", { name: "Cotejo de pagos validados" }).getByRole("status")).toHaveText(/^Cuadra/);
   await captura(a, testInfo, "19-admin-reporte.png");
   const [descarga] = await Promise.all([a.waitForEvent("download"), a.getByRole("link", { name: "Descargar Excel" }).click()]);
-  expect(descarga.suggestedFilename()).toBe(`leones-fc-reporte-${hoy}.xlsx`);
+  expect(descarga.suggestedFilename()).toBe(`hope-team-reporte-${hoy}.xlsx`);
   const ruta = testInfo.outputPath(`reporte-${hoy}.xlsx`);
   await descarga.saveAs(ruta);
   const libro = new ExcelJS.Workbook();
@@ -403,18 +403,18 @@ async function recorrido(browser: Browser, page: Page, testInfo: TestInfo) {
   expect((await o.request.get(archivo)).status()).toBe(404);
   expect((await o.request.get(`/comprobantes/${pagoId}`)).status()).toBe(404);
   expect((await o.goto(`/recibos/${pagoId}`))?.status()).toBe(404);
-  expect((await o.goto(`/familia/alumnos/${alumnoId}`))?.status()).toBe(404);
-  expect((await o.goto(`/familia/avisos/${avisoId}`))?.status()).toBe(404);
-  await o.goto(`/familia/calendario?semana=${semana}`);
+  expect((await o.goto(`/portal/alumnos/${alumnoId}`))?.status()).toBe(404);
+  expect((await o.goto(`/portal/avisos/${avisoId}`))?.status()).toBe(404);
+  await o.goto(`/portal/calendario?semana=${semana}`);
   await expect(o.getByText(tituloSesion)).toHaveCount(0);
-  await o.goto("/familia/asistencia");
+  await o.goto("/portal/asistencia");
   await expect(o.getByText(alumno)).toHaveCount(0);
   await otra.cerrar();
   for (const ruta of ["/admin/alumnos", "/admin/pagos", "/admin/reportes", `/entrenador/sesiones/${sesionId}`]) {
     expect((await f.goto(ruta))?.status()).toBe(404);
   }
   expect((await f.request.get(`/admin/reportes/excel?corte=${hoy}`)).status()).toBe(404);
-  await page.goto(`/familia/alumnos/${alumnoId}`);
+  await page.goto(`/portal/alumnos/${alumnoId}`);
   await expect(page).toHaveURL(/\/acceso\?siguiente=/);
   expect((await page.goto(`/recibos/${pagoId}`))?.status()).toBe(404);
 

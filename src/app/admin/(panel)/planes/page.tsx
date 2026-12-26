@@ -18,9 +18,9 @@ import {
   textoPeriodicidad,
   textoTipoPlan,
 } from "../../../../modules/finanzas/planes/vigencia";
-import { formatUsd } from "../../../../shared/format-usd";
+import { formatMxn } from "../../../../shared/format-mxn";
 
-export const metadata: Metadata = { title: "Planes y tarifas | Administración Leones FC" };
+export const metadata: Metadata = { title: "Planes y tarifas" };
 
 function CamposPlan({ prefijo, plan }: { prefijo: string; plan?: Plan }) {
   return (
@@ -190,7 +190,7 @@ function TarjetaPlan({ plan, hoy, configuraciones }: { plan: Plan; hoy: string; 
         {textoTipoPlan[plan.tipo]} · {textoPeriodicidad[plan.periodicidad]} ·{" "}
         {vigente ? (
           <>
-            Tarifa vigente <strong>{formatUsd(vigente.importe_centavos)}</strong>
+            Tarifa vigente <strong>{formatMxn(vigente.importe_centavos)}</strong>
           </>
         ) : (
           "Sin tarifa vigente"
@@ -205,7 +205,7 @@ function TarjetaPlan({ plan, hoy, configuraciones }: { plan: Plan; hoy: string; 
           return (
             <li key={t.id} className={`tarifa-${estado}`}>
               <div>
-                <strong>{formatUsd(t.importe_centavos)}</strong> desde {formatearDia(t.vigente_desde)}
+                <strong>{formatMxn(t.importe_centavos)}</strong> desde {formatearDia(t.vigente_desde)}
                 <span className="estado-tag">{textoEstadoTarifa[estado]}</span>
                 {t.motivo_anulacion ? <span className="muted"> Motivo: {t.motivo_anulacion}</span> : null}
               </div>
@@ -215,7 +215,7 @@ function TarjetaPlan({ plan, hoy, configuraciones }: { plan: Plan; hoy: string; 
                   boton="Anular"
                   enviando="Anulando…"
                   variante="secundario"
-                  etiqueta={`Anular tarifa de ${formatUsd(t.importe_centavos)} desde ${formatearDia(t.vigente_desde)}`}
+                  etiqueta={`Anular tarifa de ${formatMxn(t.importe_centavos)} desde ${formatearDia(t.vigente_desde)}`}
                   className="admin-inline"
                 >
                   <div className="field field-grow">

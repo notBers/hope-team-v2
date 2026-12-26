@@ -7,7 +7,7 @@ export type LineaPropuesta = { cargoId: string; centavos: number };
 
 // La base detuvo la operación porque algo cambió desde que se revisó. El
 // detalle trae el antes y el ahora de cada destino. No se confirmó nada.
-export const codigoCambio = "LFC02";
+export const codigoCambio = "HTM02";
 
 export type MotivoCambio =
   | "saldo"

@@ -154,10 +154,10 @@ test("galería: borrador, carga con fallo parcial, audiencia, publicación, perm
   // Antes de publicar, la familia no lo ve ni por URL directa.
   const familia = await ingresar(browser, andrade.correo);
   const f = familia.page;
-  await f.goto("/familia/galeria");
+  await f.goto("/portal/galeria");
   await expect(f.getByText("Todavía no hay álbumes para tu familia.")).toBeVisible();
   expect(await estado(f, `/galeria/miniatura/${portada}`)).toBe(404);
-  await f.goto(`/familia/galeria/${albumId}`);
+  await f.goto(`/portal/galeria/${albumId}`);
   await expect(f.getByRole("heading", { name: "Álbum no disponible" })).toBeVisible();
 
   // ─── Audiencia y vista previa ────────────────────────────────────────────
@@ -196,7 +196,7 @@ test("galería: borrador, carga con fallo parcial, audiencia, publicación, perm
   await captura(a, testInfo, "02-admin-publicado");
 
   // ─── Familia autorizada ──────────────────────────────────────────────────
-  await f.goto("/familia/galeria");
+  await f.goto("/portal/galeria");
   const tarjeta = f.getByRole("list", { name: "Álbumes" }).getByRole("link", { name: new RegExp(titulo) });
   await expect(tarjeta).toContainText("13 de diciembre de 2026 · 26 fotos");
   expect(await tarjeta.locator("img").getAttribute("src")).toBe(`/galeria/miniatura/${portada}`);
@@ -252,11 +252,11 @@ test("galería: borrador, carga con fallo parcial, audiencia, publicación, perm
 
   // ─── Otras cuentas ───────────────────────────────────────────────────────
   const otra = await ingresar(browser, ajena.correo);
-  await otra.page.goto("/familia/galeria");
+  await otra.page.goto("/portal/galeria");
   await expect(otra.page.getByText("Todavía no hay álbumes para tu familia.")).toBeVisible();
-  await otra.page.goto(`/familia/galeria/${albumId}`);
+  await otra.page.goto(`/portal/galeria/${albumId}`);
   await expect(otra.page.getByRole("heading", { name: "Álbum no disponible" })).toBeVisible();
-  await otra.page.goto(`/familia/galeria/${albumId}/${portada}`);
+  await otra.page.goto(`/portal/galeria/${albumId}/${portada}`);
   await expect(otra.page.getByRole("heading", { name: "Foto no disponible" })).toBeVisible();
   expect(await estado(otra.page, `/galeria/miniatura/${portada}`)).toBe(404);
   expect(await estado(otra.page, `/galeria/foto/${portada}`)).toBe(404);
@@ -278,7 +278,7 @@ test("galería: borrador, carga con fallo parcial, audiencia, publicación, perm
     db.from("familia_alumnos").update({ revocado_en: valor }).eq("familia_id", andrade.familia).eq("alumno_id", andrade.alumno);
   expect((await revocar(new Date().toISOString())).error).toBeNull();
   expect(await estado(f, `/galeria/miniatura/${portada}`)).toBe(404);
-  await f.goto(`/familia/galeria/${albumId}`);
+  await f.goto(`/portal/galeria/${albumId}`);
   await expect(f.getByRole("heading", { name: "Álbum no disponible" })).toBeVisible();
   expect((await revocar(null)).error).toBeNull();
   expect(await estado(f, `/galeria/miniatura/${portada}`)).toBe(200);
@@ -326,7 +326,7 @@ test("galería: borrador, carga con fallo parcial, audiencia, publicación, perm
   await expect(a.getByText("26 fotos · 1 pendiente de publicar")).toBeVisible();
   const { data: nueva } = await db.from("galeria_fotos").select("id").eq("album_id", albumId).eq("publicada", false).single();
   expect(await estado(f, `/galeria/miniatura/${nueva!.id}`)).toBe(404);
-  await f.goto("/familia/galeria");
+  await f.goto("/portal/galeria");
   await expect(f.getByRole("link", { name: new RegExp(titulo) })).toContainText("25 fotos");
   await expect(f.getByText(`${titulo} (final)`)).toHaveCount(0);
   const previa2 = a.getByRole("region", { name: "Vista previa y publicación" });

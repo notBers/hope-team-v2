@@ -14,9 +14,9 @@ import { VolverAFila } from "../../../../shared/volver-a-fila";
 import { redirect } from "next/navigation";
 import { disponiblePago, numeroRecibo, textoMedio, type EstadoPago } from "../../../../modules/finanzas/cobros/saldos";
 import { formatearDia } from "../../../../modules/finanzas/planes/vigencia";
-import { formatUsd } from "../../../../shared/format-usd";
+import { formatMxn } from "../../../../shared/format-mxn";
 
-export const metadata: Metadata = { title: "Pagos | Administración Leones FC" };
+export const metadata: Metadata = { title: "Pagos" };
 
 const bandejas: { estado: EstadoPago; texto: string; vacio: string }[] = [
   { estado: "en_revision", texto: "Por revisar", vacio: "No hay comprobantes por revisar." },
@@ -79,7 +79,7 @@ function PosiblesRepetidos({ duplicados }: { duplicados: PosibleDuplicado[] }) {
                 <li key={`${d.pago_id}-${d.coincide_con}`} className="admin-card document-card">
                   <div className="document-heading">
                     <h3>
-                      {d.familia} · {formatUsd(d.importe_centavos)} · {textoMedio[d.medio]}
+                      {d.familia} · {formatMxn(d.importe_centavos)} · {textoMedio[d.medio]}
                     </h3>
                     <span className="estado-tag">{textoMotivoCoincidencia[d.motivo]}</span>
                   </div>
@@ -176,7 +176,7 @@ export default async function PagosAdminPage({ searchParams }: PageProps<"/admin
           <ResumenResultados total={historial.total} pagina={filtros.pagina} unidad={["pago", "pagos"]} />
           {historial.total > 0 ? (
             <p className="admin-fact historial-total">
-              Importe de {historial.total === 1 ? "este pago" : `los ${historial.total} pagos`}: <strong>{formatUsd(historial.importe)}</strong>
+              Importe de {historial.total === 1 ? "este pago" : `los ${historial.total} pagos`}: <strong>{formatMxn(historial.importe)}</strong>
             </p>
           ) : null}
           {historial.filas.length === 0 ? (
@@ -188,7 +188,7 @@ export default async function PagosAdminPage({ searchParams }: PageProps<"/admin
                   <div className="document-heading">
                     <h2>
                       <Link href={conRetorno(`/admin/pagos/${p.id}`, actual, `pago-${p.id}`)}>
-                        {p.familia} · {formatUsd(p.importe_centavos ?? p.importe_declarado_centavos)}
+                        {p.familia} · {formatMxn(p.importe_centavos ?? p.importe_declarado_centavos)}
                       </Link>
                     </h2>
                     {sinRevisar.has(p.id) ? <span className="estado-tag posible-repetido">Posible repetido</span> : null}
@@ -201,7 +201,7 @@ export default async function PagosAdminPage({ searchParams }: PageProps<"/admin
                     </span>
                     {p.estado === "validado" && p.recibo_numero !== null ? (
                       <span>
-                        Recibo {numeroRecibo(p.recibo_numero)} · aplicado {formatUsd(p.aplicado)} · disponible {formatUsd(disponiblePago(p, p.aplicado))}
+                        Recibo {numeroRecibo(p.recibo_numero)} · aplicado {formatMxn(p.aplicado)} · disponible {formatMxn(disponiblePago(p, p.aplicado))}
                       </span>
                     ) : null}
                     {p.estado === "anulado" && p.recibo_numero !== null ? (

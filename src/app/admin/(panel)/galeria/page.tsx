@@ -9,7 +9,7 @@ import { leerCantidad, leerFiltroAlbum, textoEstadoAlbum, urlMiniatura, type Fil
 import { CargarMas } from "../../../../shared/cargar-mas";
 import { VolverAFila } from "../../../../shared/volver-a-fila";
 
-export const metadata: Metadata = { title: "Galería | Administración Leones FC" };
+export const metadata: Metadata = { title: "Galería" };
 
 const porPagina = 24;
 

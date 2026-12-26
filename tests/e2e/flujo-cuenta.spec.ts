@@ -20,7 +20,7 @@ function marca(testInfo: TestInfo) {
 }
 
 function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 
 // Mes siguiente completo: las tarifas iniciales rigen desde el día en que se
@@ -33,7 +33,7 @@ function mesSiguiente(hoy: string) {
 }
 
 function mesVisible(dia: string) {
-  return new Intl.DateTimeFormat("es-EC", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${dia}T00:00:00Z`));
+  return new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${dia}T00:00:00Z`));
 }
 
 async function pdf(titulo: string) {
@@ -198,7 +198,7 @@ test("flujo de cuenta: alta, invitación, documento, cargo, comprobante, pago, s
   const comprobante = { name: "transferencia.pdf", mimeType: "application/pdf", buffer: await pdf(referencia) };
   // T027: la familia dice qué paga; 60 a la mensualidad y 40 a favor.
   async function enviarDeNuevo(importe: string, clave?: string) {
-    await familia.goto("/familia/pagos/enviar");
+    await familia.goto("/portal/pagos/enviar");
     const enviar = familia.getByRole("form", { name: "Enviar comprobante" });
     await enviar.getByLabel("Importe transferido (USD)").fill(importe);
     await enviar.getByLabel("Número de transacción").fill(referencia);
@@ -213,7 +213,7 @@ test("flujo de cuenta: alta, invitación, documento, cargo, comprobante, pago, s
     await enviar.getByRole("button", { name: "Enviar comprobante" }).click();
     return enviar;
   }
-  await familia.goto("/familia/pagos/enviar");
+  await familia.goto("/portal/pagos/enviar");
   const clave = await familia.locator('form[aria-label="Enviar comprobante"] input[name="clave"]').inputValue();
   await enviarDeNuevo("100", clave);
   await expect(familia.getByRole("status").filter({ hasText: "Listo" })).toContainText("Comprobante enviado.");
@@ -221,7 +221,7 @@ test("flujo de cuenta: alta, invitación, documento, cargo, comprobante, pago, s
   const enviados = familia.getByRole("list", { name: /^(Comprobantes en revisión|Pagos validados y anulados)$/ }).getByRole("listitem").filter({ hasText: referencia });
   await expect(enviados).toHaveCount(1);
   // Cada visita al formulario trae una clave nueva para el siguiente comprobante.
-  await familia.goto("/familia/pagos/enviar");
+  await familia.goto("/portal/pagos/enviar");
   await expect(familia.locator('form[aria-label="Enviar comprobante"] input[name="clave"]')).not.toHaveValue(clave);
 
   // 7. Reintento: el mismo envío con la misma clave (como un reenvío tras
@@ -321,13 +321,13 @@ test("flujo de cuenta: alta, invitación, documento, cargo, comprobante, pago, s
     expect((await page.request.get(ruta)).status()).toBe(404);
   }
   expect((await otra.page.goto(`/recibos/${pagoId}`))?.status()).toBe(404);
-  expect((await otra.page.goto(`/familia/alumnos/${alumnoId}`))?.status()).toBe(404);
-  await otra.page.goto("/familia/pagos");
+  expect((await otra.page.goto(`/portal/alumnos/${alumnoId}`))?.status()).toBe(404);
+  await otra.page.goto("/portal/pagos");
   await expect(otra.page.getByText(nombres)).toHaveCount(0);
   await expect(otra.page.getByText(referencia)).toHaveCount(0);
   await otra.cerrar();
   expect((await page.goto(`/recibos/${pagoId}`))?.status()).toBe(404);
-  await page.goto(`/familia/alumnos/${alumnoId}`);
+  await page.goto(`/portal/alumnos/${alumnoId}`);
   await expect(page).toHaveURL(/\/acceso\?siguiente=/);
   const apiBenitez = await clienteCon(benitez);
   expect((await apiBenitez.from("alumnos").select("id").eq("id", alumnoId)).data).toEqual([]);

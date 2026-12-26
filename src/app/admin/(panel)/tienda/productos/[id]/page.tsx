@@ -19,9 +19,9 @@ import {
 } from "../../../../../../modules/tienda/acciones";
 import { disponibles, movimientosInventario, obtenerProducto } from "../../../../../../modules/tienda/datos";
 import { textoMovimientoInventario } from "../../../../../../modules/tienda/textos";
-import { formatUsd } from "../../../../../../shared/format-usd";
+import { formatMxn } from "../../../../../../shared/format-mxn";
 
-export const metadata: Metadata = { title: "Producto | Administración Leones FC" };
+export const metadata: Metadata = { title: "Producto" };
 
 export default async function ProductoAdminPage({ params, searchParams }: PageProps<"/admin/tienda/productos/[id]">) {
   const { id } = await params;
@@ -98,7 +98,7 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
             return (
               <article key={v.id} className="tienda-variante" aria-labelledby={`variante-${v.id}`}>
                 <h3 id={`variante-${v.id}`}>
-                  {v.nombre} · {formatUsd(v.precio_centavos)}
+                  {v.nombre} · {formatMxn(v.precio_centavos)}
                   {variantArchivada ? " · archivada" : ""}
                 </h3>
                 <p className="admin-fact">

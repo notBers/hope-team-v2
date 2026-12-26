@@ -7,11 +7,11 @@ import { leerResumen, type Presupuesto } from "../../../../modules/whatsapp/dato
 import { formatoMicros } from "../../../../modules/whatsapp/simulacion";
 import { estadosEnvio, textoEstadoEnvio } from "../../../../modules/whatsapp/tipos";
 import { SeccionesWhatsApp } from "../../../../modules/whatsapp/ui/secciones";
-import { formatUsd } from "../../../../shared/format-usd";
+import { formatMxn } from "../../../../shared/format-mxn";
 
-export const metadata: Metadata = { title: "WhatsApp | Administración Leones FC" };
+export const metadata: Metadata = { title: "WhatsApp" };
 
-const mesLargo = new Intl.DateTimeFormat("es-EC", { month: "long", year: "numeric", timeZone: "UTC" });
+const mesLargo = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric", timeZone: "UTC" });
 
 function Consumo({ p, alerta, tope, titulo }: { p: Presupuesto; alerta: number; tope: number; titulo: string }) {
   const usado = p.reservado_micros + p.consumido_micros;
@@ -22,13 +22,13 @@ function Consumo({ p, alerta, tope, titulo }: { p: Presupuesto; alerta: number; 
     <div className="wa-consumo">
       <h3>{titulo}</h3>
       <p className="admin-fact">
-        Consumido {formatoMicros(p.consumido_micros)} · reservado {formatoMicros(p.reservado_micros)} · tope {formatUsd(tope)}
+        Consumido {formatoMicros(p.consumido_micros)} · reservado {formatoMicros(p.reservado_micros)} · tope {formatMxn(tope)}
       </p>
       <div className={`wa-barra wa-barra-${nivel}`} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={porcentaje} aria-label={`${titulo}: ${porcentaje} % del tope`}>
         <span style={{ width: `${porcentaje}%` }} />
       </div>
       {nivel === "tope" ? <p className="form-alert">Tope alcanzado: los envíos con costo quedan detenidos hasta el próximo mes o hasta subir el tope.</p> : null}
-      {nivel === "alerta" ? <p className="aviso-alerta">Se superó la alerta de {formatUsd(alerta)}{p.alerta_en ? ` el ${formatearFecha(p.alerta_en)}` : ""}.</p> : null}
+      {nivel === "alerta" ? <p className="aviso-alerta">Se superó la alerta de {formatMxn(alerta)}{p.alerta_en ? ` el ${formatearFecha(p.alerta_en)}` : ""}.</p> : null}
     </div>
   );
 }

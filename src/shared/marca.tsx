@@ -1,12 +1,11 @@
 import Image from "next/image";
 
-// Escudo a 64 px de alto visible y nombre del club. El despeje alrededor del
-// escudo (al menos un cuarto de su ancho visible, unos 12 px) lo da `.marca`.
-export function Marca() {
+// El logotipo oficial se usa completo y sin alterar. En espacios de menos de
+// 80 px solo el aro topográfico, que es la «O» del propio logotipo.
+export function Marca({ compacta = false }: { compacta?: boolean }) {
   return (
-    <div className="marca">
-      <Image className="marca-escudo" src="/escudo.png" alt="" width={581} height={765} priority />
-      <span>Leones FC</span>
-    </div>
+    <span className="marca">
+      {compacta ? <Image src="/marca/aro.png" alt="Hope Team" width={36} height={36} priority /> : <Image className="marca-logo" src="/marca/hope-team.png" alt="Hope Team" width={1200} height={413} priority />}
+    </span>
   );
 }

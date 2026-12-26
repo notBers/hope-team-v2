@@ -15,14 +15,14 @@ function sufijo(testInfo: TestInfo) {
 }
 
 function diaEnQuito(desplazamiento: number) {
-  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
   const fecha = new Date(`${hoy}T00:00:00Z`);
   fecha.setUTCDate(fecha.getUTCDate() + desplazamiento);
   return fecha.toISOString().slice(0, 10);
 }
 
 function diaVisible(dia: string) {
-  return new Intl.DateTimeFormat("es-EC", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(new Date(`${dia}T00:00:00Z`));
+  return new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(new Date(`${dia}T00:00:00Z`));
 }
 
 async function ingresarAdministracion(page: Page) {
@@ -163,7 +163,7 @@ test("la administración programa una tarifa futura, asigna un beneficio y lo ve
 
   // La familia vinculada no ve precios ni acuerdos, ni en la interfaz ni por la API.
   const vinculada = await familia(browser, carrera);
-  await vinculada.page.goto(`/familia/alumnos/${alumnoId}`);
+  await vinculada.page.goto(`/portal/alumnos/${alumnoId}`);
   await expect(vinculada.page.getByRole("heading", { name: `${nombres} Carrera` })).toBeVisible();
   await expect(vinculada.page.getByText("Beca")).toHaveCount(0);
   expect((await vinculada.page.goto("/admin/planes"))?.status()).toBe(404);

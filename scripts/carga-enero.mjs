@@ -44,7 +44,7 @@ if (!resultado.lista) {
 
 // ─── Ensayo en una transacción deshecha ────────────────────────────────────
 
-const contenedor = process.env.SUPABASE_DB_CONTAINER ?? "supabase_db_leones-fc";
+const contenedor = process.env.SUPABASE_DB_CONTAINER ?? "supabase_db_hope-team";
 const admin = "0e0e0e0e-0000-4000-8000-000000000001"; // administración de la base temporal
 const baseEnsayo = `ensayo_carga_enero_${process.pid}`;
 const psql = (sql, db) =>
@@ -95,7 +95,7 @@ const saldos = tabla("saldos");
 const cuentas = tabla("cuentas");
 // Los reportes no aceptan cortes futuros: si el ensayo corre antes del corte
 // de los archivos, cargos, movimientos y reporte usan la fecha de hoy.
-const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 const corte = resultado.conciliacion.corte > hoy ? hoy : resultado.conciliacion.corte;
 if (corte !== resultado.conciliacion.corte) console.log(`\nEl corte ${resultado.conciliacion.corte} aún no llega: el ensayo usa ${corte} para cargos, cuentas y reporte.`);
 const n = normalizar;

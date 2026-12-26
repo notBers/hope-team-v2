@@ -26,7 +26,7 @@ function entorno() {
 
 // El canal es único (configuración, tarifas, presupuesto): una prueba a la vez.
 async function conTurno<T>(fn: () => Promise<T>): Promise<T> {
-  const ruta = join(tmpdir(), "leones-fc-whatsapp.lock");
+  const ruta = join(tmpdir(), "hope-team-whatsapp.lock");
   for (;;) {
     try {
       mkdirSync(ruta);
@@ -64,7 +64,7 @@ async function captura(page: Page, testInfo: TestInfo, nombre: string) {
 }
 
 function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 
 function sumarDias(fecha: string, dias: number) {
@@ -297,7 +297,7 @@ test("familia confirma su número desde el portal, consulta por WhatsApp, retira
 
     // Otra familia no ve ese número ni sus autorizaciones.
     const otra = await ingresar(browser, andrade, "/acceso", /\/familia\/inicio$/);
-    await otra.page.goto("/familia/whatsapp");
+    await otra.page.goto("/portal/whatsapp");
     await expect(otra.page.getByText(telefono)).toHaveCount(0);
     expect((await otra.page.request.get("/admin/whatsapp")).status()).toBe(404);
     await otra.cerrar();

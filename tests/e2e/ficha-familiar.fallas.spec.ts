@@ -64,7 +64,7 @@ for (const [ancho, opciones] of anchos) {
   test(`ficha familiar ${ancho}: fallo de la consulta con reintento y sin detalles internos`, async ({ browser }, testInfo) => {
     const { page, cerrar } = await familia(browser, opciones);
     sql("revoke execute on function public.familia_ficha_alumno(uuid) from authenticated");
-    await page.goto(`/familia/alumnos/${mateo}`);
+    await page.goto(`/portal/alumnos/${mateo}`);
     await expect(page.getByRole("heading", { level: 1, name: "No se pudo cargar la ficha" })).toBeVisible();
     await expect(page.locator("main").getByRole("alert")).toHaveText("Hubo un problema al consultar los datos. Vuelve a intentarlo en unos segundos.");
     await expect(page.locator("main")).not.toContainText(/familia_ficha_alumno|permission|denied|42501|Mateo/);

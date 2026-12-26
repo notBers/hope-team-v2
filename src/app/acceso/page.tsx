@@ -1,31 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { destinoSeguro } from "../../modules/cuenta/acceso/credenciales";
+import { siguienteValido } from "../../modules/cuenta/acceso/credenciales";
 import { FormularioAcceso } from "../../modules/cuenta/acceso/formulario-acceso";
-import { ClubHeader } from "../../shared/club-header";
 import { createSupabaseServerClient } from "../../shared/supabase/server";
+import { MarcoAcceso } from "./marco";
 
-export const metadata: Metadata = { title: "Acceso familias | Leones FC" };
+export const metadata: Metadata = { title: "Entrar" };
 
 export default async function AccesoPage({ searchParams }: PageProps<"/acceso">) {
   const { siguiente } = await searchParams;
-  const destino = destinoSeguro(siguiente);
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
-  if (data.user) redirect(destino);
-
+  if (data.user) redirect("/");
   return (
-    <>
-      <ClubHeader />
-      <main className="shell access-page">
-        <h1>Acceso familias</h1>
-        <p className="access-intro">Ingresa con el correo y la contraseña que te entregó la administración del club.</p>
-        <FormularioAcceso siguiente={destino} />
-        <p className="access-links">
-          <Link href="/recuperar">¿Olvidaste tu contraseña?</Link>
-        </p>
-      </main>
-    </>
+    <MarcoAcceso titulo="Entra a tu cuenta">
+      <FormularioAcceso siguiente={siguienteValido(siguiente)} />
+      <p className="access-links">
+        <Link href="/recuperar">Olvidé mi contraseña</Link>
+      </p>
+    </MarcoAcceso>
   );
 }

@@ -24,9 +24,9 @@ const opcion = (nombre) => {
   const i = argumentos.indexOf(nombre);
   return i >= 0 ? argumentos[i + 1] : undefined;
 };
-const corte = opcion("--corte") ?? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+const corte = opcion("--corte") ?? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 if (!/^\d{4}-\d{2}-\d{2}$/.test(corte)) throw new Error("La fecha de corte va como AAAA-MM-DD.");
-const contenedor = process.env.SUPABASE_DB_CONTAINER ?? "supabase_db_leones-fc";
+const contenedor = process.env.SUPABASE_DB_CONTAINER ?? "supabase_db_hope-team";
 const psql = (sql) =>
   execFileSync("docker", ["exec", "-i", contenedor, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-qtA"], {
     input: sql,

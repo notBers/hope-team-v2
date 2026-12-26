@@ -39,7 +39,7 @@ async function captura(page: Page, testInfo: TestInfo, nombre: string) {
 
 // La cola la comparten avisos, caja y tienda: mismo turno que esas pruebas.
 async function conTurno<T>(fn: () => Promise<T>): Promise<T> {
-  const ruta = join(tmpdir(), "leones-fc-cola-envios.lock");
+  const ruta = join(tmpdir(), "hope-team-cola-envios.lock");
   for (;;) {
     try {
       mkdirSync(ruta);
@@ -170,7 +170,7 @@ test("avisos de la familia: «Cargar más» conserva lo visto al volver de un av
 
   const fam = await ingresar(browser, correo, "/acceso", /\/familia\/inicio$/);
   const page = fam.page;
-  await page.goto("/familia/avisos");
+  await page.goto("/portal/avisos");
   const lista = page.getByRole("list", { name: "Avisos del club" });
   await expect(lista.getByRole("listitem")).toHaveCount(20);
   await expect(page.getByText("Tienes 6 avisos sin leer.")).toBeVisible();
@@ -192,7 +192,7 @@ test("avisos de la familia: «Cargar más» conserva lo visto al volver de un av
   await expect(page.locator(`#aviso-${antiguo.id} a`)).toBeFocused();
   await captura(page, testInfo, "04-familia-avisos-cargados.png");
   // Un cursor manipulado se ignora: vuelve a la primera carga.
-  await page.goto("/familia/avisos?hasta=no-es-un-cursor");
+  await page.goto("/portal/avisos?hasta=no-es-un-cursor");
   await expect(lista.getByRole("listitem")).toHaveCount(20);
   await fam.cerrar();
 });
@@ -200,7 +200,7 @@ test("avisos de la familia: «Cargar más» conserva lo visto al volver de un av
 test("asistencia de la familia: período elegido de hasta 92 días", async ({ browser }, testInfo) => {
   const fam = await ingresar(browser, andrade, "/acceso", /\/familia\/inicio$/);
   const page = fam.page;
-  await page.goto("/familia/asistencia");
+  await page.goto("/portal/asistencia");
   const periodo = page.getByRole("form", { name: "Período de asistencia" });
   await expect(periodo.getByLabel("Desde")).toBeVisible();
   await periodo.getByLabel("Desde").fill("2020-01-01");

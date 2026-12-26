@@ -57,5 +57,5 @@ function esLocal(nombre: string) {
 export function destinoPorRol(rol: { administrador: boolean; entrenador: boolean }): string {
   if (rol.administrador) return "/admin/alumnos";
   if (rol.entrenador) return "/entrenador/calendario";
-  return "/familia/inicio";
+  return "/portal/inicio";
 }

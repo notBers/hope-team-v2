@@ -21,11 +21,11 @@ import { periodoPorEmitir, textoEstadoPrevisto, textoOrigenLote, type EstadoPrev
 import { listarPlanes } from "../../../../modules/finanzas/planes/datos";
 import { leerDia } from "../../../../modules/finanzas/planes/validacion";
 import { formatearDia, hoyEnQuito } from "../../../../modules/finanzas/planes/vigencia";
-import { formatUsd } from "../../../../shared/format-usd";
+import { formatMxn } from "../../../../shared/format-mxn";
 import { Paginacion, ResumenResultados } from "../../../../shared/listado";
 import { construirRuta, leerPagina, TAMANO_PAGINA, valor } from "../../../../shared/listados";
 
-export const metadata: Metadata = { title: "Emisión de cargos | Administración Leones FC" };
+export const metadata: Metadata = { title: "Emisión de cargos" };
 
 const estadosPrevistos: EstadoPrevisto[] = ["emitir", "revision", "omitido", "cubierto", "beca", "ya_procesado"];
 
@@ -95,10 +95,10 @@ function TablaVista({ filas }: { filas: FilaVista[] }) {
                 {f.motivo ? <span className="emision-motivo">{f.motivo}</span> : null}
               </td>
               <td data-etiqueta="Importe" className="importe">
-                {f.importe_centavos !== null && f.estado !== "ya_procesado" ? formatUsd(f.importe_centavos) : "—"}
+                {f.importe_centavos !== null && f.estado !== "ya_procesado" ? formatMxn(f.importe_centavos) : "—"}
               </td>
               <td data-etiqueta="Saldo a favor" className="importe">
-                {f.saldo_aplicado_centavos > 0 ? formatUsd(f.saldo_aplicado_centavos) : "—"}
+                {f.saldo_aplicado_centavos > 0 ? formatMxn(f.saldo_aplicado_centavos) : "—"}
               </td>
             </tr>
           ))}
@@ -247,11 +247,11 @@ export default async function EmisionPage({ searchParams }: PageProps<"/admin/em
               </div>
               <div>
                 <dt>Importe</dt>
-                <dd>{formatUsd(vista.vista.totales.importe_centavos)}</dd>
+                <dd>{formatMxn(vista.vista.totales.importe_centavos)}</dd>
               </div>
               <div>
                 <dt>Saldo a favor aplicado</dt>
-                <dd>{formatUsd(vista.vista.totales.saldo_aplicado_centavos)}</dd>
+                <dd>{formatMxn(vista.vista.totales.saldo_aplicado_centavos)}</dd>
               </div>
               <div>
                 <dt>Para revisar</dt>
@@ -330,10 +330,10 @@ export default async function EmisionPage({ searchParams }: PageProps<"/admin/em
                         <ResultadoLote l={l} />
                       </td>
                       <td data-etiqueta="Emitido" className="importe">
-                        {formatUsd(l.importe_centavos)}
+                        {formatMxn(l.importe_centavos)}
                       </td>
                       <td data-etiqueta="Saldo aplicado" className="importe">
-                        {formatUsd(l.aplicado_centavos)}
+                        {formatMxn(l.aplicado_centavos)}
                       </td>
                     </tr>
                   ))}

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
-import { formatUsd } from "../../src/shared/format-usd";
+import { formatMxn } from "../../src/shared/format-mxn";
 import { registrarPagoOficina } from "./cobro";
 
 // T022 (segunda entrega, D032): historial de la cuenta familiar y de la ficha
@@ -156,14 +156,14 @@ test("historial de la cuenta familiar y de la ficha del alumno con cargar más",
   // 1. La familia: pendientes completos, historial por tramos y totales de todo.
   const familia = await ingresar(browser, correo, "/acceso", /\/familia\/inicio$/);
   const page = familia.page;
-  await page.goto("/familia/pagos");
+  await page.goto("/portal/pagos");
   await expect(page.getByRole("list", { name: "Comprobantes en revisión" }).getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("table", { name: `Cargos por pagar de Bruno ${marca} Historial` }).getByRole("row")).toHaveCount(3);
   await expect(page.getByRole("table", { name: `Cargos por pagar de Ana ${marca} Historial` }).getByRole("row")).toHaveCount(2);
   const listaPagos = page.getByRole("list", { name: "Pagos validados y anulados" });
   await expect(listaPagos.getByRole("listitem")).toHaveCount(20);
   await expect(page.getByText(`20 de ${pagos.length} pagos`)).toBeVisible();
-  await expect(page.locator(".historial-total")).toHaveText(`Validado: ${formatUsd(validado)}`);
+  await expect(page.locator(".historial-total")).toHaveText(`Validado: ${formatMxn(validado)}`);
   const tablaCargos = page.getByRole("table", { name: "Cargos pagados y anulados" });
   await expect(tablaCargos.getByRole("row")).toHaveCount(21);
   await expect(page.getByText("20 de 54 cargos")).toBeVisible();
@@ -195,7 +195,7 @@ test("historial de la cuenta familiar y de la ficha del alumno con cargar más",
   await expect(listaPagos.getByRole("listitem")).toHaveCount(20);
   await expect(page.getByText(`20 de ${de2025.length} pagos`)).toBeVisible();
   await expect(page.locator(".historial-total")).toHaveText(
-    `Validado en 2025: ${formatUsd(de2025.filter((p) => p !== anulado).reduce((t, p) => t + p.importe, 0))}`,
+    `Validado en 2025: ${formatMxn(de2025.filter((p) => p !== anulado).reduce((t, p) => t + p.importe, 0))}`,
   );
   const brunoEn2025 = cargos.filter((c) => c.alumno === "Bruno" && c.pagado && mes(c.n).desde.startsWith("2025"));
   await expect(page.getByRole("heading", { name: `Cargos pagados y anulados de Bruno ${marca} Historial en 2025` })).toBeVisible();
@@ -203,7 +203,7 @@ test("historial de la cuenta familiar y de la ficha del alumno con cargar más",
   await captura(page, testInfo, "02-familia-filtros.png");
 
   // Un alumno ajeno en la URL se descarta.
-  await page.goto(`/familia/pagos?alumno=${randomUUID()}`);
+  await page.goto(`/portal/pagos?alumno=${randomUUID()}`);
   await expect(page).toHaveURL(/\/familia\/pagos$/);
   await familia.cerrar();
 

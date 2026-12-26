@@ -263,7 +263,7 @@ test("familias y entrenadores no amplían su acceso con los listados ni la búsq
     await expect(familia.page.getByText("Cárdenas")).toHaveCount(0);
   }
   // Su inicio sigue mostrando solo a sus dos alumnos.
-  await familia.page.goto("/familia/inicio");
+  await familia.page.goto("/portal/inicio");
   await expect(familia.page.getByRole("list", { name: "Alumnos" }).getByRole("heading")).toHaveText(["Lucía Andrade", "Mateo Andrade"]);
   await familia.cerrar();
 

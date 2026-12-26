@@ -8,7 +8,7 @@ import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
 import { Paginacion, ResumenResultados } from "../../../../shared/listado";
 import { esConsultaCanonica, totalPaginas } from "../../../../shared/listados";
 
-export const metadata: Metadata = { title: "Avisos | Administración Leones FC" };
+export const metadata: Metadata = { title: "Avisos" };
 
 const bandejas: { estado: EstadoAviso; texto: string; vacio: string }[] = [
   { estado: "borrador", texto: "Borradores", vacio: "No hay borradores." },

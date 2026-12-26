@@ -51,7 +51,7 @@ async function uno<T>(consulta: PromiseLike<{ data: unknown; error: unknown }>):
 // la usan por turnos para que la pausa o el fallo simulado de uno no se crucen
 // con el otro.
 async function conTurno<T>(fn: () => Promise<T>): Promise<T> {
-  const ruta = join(tmpdir(), "leones-fc-cola-envios.lock");
+  const ruta = join(tmpdir(), "hope-team-cola-envios.lock");
   for (;;) {
     try {
       mkdirSync(ruta);
@@ -170,10 +170,10 @@ test("avisos: vista previa, publicación, lectura por familia, pausa, fallo simu
 
     // 4. Otra familia no lo ve ni abriendo el enlace; sin sesión, se pide acceso.
     const benitez = await ingresar(browser, "familia.benitez@ejemplo.test", "/acceso", /\/familia\/inicio$/);
-    await benitez.page.goto("/familia/avisos");
+    await benitez.page.goto("/portal/avisos");
     await expect(benitez.page.getByRole("heading", { name: "Avisos", level: 1 })).toBeVisible();
     await expect(benitez.page.getByText(titulo)).toHaveCount(0);
-    const ajeno = await benitez.page.goto(`/familia/avisos/${avisoId}`);
+    const ajeno = await benitez.page.goto(`/portal/avisos/${avisoId}`);
     expect(ajeno?.status()).toBe(404);
     await expect(benitez.page.getByRole("heading", { name: "Aviso no disponible" })).toBeVisible();
     await expect(benitez.page.getByText("Lleven agua")).toHaveCount(0);
@@ -187,7 +187,7 @@ test("avisos: vista previa, publicación, lectura por familia, pausa, fallo simu
     expect((await anonimo.from("avisos").select("id").eq("id", avisoId)).error?.code).toBe("42501");
     const sinSesion = await browser.newContext();
     const s = await sinSesion.newPage();
-    await s.goto(`/familia/avisos/${avisoId}`);
+    await s.goto(`/portal/avisos/${avisoId}`);
     await expect(s).toHaveURL(/\/acceso\?siguiente=/);
     await sinSesion.close();
 

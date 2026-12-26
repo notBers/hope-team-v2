@@ -81,7 +81,7 @@ describe("envío de un comprobante con su propuesta", () => {
     s.servicio.registrar = async () => ({
       data: null,
       error: {
-        code: "LFC02",
+        code: "HTM02",
         message: "Uno de los cargos cambió.",
         details: JSON.stringify([{ cargo_id: "x", importe_centavos: 9500, motivo: "anulado", ahora: { pendiente_centavos: 0, estado: "anulado" } }]),
       },

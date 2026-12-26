@@ -51,7 +51,7 @@ export function RevisionCobro({ modo, vista, accion, cuentas, hoy, clave }: Prop
   // El medio decide el tipo de cuenta: efectivo entra en caja, transferencia en banco.
   const cuentasMedio = cuentas.filter((c) => c.tipo === (medio === "efectivo" ? "caja" : "banco"));
 
-  // Tras un cambio (LFC02) se vuelve a leer la cuenta; lo escrito se conserva.
+  // Tras un cambio (HTM02) se vuelve a leer la cuenta; lo escrito se conserva.
   useEffect(() => {
     if (estado.cambios?.length) router.refresh();
     if (estado.campo) {

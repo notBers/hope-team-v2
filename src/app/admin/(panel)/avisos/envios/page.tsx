@@ -17,11 +17,11 @@ import { estadosEnvio, filtrandoEnvios, leerFiltrosEnvios, rutaEnvios, type Filt
 import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
 import { FormularioBusqueda, Paginacion, ResumenResultados } from "../../../../../shared/listado";
 import { esConsultaCanonica, TAMANO_PAGINA, totalPaginas } from "../../../../../shared/listados";
-import { formatUsd } from "../../../../../shared/format-usd";
+import { formatMxn } from "../../../../../shared/format-mxn";
 
-export const metadata: Metadata = { title: "Cola de envíos | Administración Leones FC" };
+export const metadata: Metadata = { title: "Cola de envíos" };
 
-const mes = new Intl.DateTimeFormat("es-EC", { month: "long", year: "numeric", timeZone: "UTC" });
+const mes = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric", timeZone: "UTC" });
 
 function asunto(e: Envio) {
   if (e.tipo === "aviso") return e.aviso ?? "Aviso";
@@ -126,7 +126,7 @@ export default async function EnviosPage({ searchParams }: PageProps<"/admin/avi
                 {recordatorios.map((r) => (
                   <tr key={r.familia_id}>
                     <th scope="row">{r.familia}</th>
-                    <td data-etiqueta="Pendiente">{formatUsd(r.pendiente_centavos)}</td>
+                    <td data-etiqueta="Pendiente">{formatMxn(r.pendiente_centavos)}</td>
                     <td data-etiqueta="Cargos">{r.cargos}</td>
                     <td data-etiqueta="Este mes">{r.en_cola ? "Ya en la cola" : "Sin recordatorio"}</td>
                   </tr>

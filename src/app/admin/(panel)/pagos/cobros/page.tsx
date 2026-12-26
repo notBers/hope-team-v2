@@ -6,12 +6,12 @@ import { listarCobros } from "../../../../../modules/finanzas/cobros/datos";
 import { filtrandoCobros, leerFiltrosCobros, rutaCobros, type FiltrosCobros } from "../../../../../modules/finanzas/cobros/listado-cobros";
 import { PestanasPagos } from "../../../../../modules/finanzas/cobros/pestanas-pagos";
 import { TablaCobros } from "../../../../../modules/finanzas/cobros/tabla-cobros";
-import { formatUsd } from "../../../../../shared/format-usd";
+import { formatMxn } from "../../../../../shared/format-mxn";
 import { FormularioBusqueda, Paginacion, ResumenResultados } from "../../../../../shared/listado";
 import { esConsultaCanonica, TAMANO_PAGINA, totalPaginas } from "../../../../../shared/listados";
 import { VolverAFila } from "../../../../../shared/volver-a-fila";
 
-export const metadata: Metadata = { title: "Cobros | Administración Leones FC" };
+export const metadata: Metadata = { title: "Cobros" };
 
 // Cargos con saldo de todas las familias, del vencimiento más antiguo. Los
 // totales cubren todo el filtro, no solo la página.
@@ -65,11 +65,11 @@ export default async function CobrosPage({ searchParams }: PageProps<"/admin/pag
           </div>
           <div>
             <dt>Pendiente</dt>
-            <dd>{formatUsd(cobros.pendiente_centavos)}</dd>
+            <dd>{formatMxn(cobros.pendiente_centavos)}</dd>
           </div>
           <div>
             <dt>Vencido</dt>
-            <dd>{formatUsd(cobros.vencido_centavos)}</dd>
+            <dd>{formatMxn(cobros.vencido_centavos)}</dd>
           </div>
         </dl>
       ) : null}

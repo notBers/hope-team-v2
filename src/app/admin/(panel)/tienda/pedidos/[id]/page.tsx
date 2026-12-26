@@ -10,9 +10,9 @@ import { numeroRecibo } from "../../../../../../modules/finanzas/cobros/saldos";
 import { cancelarPedidoAdmin, entregarPedido } from "../../../../../../modules/tienda/acciones";
 import { obtenerPedido } from "../../../../../../modules/tienda/datos";
 import { DetallePedido } from "../../../../../../modules/tienda/detalle-pedido";
-import { formatUsd } from "../../../../../../shared/format-usd";
+import { formatMxn } from "../../../../../../shared/format-mxn";
 
-export const metadata: Metadata = { title: "Pedido | Administración Leones FC" };
+export const metadata: Metadata = { title: "Pedido" };
 
 export default async function PedidoAdminPage({ params }: PageProps<"/admin/tienda/pedidos/[id]">) {
   const { id } = await params;
@@ -41,7 +41,7 @@ export default async function PedidoAdminPage({ params }: PageProps<"/admin/tien
             <ul className="admin-history" aria-label="Pagos aplicados al pedido">
               {pedido.aplicaciones.map((a) => (
                 <li key={a.id}>
-                  <strong>{(a.importe_centavos / 100).toLocaleString("es-EC", { style: "currency", currency: "USD" })}</strong>
+                  <strong>{(a.importe_centavos / 100).toLocaleString("es-MX", { style: "currency", currency: "USD" })}</strong>
                   <span>
                     {a.origen === "automatica" ? "Saldo a favor" : a.origen === "manual" ? "Aplicado a mano" : a.origen === "anulacion" ? "Pago anulado" : "Cancelación"}
                     {a.pago ? (
@@ -87,7 +87,7 @@ export default async function PedidoAdminPage({ params }: PageProps<"/admin/tien
                   <input id="cancelar-motivo" name="motivo" maxLength={300} required autoComplete="off" />
                 </div>
                 <p className="field-help">
-                  {pedido.aplicado_centavos > 0 ? `Al cancelar, la mercadería vuelve a estar disponible y los ${formatUsd(pedido.aplicado_centavos)} ya pagados quedan como saldo a favor de la familia. No se devuelve dinero.` : "Al cancelar, la mercadería vuelve a estar disponible y se anula el cargo. No hay pagos aplicados a este pedido."}
+                  {pedido.aplicado_centavos > 0 ? `Al cancelar, la mercadería vuelve a estar disponible y los ${formatMxn(pedido.aplicado_centavos)} ya pagados quedan como saldo a favor de la familia. No se devuelve dinero.` : "Al cancelar, la mercadería vuelve a estar disponible y se anula el cargo. No hay pagos aplicados a este pedido."}
                 </p>
               </FormularioAccion>
             </details>

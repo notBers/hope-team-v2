@@ -10,7 +10,7 @@ import { leerCancelacion, leerModificacion, leerProgramacion, maximoMotivo, type
 // Cada acción valida el formulario y llama a una función `admin_*` con la
 // sesión de quien la usa. La base comprueba el rol, bloquea filas y guarda el historial.
 
-const rutasCalendario = ["/admin/calendario", "/familia/calendario", "/entrenador/calendario"];
+const rutasCalendario = ["/admin/calendario", "/portal/calendario", "/entrenador/calendario"];
 
 function error(mensaje: string): EstadoFormulario {
   return { error: mensaje, vez: Date.now() };

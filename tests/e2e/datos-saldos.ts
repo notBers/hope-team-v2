@@ -37,7 +37,7 @@ const base = Date.UTC(2023, 0, 1);
 const dia = (n: number) => new Date(base + n * 86_400_000).toISOString().slice(0, 10);
 
 export function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 function sumarDias(fecha: string, dias: number) {
   return new Date(Date.parse(`${fecha}T00:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10);

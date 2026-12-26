@@ -10,7 +10,7 @@ import { createPrivilegedSupabaseClient } from "../../shared/supabase/privileged
 import { crearMundoFicticio, type GrupoReal } from "./ficticio";
 import { leerConfiguracion, leerHechos, type Configuracion } from "./servidor";
 import { simular30Dias, type ResumenSimulacion, type TarifaSimulacion } from "./simulacion";
-import { enQuito } from "./tiempo";
+import { enMexico } from "./tiempo";
 import type { CategoriaPlantilla, CategoriaPrecio, Definicion, EstadoEnvio, EstadoMeta, Proposito } from "./tipos";
 
 function fallo(que: string, error: { code?: string; message: string }): never {
@@ -20,7 +20,7 @@ function fallo(que: string, error: { code?: string; message: string }): never {
 export type Presupuesto = { mes: string; simulado: boolean; reservado_micros: number; consumido_micros: number; alerta_en: string | null; tope_alcanzado_en: string | null };
 
 export function mesActual(ahora = new Date()): string {
-  return `${enQuito(ahora).fecha.slice(0, 7)}-01`;
+  return `${enMexico(ahora).fecha.slice(0, 7)}-01`;
 }
 
 export async function leerResumen(supabase: SupabaseClient) {

@@ -6,7 +6,7 @@ import { leerConfiguracion } from "../../../../../modules/whatsapp/servidor";
 import { PanelDiagnostico } from "../../../../../modules/whatsapp/ui/diagnostico";
 import { SeccionesWhatsApp } from "../../../../../modules/whatsapp/ui/secciones";
 
-export const metadata: Metadata = { title: "Diagnóstico de WhatsApp | Administración Leones FC" };
+export const metadata: Metadata = { title: "Diagnóstico de WhatsApp" };
 export const dynamic = "force-dynamic";
 
 export default async function DiagnosticoPage() {

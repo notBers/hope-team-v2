@@ -6,7 +6,7 @@ import { gruposPorCategoria, listarCategorias, listarFamilias, listarGrupos } fr
 import { FormularioAccion } from "../../../../../modules/academia/admin/formulario-accion";
 import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
 
-export const metadata: Metadata = { title: "Nuevo alumno | Administración Leones FC" };
+export const metadata: Metadata = { title: "Nuevo alumno" };
 
 export default async function NuevoAlumnoPage() {
   const { supabase } = await exigirAdministrador("/admin/alumnos/nuevo");

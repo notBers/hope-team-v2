@@ -7,7 +7,7 @@ import { archivarCancha, archivarEntrenador, crearCancha, crearEntrenador } from
 import { listarCanchas, listarEntrenadores, type Recurso } from "../../../../../modules/actividad/calendario/datos";
 import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
 
-export const metadata: Metadata = { title: "Canchas y responsables | Administración Leones FC" };
+export const metadata: Metadata = { title: "Canchas y responsables" };
 
 function Lista({ titulo, recursos, archivar, detalle }: {
   titulo: string;

@@ -37,7 +37,7 @@ async function clienteCon(email: string) {
 }
 
 function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 
 async function ingresar(browser: Browser, email: string, acceso: string, destino: RegExp) {
@@ -75,7 +75,7 @@ async function imagenCamiseta() {
 // Comparte el turno con caja y avisos: registra pagos y movimientos de banco
 // que entran en los totales que esas pruebas comparan.
 async function conTurno<T>(fn: () => Promise<T>): Promise<T> {
-  const ruta = join(tmpdir(), "leones-fc-cola-envios.lock");
+  const ruta = join(tmpdir(), "hope-team-cola-envios.lock");
   for (;;) {
     try {
       mkdirSync(ruta);
@@ -169,7 +169,7 @@ async function recorrido(browser: Browser, testInfo: TestInfo) {
   // 2. La familia elige, revisa y confirma: el saldo cubre USD 15 de 35.
   const representante = await ingresar(browser, correo, "/acceso", /\/familia\/inicio$/);
   const fam = representante.page;
-  await fam.goto("/familia/tienda");
+  await fam.goto("/portal/tienda");
   const catalogo = fam.getByRole("list", { name: "Productos" }).getByRole("listitem").filter({ hasText: producto }).first();
   await expect(catalogo.locator("img.tienda-imagen")).toBeVisible();
   await catalogo.locator("img.tienda-imagen").scrollIntoViewIfNeeded();
@@ -199,18 +199,18 @@ async function recorrido(browser: Browser, testInfo: TestInfo) {
   const cargosA = (await api.from("cargos").select("id, importe_centavos, origen, familia_id").eq("pedido_id", pedidoA)).data!;
   expect(cargosA).toEqual([{ id: a.cargo_id, importe_centavos: 3500, origen: "tienda", familia_id: familiaId }]);
   expect(a.pendiente_centavos).toBe(2000);
-  await fam.goto("/familia/tienda");
+  await fam.goto("/portal/tienda");
   await expect(catalogo).toContainText("Agotado");
   await expect(catalogo).toContainText("Queda 1");
   await expect(fam.getByRole("list", { name: "Mis pedidos" })).toContainText(`Pedido ${a.numero_texto}`);
 
   // 3. El resto se paga con el comprobante de Pagos.
-  await fam.goto("/familia/pagos");
+  await fam.goto("/portal/pagos");
   await expect(fam.getByLabel("Resumen de pagos")).toContainText("Saldo pendiente$20.00");
   const tablaTienda = fam.getByRole("table", { name: "Cargos de la tienda" });
   await expect(tablaTienda.getByRole("row").filter({ hasText: `Tienda · Pedido ${a.numero_texto}` })).toContainText("Pago parcial");
   // Desde el pedido: el formulario llega con el pedido marcado (T027).
-  await fam.goto(`/familia/tienda/pedidos/${pedidoA}`);
+  await fam.goto(`/portal/tienda/pedidos/${pedidoA}`);
   await fam.getByRole("link", { name: "Enviar comprobante" }).click();
   const enviar = fam.getByRole("form", { name: "Enviar comprobante" });
   await expect(enviar.getByLabel("Elijo qué pago")).toBeChecked();
@@ -311,20 +311,20 @@ async function recorrido(browser: Browser, testInfo: TestInfo) {
   expect(d.error).toBeNull();
   const pedidoD = (d.data as { pedido_id: string }).pedido_id;
   expect((await resumen(api, pedidoD)).pago).toBe("pagado");
-  await fam.goto(`/familia/tienda/pedidos/${pedidoD}`);
+  await fam.goto(`/portal/tienda/pedidos/${pedidoD}`);
   await expect(fam.getByRole("region", { name: "Detalle" })).toContainText("Pagado");
   const cancelarD = fam.getByRole("form", { name: "Cancelar pedido" });
   await cancelarD.getByRole("button", { name: "Cancelar pedido" }).click();
   await expect(fam.getByRole("region", { name: "Detalle" })).toContainText("Cancelado el");
   await expect(fam.getByRole("region", { name: "Detalle" })).toContainText("Lo pagado quedó como saldo a favor.");
   await captura(fam, testInfo, "09-familia-pedido-cancelado.png");
-  await fam.goto("/familia/pagos");
+  await fam.goto("/portal/pagos");
   await expect(fam.getByLabel("Resumen de pagos")).toContainText("Saldo pendiente$0.00");
   await expect(fam.getByLabel("Resumen de pagos")).toContainText("Saldo a favor$25.00");
   const historialCargos = fam.getByRole("table", { name: "Cargos pagados y anulados" });
   const cargoPagado = historialCargos.getByRole("row").filter({ hasText: `Tienda · Pedido ${a.numero_texto}` });
   await expect(cargoPagado).toContainText("Pagado");
-  await expect(cargoPagado.getByRole("link", { name: "Ver el pedido" })).toHaveAttribute("href", `/familia/tienda/pedidos/${pedidoA}`);
+  await expect(cargoPagado.getByRole("link", { name: "Ver el pedido" })).toHaveAttribute("href", `/portal/tienda/pedidos/${pedidoA}`);
   await captura(fam, testInfo, "10-familia-pagos-tienda.png");
 
   // 9. Permisos: otra familia, el responsable y una visita.

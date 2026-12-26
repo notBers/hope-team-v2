@@ -23,8 +23,8 @@ function ok(mensaje: string): EstadoFormulario {
 function revalidar(id: string) {
   revalidatePath("/admin/galeria");
   revalidatePath(`/admin/galeria/${id}`);
-  revalidatePath("/familia/galeria");
-  revalidatePath(`/familia/galeria/${id}`);
+  revalidatePath("/portal/galeria");
+  revalidatePath(`/portal/galeria/${id}`);
 }
 
 export async function guardarAlbum(_previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {

@@ -177,7 +177,7 @@ try {
   const columnas = JSON.parse(psql(`select json_object_agg(t, c) from (select c.table_name t, json_agg(quote_ident(c.column_name) order by c.ordinal_position) c
     from information_schema.columns c join information_schema.tables x using (table_schema, table_name)
     where c.table_schema = 'public' and x.table_type = 'BASE TABLE' group by 1) z`, base27));
-  const hoy = psql(`select (now() at time zone 'America/Guayaquil')::date`, base27).trim();
+  const hoy = psql(`select (now() at time zone 'America/Mexico_City')::date`, base27).trim();
   const foto = () => ({
     ...Object.fromEntries(Object.entries(columnas).map(([tabla, lista]) => [tabla,
       psql(`select count(*) || ' ' || coalesce(md5(string_agg(f, '|' order by f)), '') from (select row(${lista.join(", ")})::text f from public.${tabla}) x`, base27).trim()])),

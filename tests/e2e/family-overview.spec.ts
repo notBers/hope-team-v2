@@ -5,7 +5,7 @@ test("la familia puede consultar los ejemplos de actividad y mensualidad", async
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { name: "Hola, familia." })).toBeVisible();
   await expect(page.getByText("Vista de muestra con datos ficticios")).toBeVisible();
-  await expect(page.getByRole("img", { name: "Escudo de Leones FC" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Escudo de Hope Team" })).toBeVisible();
   await expect(page.getByText("$60.00")).toBeVisible();
   const training = page.getByText("Entrenamiento de 75 minutos en Puembo.");
   const fee = page.getByText("El comprobante de ejemplo está pendiente de validación.");

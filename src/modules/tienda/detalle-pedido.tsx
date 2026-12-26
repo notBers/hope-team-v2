@@ -1,4 +1,4 @@
-import { formatUsd } from "../../shared/format-usd";
+import { formatMxn } from "../../shared/format-mxn";
 import { formatearFecha } from "../academia/admin/vigencia";
 import type { LineaPedido, PedidoResumen } from "./datos";
 import { textoEstadoPedido, textoPagoPedido, textoReserva } from "./textos";
@@ -33,9 +33,9 @@ export function DetallePedido({ pedido }: { pedido: PedidoResumen & { lineas: Li
               <th scope="row">
                 {l.producto_nombre} · {l.variante_nombre}
               </th>
-              <td data-etiqueta="Precio">{formatUsd(l.precio_centavos)}</td>
+              <td data-etiqueta="Precio">{formatMxn(l.precio_centavos)}</td>
               <td data-etiqueta="Cantidad">{l.cantidad}</td>
-              <td data-etiqueta="Subtotal">{formatUsd(l.subtotal_centavos)}</td>
+              <td data-etiqueta="Subtotal">{formatMxn(l.subtotal_centavos)}</td>
             </tr>
           ))}
         </tbody>
@@ -43,15 +43,15 @@ export function DetallePedido({ pedido }: { pedido: PedidoResumen & { lineas: Li
       <dl className="balance-summary" aria-label={`Importes del pedido ${pedido.numero_texto}`}>
         <div>
           <dt>Total</dt>
-          <dd>{formatUsd(pedido.total_centavos)}</dd>
+          <dd>{formatMxn(pedido.total_centavos)}</dd>
         </div>
         <div>
           <dt>Pagado</dt>
-          <dd>{formatUsd(pedido.aplicado_centavos)}</dd>
+          <dd>{formatMxn(pedido.aplicado_centavos)}</dd>
         </div>
         <div>
           <dt>Por pagar</dt>
-          <dd>{formatUsd(pedido.estado === "cancelado" ? 0 : pedido.pendiente_centavos)}</dd>
+          <dd>{formatMxn(pedido.estado === "cancelado" ? 0 : pedido.pendiente_centavos)}</dd>
         </div>
       </dl>
       <p className="admin-fact">

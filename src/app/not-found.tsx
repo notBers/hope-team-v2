@@ -1,13 +1,17 @@
-import { ClubHeader } from "../shared/club-header";
+import Link from "next/link";
+import { Marca } from "../shared/marca";
+import { Topografia } from "../shared/topografia";
 
 export default function PaginaNoDisponible() {
   return (
-    <>
-      <ClubHeader />
-      <main className="shell dashboard">
-        <h1>Página no disponible</h1>
-        <p className="empty-note">Revisa el enlace. Si crees que deberías tener acceso, avisa a la administración del club.</p>
-      </main>
-    </>
+    <main className="fuera-ruta">
+      <Topografia />
+      <Marca />
+      <h1>Por aquí no hay sendero</h1>
+      <p>La página no existe o tu cuenta no tiene acceso.</p>
+      <Link className="primary-action admin-button" href="/">
+        Volver al inicio
+      </Link>
+    </main>
   );
 }

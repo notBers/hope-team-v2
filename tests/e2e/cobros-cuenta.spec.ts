@@ -29,7 +29,7 @@ async function clienteCon(email: string) {
 }
 
 function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 
 // Primer y último día del mes desplazado `n` meses desde hoy.
@@ -75,7 +75,7 @@ async function capturas(page: Page, testInfo: TestInfo, nombre: string) {
 // El programador emite para todo el club: comparte turno con las demás
 // pruebas que lo ejecutan o cuentan deudas.
 async function conTurno<T>(fn: () => Promise<T>): Promise<T> {
-  const ruta = join(tmpdir(), "leones-fc-cola-envios.lock");
+  const ruta = join(tmpdir(), "hope-team-cola-envios.lock");
   for (;;) {
     try {
       mkdirSync(ruta);
@@ -275,11 +275,11 @@ async function conProgramador(base: string, api: Awaited<ReturnType<typeof clien
   // 5. Portal: la familia ve su saldo pendiente y envía un comprobante por USD 100
   // (el mes vencido de Mateo y el de Sofía).
   const familia = await ingresar(browser, correo, "/acceso", /\/familia\/inicio$/, testInfo);
-  await familia.page.goto("/familia/pagos");
+  await familia.page.goto("/portal/pagos");
   const resumenFamilia = familia.page.getByLabel("Resumen de pagos");
   await expect(resumenFamilia).toContainText("Saldo pendiente$150.00");
   await expect(resumenFamilia).not.toContainText("En revisión");
-  await familia.page.goto("/familia/pagos/enviar");
+  await familia.page.goto("/portal/pagos/enviar");
   const envio = familia.page.getByRole("form", { name: "Enviar comprobante" });
   await envio.getByLabel("Importe transferido (USD)").fill("100");
   await envio.getByLabel("Número de transacción").fill(`COBROS-${marca}`);
@@ -295,7 +295,7 @@ async function conProgramador(base: string, api: Awaited<ReturnType<typeof clien
   }
   await envio.getByRole("button", { name: "Enviar comprobante" }).click();
   await esperarEnvio(familia.page);
-  await familia.page.goto("/familia/pagos");
+  await familia.page.goto("/portal/pagos");
   await expect(resumenFamilia).toContainText("En revisión$100.00");
   await expect(resumenFamilia).toContainText("Saldo pendiente$150.00");
   await capturas(familia.page, testInfo, "04-portal-en-revision");
@@ -337,7 +337,7 @@ async function conProgramador(base: string, api: Awaited<ReturnType<typeof clien
   await expect(totales).toContainText("Vencido$0.00");
   const saldos = await api.rpc("saldos_familias");
   expect((saldos.data as { familia_id: string; pendiente_alumnos: number; a_favor: number }[]).find((s) => s.familia_id === uno.id)).toMatchObject({ pendiente_alumnos: 5000, a_favor: 0 });
-  await familia.page.goto("/familia/pagos");
+  await familia.page.goto("/portal/pagos");
   await expect(resumenFamilia).toContainText("Saldo pendiente$50.00");
   await expect(resumenFamilia).not.toContainText("En revisión");
   await capturas(familia.page, testInfo, "07-portal-pagado");

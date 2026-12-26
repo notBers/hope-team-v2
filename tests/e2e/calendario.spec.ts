@@ -142,14 +142,14 @@ test("calendario: serie, partido, cambio de una fecha y de las futuras, y lectur
   const familia = await ingresar(browser, "familia.andrade@ejemplo.test", "/acceso", /\/familia\/inicio$/);
   await irA(familia.page, "Familia", "Calendario");
   await expect(familia.page.getByRole("heading", { name: "Calendario", level: 1 })).toBeVisible();
-  await familia.page.goto(`/familia/calendario?semana=${lunes}`);
+  await familia.page.goto(`/portal/calendario?semana=${lunes}`);
   const viernesFamilia = dia(familia.page, viernes1).getByRole("listitem").filter({ hasText: entrenamiento });
   await expect(viernesFamilia).toContainText("Con cambios");
   await expect(viernesFamilia).toContainText("Para: Mateo Andrade");
   await expect(dia(familia.page, sabado1).getByRole("listitem").filter({ hasText: partido })).toContainText("Cancha 2 · Responsable: Paola Salazar");
   await expect(familia.page.getByRole("link", { name: entrenamiento })).toHaveCount(0);
   await captura(familia.page, testInfo, "04-familia-semana.png");
-  await familia.page.goto(`/familia/calendario?semana=${lunes3}`);
+  await familia.page.goto(`/portal/calendario?semana=${lunes3}`);
   await expect(dia(familia.page, sumarDias(lunes3, 3)).getByRole("listitem").filter({ hasText: entrenamiento })).toContainText("Motivo: Feriado ficticio");
   await captura(familia.page, testInfo, "05-familia-cancelada.png");
   // La familia no entra al calendario administrativo ni al de responsables.
@@ -158,7 +158,7 @@ test("calendario: serie, partido, cambio de una fecha y de las futuras, y lectur
 
   // 7. La familia Benítez no ve actividades de otro grupo.
   const benitez = await ingresar(browser, "familia.benitez@ejemplo.test", "/acceso", /\/familia\/inicio$/);
-  await benitez.page.goto(`/familia/calendario?semana=${lunes}`);
+  await benitez.page.goto(`/portal/calendario?semana=${lunes}`);
   await expect(benitez.page.getByText(titulo)).toHaveCount(0);
   await expect(benitez.page.getByText(partido)).toHaveCount(0);
 

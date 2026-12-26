@@ -133,7 +133,7 @@ test("alta, vínculo familiar, cambio de grupo y archivo/restauración", async (
   await expect(vinculada.page.getByRole("list", { name: "Alumnos" }).getByRole("heading", { name: nombreCompleto })).toBeVisible();
   const otra = await alumnosDeFamilia(browser, benitez);
   await expect(otra.page.getByText(nombres)).toHaveCount(0);
-  expect((await otra.page.goto(`/familia/alumnos/${alumnoId}`))?.status()).toBe(404);
+  expect((await otra.page.goto(`/portal/alumnos/${alumnoId}`))?.status()).toBe(404);
   await otra.cerrar();
 
   // Corrección de datos.
@@ -163,7 +163,7 @@ test("alta, vínculo familiar, cambio de grupo y archivo/restauración", async (
   await captura(page, testInfo, "admin-alumno-archivado.png");
   await vinculada.page.reload();
   await expect(vinculada.page.getByText(nombres)).toHaveCount(0);
-  expect((await vinculada.page.goto(`/familia/alumnos/${alumnoId}`))?.status()).toBe(404);
+  expect((await vinculada.page.goto(`/portal/alumnos/${alumnoId}`))?.status()).toBe(404);
 
   await page.goto("/admin/alumnos?estado=archivados");
   await buscarEnListado(page, nombres);
@@ -180,7 +180,7 @@ test("alta, vínculo familiar, cambio de grupo y archivo/restauración", async (
   await captura(page, testInfo, "admin-alumno-restaurado.png");
 
   // Tras restaurar, la familia lo vuelve a ver con el mismo identificador y los datos corregidos.
-  const detalle = await vinculada.page.goto(`/familia/alumnos/${alumnoId}`);
+  const detalle = await vinculada.page.goto(`/portal/alumnos/${alumnoId}`);
   expect(detalle?.status()).toBe(200);
   await expect(vinculada.page.getByRole("heading", { name: `${nombres} Sofía Carrera` })).toBeVisible();
   await vinculada.cerrar();

@@ -16,7 +16,7 @@ function servicio() {
 }
 
 function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 
 async function captura(page: Page, testInfo: TestInfo, nombre: string) {
@@ -222,7 +222,7 @@ test("conciliación: un comprobante de un abono ya registrado pide confirmación
   await vista.getByLabel("Contraseña").fill(password);
   await vista.getByRole("button", { name: "Ingresar" }).click();
   await expect(vista).toHaveURL(/\/familia\/inicio$/);
-  await vista.goto("/familia/pagos");
+  await vista.goto("/portal/pagos");
   await expect(vista.getByText("Este depósito ya está registrado con su recibo.")).toBeVisible();
   await expect(vista.getByText(/repetido|parecido|Confirmado como pago distinto/i)).toHaveCount(0);
   await vista.goto("/admin/pagos?estado=repetidos");

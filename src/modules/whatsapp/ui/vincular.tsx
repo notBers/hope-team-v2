@@ -10,7 +10,7 @@ type Props = {
   accion: (previo: EstadoVinculo, form: FormData) => Promise<EstadoVinculo>;
 };
 
-const hora = new Intl.DateTimeFormat("es-EC", { timeZone: "America/Guayaquil", hour: "2-digit", minute: "2-digit" });
+const hora = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit" });
 
 export function VincularNumero({ familias, numeroClub, accion }: Props) {
   const [estado, ejecutar, pendiente] = useActionState<EstadoVinculo, FormData>(accion, {});
@@ -72,7 +72,7 @@ export function VincularNumero({ familias, numeroClub, accion }: Props) {
           <p>Envía este mensaje desde ese WhatsApp al número del club:</p>
           <p className="wa-codigo-valor">{mensaje}</p>
           <p className="admin-fact">
-            Vale una sola vez, hasta las {hora.format(new Date(estado.expira)).replace(/\.$/, "")} (hora de Quito). Cuando llegue, tu número quedará confirmado. Si pides otro código, este deja de servir.
+            Vale una sola vez, hasta las {hora.format(new Date(estado.expira)).replace(/\.$/, "")} (hora de México). Cuando llegue, tu número quedará confirmado. Si pides otro código, este deja de servir.
           </p>
           {enlace ? (
             <a className="primary-action admin-button" href={enlace} target="_blank" rel="noopener noreferrer">

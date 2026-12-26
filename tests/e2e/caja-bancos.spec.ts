@@ -18,7 +18,7 @@ const carrera = "familia.carrera@ejemplo.test";
 const entrenador = "entrenador.ruiz@ejemplo.test";
 
 function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 
 async function clienteCon(email: string) {
@@ -52,7 +52,7 @@ async function captura(page: Page, testInfo: TestInfo, nombre: string) {
 // en la vista previa de avisos y recordatorios de avisos.spec.ts mientras
 // esta la confirma. Se usa el mismo turno que esa prueba.
 async function conTurno<T>(fn: () => Promise<T>): Promise<T> {
-  const ruta = join(tmpdir(), "leones-fc-cola-envios.lock");
+  const ruta = join(tmpdir(), "hope-team-cola-envios.lock");
   for (;;) {
     try {
       mkdirSync(ruta);
@@ -236,7 +236,7 @@ async function recorrido(browser: Browser, testInfo: TestInfo) {
 
   // Excel: se descarga, se abre y coteja cuenta, pagos, cargos y saldos.
   const [descarga] = await Promise.all([admin.page.waitForEvent("download"), admin.page.getByRole("link", { name: "Descargar Excel" }).click()]);
-  expect(descarga.suggestedFilename()).toBe(`leones-fc-reporte-${hoy}.xlsx`);
+  expect(descarga.suggestedFilename()).toBe(`hope-team-reporte-${hoy}.xlsx`);
   const ruta = testInfo.outputPath(`reporte-${hoy}.xlsx`);
   await descarga.saveAs(ruta);
   const libro = new ExcelJS.Workbook();

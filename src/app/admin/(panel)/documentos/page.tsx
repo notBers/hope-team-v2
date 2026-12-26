@@ -12,7 +12,7 @@ import { FormularioBusqueda, Paginacion, ResumenResultados, SelectorFiltro } fro
 import { esConsultaCanonica, totalPaginas } from "../../../../shared/listados";
 import { VolverAFila } from "../../../../shared/volver-a-fila";
 
-export const metadata: Metadata = { title: "Documentos | Administración Leones FC" };
+export const metadata: Metadata = { title: "Documentos" };
 
 const bandejas = [
   { estado: "pendiente", texto: "Por revisar", vacio: "No hay documentos por revisar." },

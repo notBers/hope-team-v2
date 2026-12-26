@@ -19,7 +19,7 @@ function revalidar(id: string) {
   revalidatePath("/admin/avisos");
   revalidatePath(`/admin/avisos/${id}`);
   revalidatePath("/admin/avisos/envios");
-  revalidatePath("/familia/avisos");
+  revalidatePath("/portal/avisos");
 }
 
 export async function guardarAviso(_previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {

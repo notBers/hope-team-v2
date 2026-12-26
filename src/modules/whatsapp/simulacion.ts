@@ -2,7 +2,7 @@
 // Supone que los datos de hoy no cambian (nadie paga ni se reprograma nada).
 
 import { planificar, type Hechos, type ReglaPlan } from "./planificador";
-import { enQuito } from "./tiempo";
+import { enMexico } from "./tiempo";
 import type { CategoriaPrecio } from "./tipos";
 
 export type TarifaSimulacion = { prefijo: string; categoria: CategoriaPrecio; micros: number; vigente_desde: string; vigente_hasta: string | null };
@@ -49,7 +49,7 @@ export function simular30Dias(
   let costo = 0;
   let sinTarifa = 0;
   for (const c of nuevos) {
-    const dia = enQuito(new Date(c.programado_para)).fecha;
+    const dia = enMexico(new Date(c.programado_para)).fecha;
     porDia.set(dia, (porDia.get(dia) ?? 0) + 1);
     const previo = porFamilia.get(c.familia);
     porFamilia.set(c.familia, previo ? { ...previo, mensajes: previo.mensajes + 1 } : { familia: c.familiaNombre, mensajes: 1, primero: c.programado_para });

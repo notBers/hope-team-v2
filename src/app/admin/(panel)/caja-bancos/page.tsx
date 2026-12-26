@@ -15,9 +15,9 @@ import { archivarCuenta, crearCuenta, registrarMovimiento, registrarPagoEnCuenta
 import { historialMovimientos, listarCuentas, pagosPorRegistrar, textoEstadoMovimiento, textoTipoCuenta } from "../../../../modules/finanzas/caja/datos";
 import { maximoConcepto, maximoNombreCuenta, maximoReferenciaMovimiento } from "../../../../modules/finanzas/caja/validacion";
 import { formatearDia, hoyEnQuito } from "../../../../modules/finanzas/planes/vigencia";
-import { formatUsd } from "../../../../shared/format-usd";
+import { formatMxn } from "../../../../shared/format-mxn";
 
-export const metadata: Metadata = { title: "Caja y bancos | Administración Leones FC" };
+export const metadata: Metadata = { title: "Caja y bancos" };
 
 const TAMANO_PENDIENTES = 25;
 
@@ -65,7 +65,7 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
             <dt>
               {c.nombre} · {textoTipoCuenta[c.tipo]}
             </dt>
-            <dd>{formatUsd(c.saldo)}</dd>
+            <dd>{formatMxn(c.saldo)}</dd>
           </div>
         ))}
       </dl>
@@ -77,7 +77,7 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
             <p className="empty-note">Todos los pagos validados ya están registrados en una caja o cuenta.</p>
           ) : (
             <p className="admin-fact caja-nota-pendientes">
-              {pendientes.total === 1 ? "1 pago" : `${pendientes.total} pagos`} por {formatUsd(pendientes.importe)}, del más reciente al más antiguo.
+              {pendientes.total === 1 ? "1 pago" : `${pendientes.total} pagos`} por {formatMxn(pendientes.importe)}, del más reciente al más antiguo.
             </p>
           )}
           {pendientes.total === 0 ? null : (
@@ -89,7 +89,7 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
                     <div>
                       <strong>
                         <Link href={conRetorno(`/admin/pagos/${p.id}`, actual, `pago-${p.id}`)}>
-                          {p.familia} · {formatUsd(p.importe_centavos)}
+                          {p.familia} · {formatMxn(p.importe_centavos)}
                         </Link>
                       </strong>
                       <span className="acuerdo-detalle">
@@ -261,15 +261,15 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
             <dl className="historial-totales" aria-label="Totales de los movimientos filtrados">
               <div>
                 <dt>Entradas</dt>
-                <dd>{formatUsd(historial.entradas)}</dd>
+                <dd>{formatMxn(historial.entradas)}</dd>
               </div>
               <div>
                 <dt>Salidas</dt>
-                <dd>{formatUsd(historial.salidas)}</dd>
+                <dd>{formatMxn(historial.salidas)}</dd>
               </div>
               <div>
                 <dt>Efecto neto</dt>
-                <dd>{formatUsd(historial.neto)}</dd>
+                <dd>{formatMxn(historial.neto)}</dd>
               </div>
             </dl>
           ) : null}
@@ -308,7 +308,7 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
                     <td data-etiqueta="Cuenta">{m.cuenta}</td>
                     <td data-etiqueta="Estado">{textoEstadoMovimiento[m.estado]}</td>
                     <td data-etiqueta="Importe" className="importe">
-                      {formatUsd(m.importe_centavos)}
+                      {formatMxn(m.importe_centavos)}
                     </td>
                   </tr>
                 ))}
@@ -330,7 +330,7 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
                     {c.nombre} · {textoTipoCuenta[c.tipo]}
                     {c.archivado_en ? <span className="status-tag">Archivada</span> : null}
                   </strong>
-                  <span className="acuerdo-detalle">Saldo {formatUsd(c.saldo)}</span>
+                  <span className="acuerdo-detalle">Saldo {formatMxn(c.saldo)}</span>
                 </div>
                 {c.archivado_en ? (
                   <FormularioAccion accion={restaurarCuenta.bind(null, c.id)} boton="Restaurar" enviando="Restaurando…" variante="secundario" etiqueta={`Restaurar ${c.nombre}`} className="admin-inline" />

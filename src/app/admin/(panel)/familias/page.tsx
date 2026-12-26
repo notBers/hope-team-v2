@@ -8,7 +8,7 @@ import { FormularioBusqueda, Paginacion, ResumenResultados } from "../../../../s
 import { esConsultaCanonica, totalPaginas } from "../../../../shared/listados";
 import { VolverAFila } from "../../../../shared/volver-a-fila";
 
-export const metadata: Metadata = { title: "Familias | Administración Leones FC" };
+export const metadata: Metadata = { title: "Familias" };
 
 export default async function FamiliasAdminPage({ searchParams }: PageProps<"/admin/familias">) {
   const { supabase } = await exigirAdministrador("/admin/familias");

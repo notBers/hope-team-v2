@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
-import { formatUsd } from "../../src/shared/format-usd";
+import { formatMxn } from "../../src/shared/format-mxn";
 import { registrarPagoOficina } from "./cobro";
 
 // T022 (primera entrega): historiales de Pagos y de Caja y bancos con más de
@@ -29,7 +29,7 @@ async function clienteCon(email: string) {
 }
 
 function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 
 function restarDias(dia: string, dias: number) {
@@ -105,7 +105,7 @@ test("historiales de pagos y caja con más de mil pagos: filtros, totales, pági
   await buscar.getByRole("button", { name: "Buscar" }).click();
   await expect(page).toHaveURL(new RegExp(`estado=validado&q=penaherrera\\+${marca}$`, "i"));
   await expect(page.getByRole("status").filter({ hasText: "pagos" })).toHaveText(`1–25 de ${cantidad} pagos`);
-  await expect(page.locator(".historial-total")).toHaveText(`Importe de los ${cantidad} pagos: ${formatUsd(totalImporte)}`);
+  await expect(page.locator(".historial-total")).toHaveText(`Importe de los ${cantidad} pagos: ${formatMxn(totalImporte)}`);
   const lista = page.getByRole("list", { name: "Validados" });
   await expect(lista.getByRole("listitem")).toHaveCount(25);
 
@@ -138,7 +138,7 @@ test("historiales de pagos y caja con más de mil pagos: filtros, totales, pági
     delDia.length > 25 ? `1–25 de ${delDia.length} pagos` : `${delDia.length} pagos`,
   );
   await expect(page.locator(".historial-total")).toHaveText(
-    `Importe de los ${delDia.length} pagos: ${formatUsd(delDia.reduce((t, p) => t + p.importe, 0))}`,
+    `Importe de los ${delDia.length} pagos: ${formatMxn(delDia.reduce((t, p) => t + p.importe, 0))}`,
   );
   await captura(page, testInfo, "02-admin-pagos-filtros.png");
 
@@ -165,8 +165,8 @@ test("historiales de pagos y caja con más de mil pagos: filtros, totales, pági
   await expect(page.getByRole("status").filter({ hasText: "movimientos" })).toHaveText("1–25 de 40 movimientos");
   const entradas = enBanco.reduce((t, p) => t + p.importe, 0);
   const totales = page.getByLabel("Totales de los movimientos filtrados");
-  await expect(totales).toContainText(`Entradas${formatUsd(entradas)}`);
-  await expect(totales).toContainText(`Efecto neto${formatUsd(entradas)}`);
+  await expect(totales).toContainText(`Entradas${formatMxn(entradas)}`);
+  await expect(totales).toContainText(`Efecto neto${formatMxn(entradas)}`);
   await page.getByRole("navigation", { name: "Páginas de movimientos" }).getByRole("link", { name: "Siguiente" }).click();
   await expect(page.getByRole("status").filter({ hasText: "movimientos" })).toHaveText("26–40 de 40 movimientos");
   const tabla = page.getByRole("table", { name: "Movimientos de caja y banco" });

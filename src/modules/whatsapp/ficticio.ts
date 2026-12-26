@@ -5,7 +5,7 @@
 
 import type { Consulta, DatosBot, Identidad, SesionBot } from "./bot";
 import type { FamiliaHechos, Hechos, SesionHechos } from "./planificador";
-import { desdeQuito, enQuito, sumarDias } from "./tiempo";
+import { desdeMexico, enMexico, sumarDias } from "./tiempo";
 import type { Finalidad } from "./tipos";
 
 export type GrupoReal = { id: string; categoria: string | null; nombre?: string };
@@ -29,7 +29,7 @@ export type MundoFicticio = Hechos & {
 // (teléfono ambiguo); la 4 no autorizó consultas; la 5 tiene saldo a favor que
 // compensa su deuda; el resto sigue un patrón regular.
 export function crearMundoFicticio(ahora: Date, grupos: GrupoReal[], cantidad = 6): MundoFicticio {
-  const hoy = enQuito(ahora).fecha;
+  const hoy = enMexico(ahora).fecha;
   const lista: GrupoReal[] = grupos.length > 0 ? grupos : [{ id: idFicticio(9, 1), categoria: null }];
   const familias: FamiliaHechos[] = [];
   const asistencia: MundoFicticio["asistencia"] = {};
@@ -63,7 +63,7 @@ export function crearMundoFicticio(ahora: Date, grupos: GrupoReal[], cantidad = 
     });
     for (const a of alumnos) {
       asistencia[a.id] = [1, 3, 5].map((d, k) => ({
-        inicio: desdeQuito(sumarDias(hoy, -d * 2), "17:00").toISOString(),
+        inicio: desdeMexico(sumarDias(hoy, -d * 2), "17:00").toISOString(),
         tipo: "entrenamiento",
         estado: ["presente", "tarde", "ausente"][(i + k) % 3],
       }));
@@ -84,10 +84,10 @@ export function crearMundoFicticio(ahora: Date, grupos: GrupoReal[], cantidad = 
       const dia = sumarDias(hoy, d);
       const semana = new Date(`${dia}T12:00:00Z`).getUTCDay();
       if (semana === 2 || semana === 4) {
-        sesiones.push({ id: idFicticio(7, gi * 100 + d), tipo: "entrenamiento", grupo: g.id, titulo: null, inicio: desdeQuito(dia, "17:00").toISOString(), estado: "programada", version: 1, actualizado_en: ahora.toISOString(), lugar: "Cancha 1", cambios: [] });
+        sesiones.push({ id: idFicticio(7, gi * 100 + d), tipo: "entrenamiento", grupo: g.id, titulo: null, inicio: desdeMexico(dia, "17:00").toISOString(), estado: "programada", version: 1, actualizado_en: ahora.toISOString(), lugar: "Cancha 1", cambios: [] });
       }
       if (semana === 6) {
-        sesiones.push({ id: idFicticio(8, gi * 100 + d), tipo: "partido", grupo: g.id, titulo: "Partido amistoso", inicio: desdeQuito(dia, "09:00").toISOString(), estado: "programada", version: 1, actualizado_en: ahora.toISOString(), lugar: "Cancha principal", cambios: [] });
+        sesiones.push({ id: idFicticio(8, gi * 100 + d), tipo: "partido", grupo: g.id, titulo: "Partido amistoso", inicio: desdeMexico(dia, "09:00").toISOString(), estado: "programada", version: 1, actualizado_en: ahora.toISOString(), lugar: "Cancha principal", cambios: [] });
       }
     }
   });
@@ -126,7 +126,7 @@ export function datosBotFicticios(mundo: MundoFicticio, estado: EstadoSimulador,
           .filter((s) => s.tipo === t && grupos.has(s.grupo) && new Date(s.inicio) > ahora)
           .slice(0, 3)
           .map((s) => ({ inicio: s.inicio, titulo: s.titulo, lugar: s.lugar, estado: s.estado }));
-      const hoy = enQuito(ahora).fecha;
+      const hoy = enMexico(ahora).fecha;
       const datos: Record<Consulta, unknown> = {
         saldo: {
           pendiente: f.cargos.reduce((t, c) => t + c.saldo, 0),

@@ -22,15 +22,15 @@ const destinosAdministracion = [
   ["Reportes", "/admin/reportes"],
 ];
 const destinosFamilia = [
-  ["Inicio", "/familia/inicio"],
-  ["Avisos", "/familia/avisos"],
-  ["Calendario", "/familia/calendario"],
-  ["Asistencia", "/familia/asistencia"],
-  ["Documentos", "/familia/documentos"],
-  ["Pagos", "/familia/pagos"],
-  ["Galería", "/familia/galeria"],
-  ["Tienda", "/familia/tienda"],
-  ["WhatsApp", "/familia/whatsapp"],
+  ["Inicio", "/portal/inicio"],
+  ["Avisos", "/portal/avisos"],
+  ["Calendario", "/portal/calendario"],
+  ["Asistencia", "/portal/asistencia"],
+  ["Documentos", "/portal/documentos"],
+  ["Pagos", "/portal/pagos"],
+  ["Galería", "/portal/galeria"],
+  ["Tienda", "/portal/tienda"],
+  ["WhatsApp", "/portal/whatsapp"],
 ];
 
 const esMovil = (testInfo: TestInfo) => testInfo.project.name === "móvil";
@@ -119,7 +119,7 @@ test("familias: nueve destinos, accesos fijos en móvil y «Más» con el resto 
     await expect(nav.getByRole("link")).toHaveCount(destinosFamilia.length);
     for (const [texto, href] of destinosFamilia) await expect(nav.getByRole("link", { name: texto, exact: true })).toHaveAttribute("href", href);
     await expect(page.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
-    await page.goto(`/familia/alumnos/${mateo}`);
+    await page.goto(`/portal/alumnos/${mateo}`);
     await expect(nav.getByRole("link", { name: "Inicio", exact: true })).toHaveAttribute("aria-current", "page");
     await cerrar();
     return;
@@ -131,11 +131,11 @@ test("familias: nueve destinos, accesos fijos en móvil y «Más» con el resto 
   await expect(mas).toBeVisible();
 
   // La ficha de un alumno cuelga de Inicio.
-  await page.goto(`/familia/alumnos/${mateo}`);
+  await page.goto(`/portal/alumnos/${mateo}`);
   await expect(nav.getByRole("link", { name: "Inicio", exact: true })).toHaveAttribute("aria-current", "page");
 
   // Una sección dentro de «Más» marca el botón.
-  await page.goto("/familia/documentos");
+  await page.goto("/portal/documentos");
   await expect(mas).toHaveAttribute("aria-current", "true");
   await mas.click();
   const dialogo = page.getByRole("dialog");
@@ -154,7 +154,7 @@ test("entrenador: cabecera compacta con rol y salida; la ficha vuelve a la seman
   const cabecera = page.getByRole("banner");
   await expect(cabecera.getByText("Responsable", { exact: true })).toBeVisible();
   await expect(cabecera.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
-  await expect(cabecera.getByRole("link", { name: "Leones FC, ir a mi calendario" })).toHaveAttribute("href", "/entrenador/calendario");
+  await expect(cabecera.getByRole("link", { name: "Hope Team, ir a mi calendario" })).toHaveAttribute("href", "/entrenador/calendario");
   await expect(cabecera.getByRole("navigation")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await captura(page, testInfo, "entrenador-cabecera.png");
@@ -249,7 +249,7 @@ test("escritorio por teclado: saltar al contenido y orden de la lateral", async 
 for (const ancho of [320, 640]) {
   for (const [rol, entrar, rutas] of [
     ["admin", administracion, [...destinosAdministracion.map(([, ruta]) => ruta), `/admin/alumnos/${mateo}`]],
-    ["familia", familia, [...destinosFamilia.map(([, ruta]) => ruta), `/familia/alumnos/${mateo}`]],
+    ["familia", familia, [...destinosFamilia.map(([, ruta]) => ruta), `/portal/alumnos/${mateo}`]],
     ["entrenador", entrenador, ["/entrenador/calendario"]],
   ] as const) {
     test(`sin desborde a ${ancho} px en ${rol}`, async ({ browser }, testInfo) => {
@@ -271,14 +271,14 @@ for (const ancho of [320, 640]) {
 
 test("la raíz de cada panel lleva a su inicio, también como destino tras iniciar sesión", async ({ browser, page }) => {
   // Sin sesión, la raíz pide acceso y conserva el destino.
-  for (const [ruta, acceso] of [["/familia", "/acceso"], ["/entrenador", "/entrenador/acceso"], ["/admin", "/admin/acceso"]]) {
+  for (const [ruta, acceso] of [["/portal", "/acceso"], ["/entrenador", "/entrenador/acceso"], ["/admin", "/admin/acceso"]]) {
     await page.goto(ruta);
     await expect(page).toHaveURL(new RegExp(`${acceso}\\?siguiente=`));
   }
   // Con `siguiente=/familia` y `siguiente=/entrenador`, el acceso termina en el inicio y no en 404.
   const fam = await ingresar(browser, "/acceso?siguiente=/familia", "familia.andrade@ejemplo.test", /\/familia\/inicio$/);
   await expect(fam.page.getByRole("heading", { level: 1, name: /^Hola,/ })).toBeVisible();
-  const respuesta = await fam.page.goto("/familia");
+  const respuesta = await fam.page.goto("/portal");
   expect(respuesta?.status()).toBe(200);
   await expect(fam.page).toHaveURL(/\/familia\/inicio$/);
   await fam.cerrar();
@@ -288,13 +288,13 @@ test("la raíz de cada panel lleva a su inicio, también como destino tras inici
 
 test("los enlaces directos a paneles de otro rol no muestran su navegación ni sus datos", async ({ browser, page }) => {
   // Sin sesión, cada panel pide su propio acceso.
-  for (const [ruta, acceso] of [["/admin/pagos", "/admin/acceso"], ["/familia/pagos", "/acceso"], ["/entrenador/calendario", "/entrenador/acceso"]]) {
+  for (const [ruta, acceso] of [["/admin/pagos", "/admin/acceso"], ["/portal/pagos", "/acceso"], ["/entrenador/calendario", "/entrenador/acceso"]]) {
     await page.goto(ruta);
     await expect(page).toHaveURL(new RegExp(`${acceso}\\?siguiente=`));
   }
 
   const fam = await familia(browser);
-  for (const ruta of ["/admin/pagos", "/admin/alumnos", "/entrenador/calendario", `/familia/alumnos/${tomas}`]) {
+  for (const ruta of ["/admin/pagos", "/admin/alumnos", "/entrenador/calendario", `/portal/alumnos/${tomas}`]) {
     const respuesta = await fam.page.goto(ruta);
     expect(respuesta?.status(), ruta).toBe(404);
     await expect(fam.page.getByRole("navigation", { name: "Administración" })).toHaveCount(0);

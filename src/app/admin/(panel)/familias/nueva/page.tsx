@@ -6,7 +6,7 @@ import { FormularioAccion } from "../../../../../modules/academia/admin/formular
 import { maximoTexto } from "../../../../../modules/academia/admin/validacion";
 import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
 
-export const metadata: Metadata = { title: "Nueva familia | Administración Leones FC" };
+export const metadata: Metadata = { title: "Nueva familia" };
 
 export default async function NuevaFamiliaPage() {
   await exigirAdministrador("/admin/familias/nueva");

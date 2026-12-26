@@ -8,7 +8,7 @@ import { formatoMicros } from "../../../../../modules/whatsapp/simulacion";
 import { categoriasPlantilla, textoCategoria } from "../../../../../modules/whatsapp/tipos";
 import { SeccionesWhatsApp } from "../../../../../modules/whatsapp/ui/secciones";
 
-export const metadata: Metadata = { title: "Tarifas de WhatsApp | Administración Leones FC" };
+export const metadata: Metadata = { title: "Tarifas de WhatsApp" };
 
 export default async function TarifasPage() {
   const { supabase } = await exigirAdministrador("/admin/whatsapp/tarifas");

@@ -1,5 +1,5 @@
 // Pagos parecidos que la base devuelve cuando detiene un registro o una
-// validación (código LFC01). Sin dependencias de servidor: lo usa también el
+// validación (código HTM01). Sin dependencias de servidor: lo usa también el
 // formulario del navegador.
 
 export type MotivoCoincidencia = "referencia" | "archivo" | "fecha_importe";
@@ -18,7 +18,7 @@ export type CoincidenciaPago = {
   otra_familia?: boolean;
 };
 
-export const codigoCoincidencia = "LFC01";
+export const codigoCoincidencia = "HTM01";
 
 export const textoMotivoCoincidencia: Record<MotivoCoincidencia, string> = {
   referencia: "Misma referencia e importe",

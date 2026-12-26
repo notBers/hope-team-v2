@@ -25,7 +25,7 @@ function ok(mensaje: string): EstadoFormulario {
 function revalidarTienda(productoId?: string) {
   revalidatePath("/admin/tienda");
   if (productoId) revalidatePath(`/admin/tienda/productos/${productoId}`);
-  revalidatePath("/familia/tienda");
+  revalidatePath("/portal/tienda");
 }
 
 // ─── Administración ────────────────────────────────────────────────────────
@@ -193,7 +193,7 @@ export async function cancelarPedidoAdmin(pedidoId: string, _previo: EstadoFormu
 export async function revisarPedido(_previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
   const lineas = leerCantidades(form);
   if ("error" in lineas) return error(lineas.error);
-  redirect(`/familia/tienda/revisar?l=${encodeURIComponent(textoCarrito(lineas.datos))}`);
+  redirect(`/portal/tienda/revisar?l=${encodeURIComponent(textoCarrito(lineas.datos))}`);
 }
 
 export async function confirmarPedido(_previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
@@ -213,9 +213,9 @@ export async function confirmarPedido(_previo: EstadoFormulario, form: FormData)
     p_clave: clave.datos,
   });
   if (fallo) return error(mensajeDeError(fallo));
-  revalidatePath("/familia/tienda");
-  revalidatePath("/familia/pagos");
-  redirect(`/familia/tienda/pedidos/${(data as { pedido_id: string }).pedido_id}?confirmado=1`);
+  revalidatePath("/portal/tienda");
+  revalidatePath("/portal/pagos");
+  redirect(`/portal/tienda/pedidos/${(data as { pedido_id: string }).pedido_id}?confirmado=1`);
 }
 
 export async function cancelarPedidoFamilia(pedidoId: string, _previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
@@ -225,8 +225,8 @@ export async function cancelarPedidoFamilia(pedidoId: string, _previo: EstadoFor
   const supabase = await createSupabaseServerClient();
   const { error: fallo } = await supabase.rpc("familia_cancelar_pedido", { p_pedido: pedidoId, p_clave: clave.datos });
   if (fallo) return error(mensajeDeError(fallo));
-  revalidatePath(`/familia/tienda/pedidos/${pedidoId}`);
-  revalidatePath("/familia/tienda");
-  revalidatePath("/familia/pagos");
+  revalidatePath(`/portal/tienda/pedidos/${pedidoId}`);
+  revalidatePath("/portal/tienda");
+  revalidatePath("/portal/pagos");
   return ok("Pedido cancelado. Lo que se había aplicado de tu saldo vuelve a quedar a favor.");
 }

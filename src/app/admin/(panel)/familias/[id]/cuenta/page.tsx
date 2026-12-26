@@ -11,12 +11,12 @@ import { disponiblePago, numeroRecibo, textoEstadoPago, textoMedio } from "../..
 import { TablaCobros } from "../../../../../../modules/finanzas/cobros/tabla-cobros";
 import { formatearDia } from "../../../../../../modules/finanzas/planes/vigencia";
 import { textoEstadoPedido } from "../../../../../../modules/tienda/textos";
-import { formatUsd } from "../../../../../../shared/format-usd";
+import { formatMxn } from "../../../../../../shared/format-mxn";
 import { Paginacion, ResumenResultados } from "../../../../../../shared/listado";
 import { esConsultaCanonica, TAMANO_PAGINA, totalPaginas } from "../../../../../../shared/listados";
 import { VolverAFila } from "../../../../../../shared/volver-a-fila";
 
-export const metadata: Metadata = { title: "Cuenta familiar | Administración Leones FC" };
+export const metadata: Metadata = { title: "Cuenta familiar" };
 
 const vistas: { ver: VistaCuenta; texto: string }[] = [
   { ver: "pendientes", texto: "Por cobrar" },
@@ -60,22 +60,22 @@ export default async function CuentaFamiliaPage({ params, searchParams }: PagePr
       <dl className="balance-summary cuenta-resumen" aria-label="Resumen de la cuenta">
         <div>
           <dt>Por cobrar</dt>
-          <dd>{formatUsd(deuda.pendiente_centavos)}</dd>
+          <dd>{formatMxn(deuda.pendiente_centavos)}</dd>
           <dd className="cuenta-detalle">
             {deuda.total === 0 ? "Sin cargos pendientes." : `${deuda.total} ${deuda.total === 1 ? "cargo" : "cargos"}`}
-            {deuda.vencido_centavos > 0 ? ` · ${formatUsd(deuda.vencido_centavos)} vencido` : ""}
+            {deuda.vencido_centavos > 0 ? ` · ${formatMxn(deuda.vencido_centavos)} vencido` : ""}
           </dd>
         </div>
         <div>
           <dt>En revisión</dt>
-          <dd>{formatUsd(resumen.en_revision_centavos)}</dd>
+          <dd>{formatMxn(resumen.en_revision_centavos)}</dd>
           <dd className="cuenta-detalle">
             {resumen.en_revision === 0 ? "Ningún comprobante por revisar." : `${resumen.en_revision} ${resumen.en_revision === 1 ? "comprobante declarado" : "comprobantes declarados"}; aún no baja la deuda.`}
           </dd>
         </div>
         <div>
           <dt>Saldo a favor</dt>
-          <dd>{formatUsd(resumen.credito_centavos)}</dd>
+          <dd>{formatMxn(resumen.credito_centavos)}</dd>
           <dd className="cuenta-detalle">Dinero ya validado que no se aplicó a ningún cargo.</dd>
         </div>
       </dl>
@@ -192,7 +192,7 @@ async function ListaCuenta({ filtros, actual, ruta, supabase }: { filtros: Filtr
         <ResumenResultados total={pagos.total} pagina={filtros.pagina} unidad={["pago", "pagos"]} />
         {pagos.total > 0 ? (
           <p className="admin-fact historial-total">
-            Validado: <strong>{formatUsd(pagos.importe)}</strong>
+            Validado: <strong>{formatMxn(pagos.importe)}</strong>
           </p>
         ) : null}
         {pagos.filas.length === 0 ? <p className="empty-note">Todavía no hay pagos validados.</p> : <ListaPagos pagos={pagos.filas} actual={actual} etiqueta="Pagos validados" />}
@@ -219,7 +219,7 @@ async function ListaCuenta({ filtros, actual, ruta, supabase }: { filtros: Filtr
               <div className="document-heading">
                 <h2>
                   <Link href={`/admin/tienda/pedidos/${p.id}`}>
-                    Pedido P-{String(p.numero).padStart(6, "0")} · {formatUsd(p.total_centavos)}
+                    Pedido P-{String(p.numero).padStart(6, "0")} · {formatMxn(p.total_centavos)}
                   </Link>
                 </h2>
                 <span className="estado-tag">{textoEstadoPedido[p.estado] ?? p.estado}</span>
@@ -247,7 +247,7 @@ function ListaPagos({ pagos, actual, etiqueta }: { pagos: Pago[]; actual: string
           <div className="document-heading">
             <h3>
               <Link href={conRetorno(`/admin/pagos/${p.id}`, actual, `pago-${p.id}`)}>
-                {formatUsd(p.importe_centavos ?? p.importe_declarado_centavos)} · {formatearDia(p.fecha_pago)}
+                {formatMxn(p.importe_centavos ?? p.importe_declarado_centavos)} · {formatearDia(p.fecha_pago)}
               </Link>
             </h3>
             <span className="estado-tag">{textoEstadoPago[p.estado]}</span>
@@ -259,7 +259,7 @@ function ListaPagos({ pagos, actual, etiqueta }: { pagos: Pago[]; actual: string
             </span>
             {p.estado === "validado" && p.recibo_numero !== null ? (
               <span>
-                <Link href={`/recibos/${p.id}`}>Recibo {numeroRecibo(p.recibo_numero)}</Link> · aplicado {formatUsd(p.aplicado)} · a favor {formatUsd(disponiblePago(p, p.aplicado))}
+                <Link href={`/recibos/${p.id}`}>Recibo {numeroRecibo(p.recibo_numero)}</Link> · aplicado {formatMxn(p.aplicado)} · a favor {formatMxn(disponiblePago(p, p.aplicado))}
               </span>
             ) : null}
             {p.estado === "observado" && p.observacion ? <span>Corrección pedida: {p.observacion}</span> : null}

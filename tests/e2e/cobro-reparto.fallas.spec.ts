@@ -26,7 +26,7 @@ async function familiaConCargo() {
   const categoria = await admin.from("categorias").select("id").eq("nombre", "Sub 12 masculino").single();
   const alumno = await admin.rpc("admin_crear_alumno", { p_nombres: "Sofía", p_apellidos: "Fallas", p_categoria: categoria.data!.id, p_familia: id, p_grupo: "e0000000-0000-4000-8000-000000000002" });
   const plan = await admin.from("planes").select("id").eq("nombre", "Mensualidad Sub 10 a Sub 12").single();
-  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
   const [a, m] = hoy.split("-").map(Number);
   const desde = new Date(Date.UTC(a, m, 1)).toISOString().slice(0, 10);
   const asignacion = await admin.rpc("admin_asignar_plan", { p_alumno: alumno.data, p_plan: plan.data!.id, p_desde: desde });
@@ -65,13 +65,13 @@ test("la respuesta se pierde: se avisa, se reenvía y no se duplica", async ({ b
   test.setTimeout(120_000);
   const f = await familiaConCargo();
   const familia = await ingresar(browser, f.email);
-  await familia.page.goto(`/familia/pagos/enviar?cargo=${f.cargo}`);
+  await familia.page.goto(`/portal/pagos/enviar?cargo=${f.cargo}`);
   const envio = familia.page.getByRole("form", { name: "Enviar comprobante" });
   await envio.getByLabel("Importe transferido (USD)").fill("60");
   await familia.page.locator("#envio-archivo").setInputFiles({ name: "corte.pdf", mimeType: "application/pdf", buffer: await pdf() });
   // El servidor recibe y guarda; la respuesta no llega al navegador.
   let cortar = true;
-  await familia.page.route("**/familia/pagos/enviar**", async (ruta) => {
+  await familia.page.route("**/portal/pagos/enviar**", async (ruta) => {
     if (ruta.request().method() === "POST" && cortar) {
       cortar = false;
       await ruta.fetch();
@@ -94,7 +94,7 @@ test("políticas provisionales: ingreso después y pausa de reclamos, encendidas
   test.setTimeout(120_000);
   const f = await familiaConCargo();
   const familia = await ingresar(browser, f.email);
-  await familia.page.goto(`/familia/pagos/enviar?cargo=${f.cargo}`);
+  await familia.page.goto(`/portal/pagos/enviar?cargo=${f.cargo}`);
   const envio = familia.page.getByRole("form", { name: "Enviar comprobante" });
   await envio.getByLabel("Importe transferido (USD)").fill("60");
   await familia.page.locator("#envio-archivo").setInputFiles({ name: "politica.pdf", mimeType: "application/pdf", buffer: await pdf() });

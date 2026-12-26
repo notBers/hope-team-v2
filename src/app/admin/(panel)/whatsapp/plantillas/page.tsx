@@ -8,7 +8,7 @@ import { listarPlantillas, type Plantilla } from "../../../../../modules/whatsap
 import { categoriasPlantilla, estadosMeta, propositos, textoCategoria, textoEstadoMeta, textoProposito, textoVariable, variablesPorProposito } from "../../../../../modules/whatsapp/tipos";
 import { SeccionesWhatsApp } from "../../../../../modules/whatsapp/ui/secciones";
 
-export const metadata: Metadata = { title: "Plantillas de WhatsApp | Administración Leones FC" };
+export const metadata: Metadata = { title: "Plantillas de WhatsApp" };
 
 function vistaPrevia(p: Plantilla) {
   return p.cuerpo.replace(/\{\{(\d+)\}\}/g, (_, n: string) => `[${textoVariable[p.variables[Number(n) - 1]] ?? `variable ${n}`}]`);

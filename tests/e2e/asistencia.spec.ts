@@ -203,7 +203,7 @@ test("asistencia: guardado parcial, invitado, tardanza, ausencia justificada, co
 
   // 7. Otra familia no ve la asistencia de Mateo.
   const benitez = await ingresar(browser, "familia.benitez@ejemplo.test", "/acceso", /\/familia\/inicio$/);
-  await benitez.page.goto("/familia/asistencia");
+  await benitez.page.goto("/portal/asistencia");
   await expect(benitez.page.getByRole("heading", { name: "Asistencia", level: 1 })).toBeVisible();
   await expect(benitez.page.getByText(titulo)).toHaveCount(0);
   await expect(benitez.page.getByText("Mateo Andrade")).toHaveCount(0);

@@ -10,7 +10,7 @@ import { FormularioAccion } from "../../../../modules/academia/admin/formulario-
 import { maximoTexto } from "../../../../modules/academia/admin/validacion";
 import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
 
-export const metadata: Metadata = { title: "Categorías y grupos | Administración Leones FC" };
+export const metadata: Metadata = { title: "Categorías y grupos" };
 
 function SelectorCategoria({ id, categorias, valor }: { id: string; categorias: Categoria[]; valor?: string }) {
   return (

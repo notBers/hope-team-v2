@@ -10,7 +10,7 @@ import { describirDisparador } from "../../../../../../modules/whatsapp/definici
 import { textoProposito } from "../../../../../../modules/whatsapp/tipos";
 import { EditorRegla } from "../../../../../../modules/whatsapp/ui/editor-regla";
 
-export const metadata: Metadata = { title: "Regla de WhatsApp | Administración Leones FC" };
+export const metadata: Metadata = { title: "Regla de WhatsApp" };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const textoEstado = { borrador: "Borrador", activa: "Activa", pausada: "En pausa", archivada: "Archivada" } as Record<string, string>;

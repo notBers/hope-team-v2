@@ -45,6 +45,6 @@ describe("recuperación de contraseña", () => {
   it("devuelve a cada cuenta a su espacio", () => {
     expect(destinoPorRol({ administrador: true, entrenador: true })).toBe("/admin/alumnos");
     expect(destinoPorRol({ administrador: false, entrenador: true })).toBe("/entrenador/calendario");
-    expect(destinoPorRol({ administrador: false, entrenador: false })).toBe("/familia/inicio");
+    expect(destinoPorRol({ administrador: false, entrenador: false })).toBe("/portal/inicio");
   });
 });

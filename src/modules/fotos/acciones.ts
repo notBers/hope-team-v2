@@ -14,8 +14,8 @@ function error(mensaje: string): EstadoFormulario {
 }
 
 function revalidarFichas(alumnoId: string) {
-  revalidatePath("/familia/documentos");
-  revalidatePath(`/familia/alumnos/${alumnoId}`);
+  revalidatePath("/portal/documentos");
+  revalidatePath(`/portal/alumnos/${alumnoId}`);
   revalidatePath(`/admin/alumnos/${alumnoId}`);
 }
 

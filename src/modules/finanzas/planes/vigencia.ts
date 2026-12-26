@@ -1,11 +1,11 @@
-import { formatUsd } from "../../../shared/format-usd";
+import { formatMxn } from "../../../shared/format-mxn";
 import type { Modalidad, Periodicidad, TipoBeneficio, TipoPlan } from "./validacion";
 
-// Las vigencias son días de calendario en la hora de Quito, con final
+// Las vigencias son días de calendario en la hora de México, con final
 // inclusivo, igual que en la base (privado.hoy()).
 
 export function hoyEnQuito(ahora: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil", year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora);
 }
 
 export function sumarDias(dia: string, dias: number): string {
@@ -14,7 +14,7 @@ export function sumarDias(dia: string, dias: number): string {
   return fecha.toISOString().slice(0, 10);
 }
 
-const formatoDia = new Intl.DateTimeFormat("es-EC", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+const formatoDia = new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
 
 export function formatearDia(dia: string): string {
   return formatoDia.format(new Date(`${dia}T00:00:00Z`));
@@ -52,8 +52,8 @@ export type BeneficioValor = { modalidad: Modalidad; porcentaje: number | null; 
 
 export function describirValor(b: BeneficioValor): string {
   if (b.modalidad === "porcentaje") return `${b.porcentaje} % de descuento`;
-  if (b.modalidad === "descuento") return `${formatUsd(b.importe_centavos ?? 0)} de descuento`;
-  return `Precio acordado ${formatUsd(b.importe_centavos ?? 0)}`;
+  if (b.modalidad === "descuento") return `${formatMxn(b.importe_centavos ?? 0)} de descuento`;
+  return `Precio acordado ${formatMxn(b.importe_centavos ?? 0)}`;
 }
 
 export type Referencia =

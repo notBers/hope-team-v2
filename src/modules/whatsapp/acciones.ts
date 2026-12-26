@@ -22,7 +22,7 @@ import { planificar } from "./planificador";
 import { despacharAhora, hashCodigo, planificarAhora, reglasParaPlanificar } from "./servidor";
 import type { ResumenSimulacion } from "./simulacion";
 import { normalizarTelefono } from "./telefono";
-import { desdeQuito } from "./tiempo";
+import { desdeMexico } from "./tiempo";
 import { categoriasPlantilla, estadosMeta, finalidades, type CategoriaPrecio, type Mensaje } from "./tipos";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -130,7 +130,7 @@ export async function guardarPlantilla(_p: EstadoFormulario, form: FormData): Pr
   const clave = texto(form, "clave");
   if (!/^[a-z0-9_]{1,250}$/.test(clave)) return error("El nombre de la plantilla usa minúsculas, números y guiones bajos, igual que en Meta.");
   const idioma = texto(form, "idioma") || "es";
-  if (!/^[a-z]{2}(_[A-Z]{2})?$/.test(idioma)) return error("El idioma va como en Meta: es, es_EC o en_US.");
+  if (!/^[a-z]{2}(_[A-Z]{2})?$/.test(idioma)) return error("El idioma va como en Meta: es, es_MX o en_US.");
   const categoria = texto(form, "categoria");
   if (!(categoriasPlantilla as readonly string[]).includes(categoria)) return error("Elige la categoría de Meta.");
   const proposito = texto(form, "proposito");
@@ -322,7 +322,7 @@ export async function simularMensaje(previo: EstadoSimuladorBot, form: FormData)
   const respuestaId = texto(form, "respuesta").slice(0, 120) || null;
   const adjunto = form.get("adjunto") === "si";
   if (!mensaje && !respuestaId && !adjunto) return { ...previo, telefono, reloj, familias, error: "Escribe un mensaje o elige una opción." };
-  const ahora = desdeQuito(m[1], m[2]);
+  const ahora = desdeMexico(m[1], m[2]);
   // El estado vuelve del navegador: se valida su forma y solo afecta a este simulador.
   const estado: EstadoSimulador = {
     bajas: (previo.estado?.bajas ?? []).filter((x) => uuid.test(x)).slice(0, 300),
@@ -345,7 +345,7 @@ export async function simularMensaje(previo: EstadoSimuladorBot, form: FormData)
 export type EstadoVinculo = EstadoFormulario & { codigo?: string; telefono?: string; expira?: string };
 
 export async function pedirCodigo(_p: EstadoVinculo, form: FormData): Promise<EstadoVinculo> {
-  const { supabase } = await exigirSesionFamiliar("/familia/whatsapp");
+  const { supabase } = await exigirSesionFamiliar("/portal/whatsapp");
   const familia = texto(form, "familia");
   if (!uuid.test(familia)) return error("Elige la familia.");
   const telefono = normalizarTelefono(texto(form, "telefono"));
@@ -360,18 +360,18 @@ export async function pedirCodigo(_p: EstadoVinculo, form: FormData): Promise<Es
 }
 
 export async function cambiarConsentimiento(contacto: string, finalidad: string, otorgar: boolean): Promise<EstadoFormulario> {
-  const { supabase } = await exigirSesionFamiliar("/familia/whatsapp");
+  const { supabase } = await exigirSesionFamiliar("/portal/whatsapp");
   const { error: e } = await supabase.rpc("familia_wa_consentimiento", { p_contacto: contacto, p_finalidad: finalidad, p_otorgar: otorgar });
   if (e) return deBase(e);
-  revalidatePath("/familia/whatsapp");
+  revalidatePath("/portal/whatsapp");
   return { ok: otorgar ? "Autorización registrada." : "Autorización retirada.", vez: Date.now() };
 }
 
 export async function darDeBaja(contacto: string): Promise<EstadoFormulario> {
-  const { supabase } = await exigirSesionFamiliar("/familia/whatsapp");
+  const { supabase } = await exigirSesionFamiliar("/portal/whatsapp");
   const { error: e } = await supabase.rpc("familia_wa_baja", { p_contacto: contacto });
   if (e) return deBase(e);
-  revalidatePath("/familia/whatsapp");
+  revalidatePath("/portal/whatsapp");
   return { ok: "Número dado de baja. No recibirá más mensajes del club.", vez: Date.now() };
 }
 
@@ -389,7 +389,7 @@ export async function simularReglasFicticias(_p: EstadoReglasFicticias, form: Fo
   if (!m) return { error: "Revisa la hora simulada.", vez: Date.now() };
   const familias = Math.min(Math.max(entero(form, "familias") ?? 6, 6), 200);
   const horas = Math.min(Math.max(entero(form, "horas") ?? 24, 1), 720);
-  const ahora = desdeQuito(m[1], m[2]);
+  const ahora = desdeMexico(m[1], m[2]);
   const reglas = await reglasParaPlanificar(supabase, false);
   const { data: estados } = await supabase.from("wa_reglas").select("id, estado");
   const estadoDe = new Map(((estados ?? []) as { id: string; estado: string }[]).map((r) => [r.id, r.estado]));

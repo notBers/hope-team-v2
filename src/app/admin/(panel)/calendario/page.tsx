@@ -8,7 +8,7 @@ import { semanaPedida } from "../../../../modules/actividad/calendario/fechas";
 import { listarGrupos } from "../../../../modules/academia/admin/datos";
 import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
 
-export const metadata: Metadata = { title: "Calendario | Administración Leones FC" };
+export const metadata: Metadata = { title: "Calendario" };
 
 export default async function CalendarioAdminPage({ searchParams }: PageProps<"/admin/calendario">) {
   const { supabase } = await exigirAdministrador("/admin/calendario");

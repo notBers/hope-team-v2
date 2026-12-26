@@ -12,7 +12,7 @@ import { maximoMotivo } from "../../../../../../modules/actividad/calendario/val
 import { exigirAdministrador } from "../../../../../../modules/cuenta/sesion";
 import { PanelSesion } from "../../../../../../modules/actividad/asistencia/panel-sesion";
 
-export const metadata: Metadata = { title: "Sesión | Administración Leones FC" };
+export const metadata: Metadata = { title: "Sesión" };
 
 const acciones: Record<CambioSesion["accion"], string> = {
   programar: "Programada",
@@ -21,7 +21,7 @@ const acciones: Record<CambioSesion["accion"], string> = {
   restaurar: "Restaurada",
 };
 
-const fechaHora = new Intl.DateTimeFormat("es-EC", { timeZone: "America/Guayaquil", dateStyle: "medium", timeStyle: "short" });
+const fechaHora = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", dateStyle: "medium", timeStyle: "short" });
 
 function describir(i: Instantanea, canchas: Map<string, string>, responsables: Map<string, string>) {
   return `${nombreDia(diaEnQuito(i.inicio))}, ${horaEnQuito(i.inicio)}–${horaEnQuito(i.fin)} · ${canchas.get(i.cancha_id) ?? "Cancha"} · ${

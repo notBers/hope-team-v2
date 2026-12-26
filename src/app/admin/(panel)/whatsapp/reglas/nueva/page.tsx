@@ -5,7 +5,7 @@ import { guardarRegla, simularDefinicion } from "../../../../../../modules/whats
 import { listarPlantillas, opcionesAudiencia, plantillasVigentes } from "../../../../../../modules/whatsapp/datos";
 import { EditorRegla } from "../../../../../../modules/whatsapp/ui/editor-regla";
 
-export const metadata: Metadata = { title: "Nueva regla de WhatsApp | Administración Leones FC" };
+export const metadata: Metadata = { title: "Nueva regla de WhatsApp" };
 
 export default async function NuevaReglaPage() {
   const { supabase } = await exigirAdministrador("/admin/whatsapp/reglas/nueva");

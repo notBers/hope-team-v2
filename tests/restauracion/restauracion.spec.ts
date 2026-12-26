@@ -69,7 +69,7 @@ async function lecturas(browser: Browser, d: { correo: string; pagoId: string; c
   expect(propio.status()).toBe(200);
   const comprobante = sha(await propio.body());
   const ajeno = await familia.page.request.get(`/comprobantes/${d.ajeno}`);
-  await familia.page.goto("/familia/pagos");
+  await familia.page.goto("/portal/pagos");
   const pagos = (await familia.page.getByLabel("Resumen de pagos").innerText()).replace(/\s+/g, " ");
   await familia.cerrar();
 
@@ -100,7 +100,7 @@ test("preparar: familia con comprobante validado y lecturas de referencia", asyn
   const servicio = createClient(url, secreta, opciones);
   const api = createClient(url, publicable, opciones);
   expect((await api.auth.signInWithPassword({ email: administracion, password })).error).toBeNull();
-  const corte = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  const corte = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 
   const archivo = readFileSync("supabase/entornos/pruebas/comprobante_sintetico.pdf");
   // Dos familias con su representante y un comprobante cada una: el de A se

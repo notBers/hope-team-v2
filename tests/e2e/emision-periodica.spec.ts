@@ -37,7 +37,7 @@ async function clienteCon(email: string) {
 }
 
 function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 
 // Como los mensajes de la base: DD/MM/AAAA.
@@ -75,7 +75,7 @@ async function captura(page: Page, testInfo: TestInfo, nombre: string) {
 // Las familias quedan con cargos: comparten el turno de las pruebas que
 // cuentan deudas o el programador (avisos, caja y saldo a favor).
 async function conTurno<T>(fn: () => Promise<T>): Promise<T> {
-  const ruta = join(tmpdir(), "leones-fc-cola-envios.lock");
+  const ruta = join(tmpdir(), "hope-team-cola-envios.lock");
   for (;;) {
     try {
       mkdirSync(ruta);
@@ -258,7 +258,7 @@ async function recorrido(browser: Browser, base: string, testInfo: TestInfo) {
 
   // 6. La familia A ve el cargo pagado con su saldo y el resto a favor.
   const representante = await ingresar(browser, correo, "/acceso", /\/familia\/inicio$/, testInfo);
-  await representante.page.goto("/familia/pagos");
+  await representante.page.goto("/portal/pagos");
   const resumen = representante.page.getByLabel("Resumen de pagos");
   await expect(resumen).toContainText("Saldo a favor$30.00");
   const cargosPagados = representante.page.getByRole("table", { name: "Cargos pagados y anulados" });

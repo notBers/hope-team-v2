@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { conRetorno } from "../../academia/admin/listados";
-import { formatUsd } from "../../../shared/format-usd";
+import { formatMxn } from "../../../shared/format-mxn";
 import { formatearDia } from "../planes/vigencia";
 import type { FilaCobro } from "./datos";
 import { rutaBaseCuenta, textoAtraso } from "./listado-cobros";
@@ -73,16 +73,16 @@ export function TablaCobros({
                   </span>
                 ) : null}
                 {c.en_revision_centavos > 0 ? (
-                  <span className="cargo-detalle">Un comprobante en revisión propone {formatUsd(c.en_revision_centavos)}.</span>
+                  <span className="cargo-detalle">Un comprobante en revisión propone {formatMxn(c.en_revision_centavos)}.</span>
                 ) : null}
               </th>
               <td data-etiqueta="Vence">
                 {formatearDia(c.vence_el)}
                 {c.dias_vencido > 0 ? <span className="cargo-detalle cobro-atraso">{textoAtraso(c.dias_vencido)}</span> : null}
               </td>
-              <td data-etiqueta="Importe">{formatUsd(c.importe_centavos)}</td>
-              <td data-etiqueta="Aplicado">{formatUsd(c.aplicado_centavos)}</td>
-              <td data-etiqueta="Pendiente">{c.anulado ? "Anulado" : formatUsd(c.pendiente_centavos)}</td>
+              <td data-etiqueta="Importe">{formatMxn(c.importe_centavos)}</td>
+              <td data-etiqueta="Aplicado">{formatMxn(c.aplicado_centavos)}</td>
+              <td data-etiqueta="Pendiente">{c.anulado ? "Anulado" : formatMxn(c.pendiente_centavos)}</td>
             </tr>
           );
         })}

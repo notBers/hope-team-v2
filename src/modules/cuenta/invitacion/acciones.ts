@@ -22,5 +22,5 @@ export async function aceptarInvitacion(token: string, _previo: EstadoAceptacion
   }
   const acceso = await supabase.auth.signInWithPassword({ email: email as string, password: resultado.datos.password });
   if (acceso.error) redirect("/acceso");
-  redirect("/familia/inicio");
+  redirect("/portal/inicio");
 }

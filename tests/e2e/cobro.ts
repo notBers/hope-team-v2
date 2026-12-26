@@ -18,7 +18,7 @@ export async function enviarComprobante(
   page: Page,
   d: { importe: string; referencia?: string; archivo: { name: string; mimeType: string; buffer: Buffer }; reparto: Reparto; familia?: string; fecha?: string },
 ) {
-  await page.goto(d.familia ? `/familia/pagos/enviar?familia=${d.familia}` : "/familia/pagos/enviar");
+  await page.goto(d.familia ? `/portal/pagos/enviar?familia=${d.familia}` : "/portal/pagos/enviar");
   const envio = page.getByRole("form", { name: "Enviar comprobante" });
   await envio.getByLabel("Importe transferido (USD)").fill(d.importe);
   if (d.fecha) await envio.getByLabel("Fecha de la transferencia").fill(d.fecha);

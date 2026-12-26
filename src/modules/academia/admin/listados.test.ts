@@ -55,7 +55,7 @@ describe("regreso desde una ficha", () => {
       // Pagos y Caja son listados desde T022; Reportes no.
       "/admin/reportes",
       "/admin/alumnos/../reportes",
-      "/familia/inicio",
+      "/portal/inicio",
       "javascript:alert(1)",
       undefined,
       "/admin/alumnos?" + "q".repeat(500),

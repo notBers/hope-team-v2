@@ -24,7 +24,7 @@ import { maximoMotivo } from "../../../../../modules/galeria/validacion";
 import { CargarMas } from "../../../../../shared/cargar-mas";
 import { VolverAFila } from "../../../../../shared/volver-a-fila";
 
-export const metadata: Metadata = { title: "Álbum | Administración Leones FC" };
+export const metadata: Metadata = { title: "Álbum" };
 
 const porPagina = 24;
 

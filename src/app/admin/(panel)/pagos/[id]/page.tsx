@@ -17,9 +17,9 @@ import { describirPeriodo, disponiblePago, numeroRecibo, saldoCargo, textoEstado
 import { maximoObservacion } from "../../../../../modules/finanzas/cobros/validacion";
 import { maximoMotivo } from "../../../../../modules/finanzas/planes/validacion";
 import { formatearDia, hoyEnQuito } from "../../../../../modules/finanzas/planes/vigencia";
-import { formatUsd } from "../../../../../shared/format-usd";
+import { formatMxn } from "../../../../../shared/format-mxn";
 
-export const metadata: Metadata = { title: "Pago | Administración Leones FC" };
+export const metadata: Metadata = { title: "Pago" };
 
 export default async function PagoAdminPage({ params, searchParams }: PageProps<"/admin/pagos/[id]">) {
   const { id } = await params;
@@ -115,7 +115,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
       <div className="admin-heading">
         <div>
           <h1>
-            {pago.familia} · {formatUsd(pago.importe_centavos ?? pago.importe_declarado_centavos)}
+            {pago.familia} · {formatMxn(pago.importe_centavos ?? pago.importe_declarado_centavos)}
           </h1>
           <p className="admin-lead">
             {textoMedio[pago.medio]} del {formatearDia(pago.fecha_pago)}
@@ -173,7 +173,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                       </option>
                       {candidatos.map((c) => (
                         <option key={c.id} value={c.id}>
-                          {formatUsd(c.importe_centavos ?? 0)} · {formatearDia(c.fecha_pago)}
+                          {formatMxn(c.importe_centavos ?? 0)} · {formatearDia(c.fecha_pago)}
                           {c.recibo_numero !== null ? ` · recibo ${numeroRecibo(c.recibo_numero)}` : ""}
                           {c.referencia ? ` · ${c.referencia}` : ""}
                         </option>
@@ -228,7 +228,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
             {vinculados.map((v) => (
               <li key={v.id}>
                 <Link href={`/admin/pagos/${v.id}`}>
-                  {formatUsd(v.importe_declarado_centavos)} · {formatearDia(v.fecha_pago)}
+                  {formatMxn(v.importe_declarado_centavos)} · {formatearDia(v.fecha_pago)}
                   {v.nombre_original ? ` · ${v.nombre_original}` : ""}
                 </Link>
               </li>
@@ -243,7 +243,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
           <ul className="admin-history" aria-label="Datos del pago">
             <li>
               <strong>Declarado por {pago.origen === "familia" ? "la familia" : "la administración"}</strong>
-              <span>{formatUsd(pago.importe_declarado_centavos)}</span>
+              <span>{formatMxn(pago.importe_declarado_centavos)}</span>
             </li>
             <li>
               <strong>Recibido</strong>
@@ -252,22 +252,22 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
             {pago.estado === "anulado" ? (
               <li>
                 <strong>Validado y anulado</strong>
-                <span>{formatUsd(pago.importe_centavos!)}</span>
+                <span>{formatMxn(pago.importe_centavos!)}</span>
               </li>
             ) : null}
             {pago.estado === "validado" ? (
               <>
                 <li>
                   <strong>Validado</strong>
-                  <span>{formatUsd(pago.importe_centavos!)}</span>
+                  <span>{formatMxn(pago.importe_centavos!)}</span>
                 </li>
                 <li>
                   <strong>Aplicado</strong>
-                  <span>{formatUsd(pago.aplicado)}</span>
+                  <span>{formatMxn(pago.aplicado)}</span>
                 </li>
                 <li>
                   <strong>Saldo a favor</strong>
-                  <span>{formatUsd(disponible)}</span>
+                  <span>{formatMxn(disponible)}</span>
                 </li>
               </>
             ) : null}
@@ -358,7 +358,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                           ? c.plan_nombre
                           : `${nombreAlumno.get(c.alumno_id ?? "")} · ${c.plan_nombre} · ${describirPeriodo(c.periodo_desde, c.periodo_hasta)}`}{" "}
                         · pendiente{" "}
-                        {formatUsd(saldoCargo(c, c.aplicado))}
+                        {formatMxn(saldoCargo(c, c.aplicado))}
                       </option>
                     ))}
                   </select>
@@ -366,7 +366,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                 <div className="field">
                   <label htmlFor="aplicar-importe">Importe a aplicar en USD</label>
                   <input id="aplicar-importe" name="importe" inputMode="decimal" required autoComplete="off" />
-                  <span className="field-help">Disponible: {formatUsd(disponible)}. Puedes aplicar una parte y dejar el resto a favor.</span>
+                  <span className="field-help">Disponible: {formatMxn(disponible)}. Puedes aplicar una parte y dejar el resto a favor.</span>
                 </div>
               </FormularioAccion>
             )}
@@ -378,7 +378,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
             <h2 id="pago-caja">Caja o banco</h2>
             {enCuenta ? (
               <p className="admin-fact">
-                Registrado en <strong>{enCuenta.cuenta}</strong> el {formatearDia(enCuenta.fecha)} por {formatUsd(enCuenta.importe_centavos)}.{" "}
+                Registrado en <strong>{enCuenta.cuenta}</strong> el {formatearDia(enCuenta.fecha)} por {formatMxn(enCuenta.importe_centavos)}.{" "}
                 <Link href={`/admin/caja-bancos/movimientos/${enCuenta.id}`}>Ver el movimiento</Link>
               </p>
             ) : destinos.length === 0 ? (
@@ -431,16 +431,16 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                   efectos.aplicaciones.map((a) => (
                     <li key={a.id}>
                       <strong>
-                        Se reabre {formatUsd(a.importe_centavos)} de {a.alumno} · {a.plan} · {describirPeriodo(a.periodo_desde, a.periodo_hasta)}
+                        Se reabre {formatMxn(a.importe_centavos)} de {a.alumno} · {a.plan} · {describirPeriodo(a.periodo_desde, a.periodo_hasta)}
                       </strong>
-                      <span>Quedará pendiente {formatUsd(a.cargo_pendiente_despues)}</span>
+                      <span>Quedará pendiente {formatMxn(a.cargo_pendiente_despues)}</span>
                     </li>
                   ))
                 )}
                 <li>
                   <strong>
                     {efectos.caja_estado === "vigente" && efectos.caja
-                      ? `Se revierte el ingreso de ${formatUsd(efectos.caja.importe_centavos)} en ${efectos.caja.cuenta} del ${formatearDia(efectos.caja.fecha)}`
+                      ? `Se revierte el ingreso de ${formatMxn(efectos.caja.importe_centavos)} en ${efectos.caja.cuenta} del ${formatearDia(efectos.caja.fecha)}`
                       : efectos.caja_estado === "revertido"
                         ? "El ingreso en caja o banco ya estaba revertido: no se registra otro movimiento"
                         : "El pago no se registró en caja ni banco: no se registra ningún movimiento"}
@@ -449,7 +449,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                 </li>
                 <li>
                   <strong>Saldo a favor que deja de existir</strong>
-                  <span>{formatUsd(efectos.saldo_a_favor_centavos)}</span>
+                  <span>{formatMxn(efectos.saldo_a_favor_centavos)}</span>
                 </li>
               </ul>
               <p className="admin-fact">
@@ -489,7 +489,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                   <li key={a.id}>
                     <div>
                       <strong>
-                        {esCorreccion && a.origen !== "anulacion" ? "Corrección" : textoOrigenAplicacion[a.origen]}: {formatUsd(a.importe_centavos)} · {destino}
+                        {esCorreccion && a.origen !== "anulacion" ? "Corrección" : textoOrigenAplicacion[a.origen]}: {formatMxn(a.importe_centavos)} · {destino}
                       </strong>
                       <span className="acuerdo-detalle">
                         {formatearFecha(a.creado_en)}
@@ -505,7 +505,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                           boton="Registrar corrección"
                           enviando="Corrigiendo…"
                           variante="secundario"
-                          etiqueta={`Corregir aplicación de ${formatUsd(a.importe_centavos)}`}
+                          etiqueta={`Corregir aplicación de ${formatMxn(a.importe_centavos)}`}
                           className="admin-inline"
                         >
                           <input type="hidden" name="clave" value={randomUUID()} />

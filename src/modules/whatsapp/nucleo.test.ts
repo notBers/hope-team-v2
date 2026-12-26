@@ -4,7 +4,7 @@ import { crearMundoFicticio, idFicticio } from "./ficticio";
 import { planificar, renderizar, type FamiliaHechos, type Hechos, type ReglaPlan } from "./planificador";
 import { simular30Dias } from "./simulacion";
 import { desdeMeta, enmascarar, listaAutorizada, normalizarTelefono } from "./telefono";
-import { desdeQuito, enQuito, enVentana, siguienteHueco } from "./tiempo";
+import { desdeMexico, enMexico, enVentana, siguienteHueco } from "./tiempo";
 import type { Definicion, Grupo } from "./tipos";
 
 const G1 = "e0000000-0000-4000-8000-000000000001";
@@ -45,7 +45,7 @@ function regla(definicion: Partial<Definicion>, proposito: ReglaPlan["proposito"
 }
 
 // Lunes 4 de enero de 2027, 10:00 en Quito.
-const ahora = desdeQuito("2027-01-04", "10:00");
+const ahora = desdeMexico("2027-01-04", "10:00");
 const dia = 24 * 3600 * 1000;
 
 describe("teléfonos", () => {
@@ -71,16 +71,16 @@ describe("teléfonos", () => {
 describe("horario de Quito", () => {
   const ventana = { dias: [1, 2, 3, 4, 5], hora_desde: "08:00", hora_hasta: "19:00", silencios: [{ desde: "2027-01-05", hasta: "2027-01-05" }] };
   it("usa UTC−5 sin horario de verano", () => {
-    expect(enQuito(desdeQuito("2027-07-01", "08:30"))).toMatchObject({ fecha: "2027-07-01", hora: "08:30" });
-    expect(desdeQuito("2027-01-04", "10:00").toISOString()).toBe("2027-01-04T15:00:00.000Z");
+    expect(enMexico(desdeMexico("2027-07-01", "08:30"))).toMatchObject({ fecha: "2027-07-01", hora: "08:30" });
+    expect(desdeMexico("2027-01-04", "10:00").toISOString()).toBe("2027-01-04T15:00:00.000Z");
   });
   it("mueve al siguiente hueco permitido y respeta silencios y fines de semana", () => {
     expect(enVentana(ventana, ahora)).toBe(true);
-    const tarde = desdeQuito("2027-01-04", "20:00");
+    const tarde = desdeMexico("2027-01-04", "20:00");
     // El martes 5 está en silencio: pasa al miércoles 6 a las 08:00.
-    expect(siguienteHueco(ventana, tarde, new Date(tarde.getTime() + 5 * dia))?.toISOString()).toBe(desdeQuito("2027-01-06", "08:00").toISOString());
-    const viernesNoche = desdeQuito("2027-01-08", "21:00");
-    expect(siguienteHueco(ventana, viernesNoche, new Date(viernesNoche.getTime() + 5 * dia))?.toISOString()).toBe(desdeQuito("2027-01-11", "08:00").toISOString());
+    expect(siguienteHueco(ventana, tarde, new Date(tarde.getTime() + 5 * dia))?.toISOString()).toBe(desdeMexico("2027-01-06", "08:00").toISOString());
+    const viernesNoche = desdeMexico("2027-01-08", "21:00");
+    expect(siguienteHueco(ventana, viernesNoche, new Date(viernesNoche.getTime() + 5 * dia))?.toISOString()).toBe(desdeMexico("2027-01-11", "08:00").toISOString());
     expect(siguienteHueco(ventana, viernesNoche, new Date(viernesNoche.getTime() + dia))).toBeNull();
   });
 });
@@ -129,7 +129,7 @@ describe("planificador", () => {
     const c = plan.candidatos[0];
     expect(c.variables).toMatchObject({ familia: "Familia 1", alumnos: "Mateo y Lucía", saldo: "$120.00" });
     expect(c.referencias).toHaveLength(2);
-    expect(c.clave).toBe(`whatsapp:cobros:vence:${vence}:${hermanos.contactos[0].id}:${desdeQuito("2027-01-04", "08:00").toISOString()}`);
+    expect(c.clave).toBe(`whatsapp:cobros:vence:${vence}:${hermanos.contactos[0].id}:${desdeMexico("2027-01-04", "08:00").toISOString()}`);
     // La ocurrencia era a las 08:00; se programa ahora, dentro del horario.
     expect(c.programado_para).toBe(ahora.toISOString());
   });
@@ -140,7 +140,7 @@ describe("planificador", () => {
 
   it("repite hasta el máximo por ocurrencia con su intervalo", () => {
     const plan = planificar(regla({ frecuencia: { intervalo_dias: 2, maximo: 3 } }), hechos, opciones);
-    expect(plan.candidatos.map((c) => enQuito(new Date(c.ocurrencia)).fecha)).toEqual(["2027-01-04", "2027-01-06", "2027-01-08"]);
+    expect(plan.candidatos.map((c) => enMexico(new Date(c.ocurrencia)).fecha)).toEqual(["2027-01-04", "2027-01-06", "2027-01-08"]);
     expect(new Set(plan.candidatos.map((c) => c.clave)).size).toBe(3);
   });
 
@@ -208,7 +208,7 @@ describe("planificador", () => {
   });
 
   it("recuerda eventos al grupo, respeta el tipo y caduca al empezar", () => {
-    const inicio = desdeQuito("2027-01-09", "09:00").toISOString();
+    const inicio = desdeMexico("2027-01-09", "09:00").toISOString();
     const h: Hechos = {
       familias: [familia(1), familia(2, { alumnos: [{ id: idFicticio(2, 2), nombre: "Otro", categoria: CAT, grupos: [G2] }] })],
       sesiones: [

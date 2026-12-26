@@ -1,4 +1,4 @@
-// Horas de Quito (America/Guayaquil). Ecuador continental está en UTC−5 todo
+// Horas de Quito (America/Mexico_City). Ecuador continental está en UTC−5 todo
 // el año, sin horario de verano: los cálculos usan ese desfase fijo.
 
 import type { Calendario } from "./tipos";
@@ -8,8 +8,8 @@ const diaMs = 24 * 60 * 60 * 1000;
 
 export type Local = { fecha: string; hora: string; minutos: number; diaSemana: number };
 
-// Fecha y hora de Quito de un instante. diaSemana: 1 lunes … 7 domingo.
-export function enQuito(instante: Date): Local {
+// Fecha y hora de México de un instante. diaSemana: 1 lunes … 7 domingo.
+export function enMexico(instante: Date): Local {
   const l = new Date(instante.getTime() - desfaseMs);
   const fecha = l.toISOString().slice(0, 10);
   const hora = l.toISOString().slice(11, 16);
@@ -17,8 +17,8 @@ export function enQuito(instante: Date): Local {
   return { fecha, hora, minutos: l.getUTCHours() * 60 + l.getUTCMinutes(), diaSemana: dia === 0 ? 7 : dia };
 }
 
-// Instante de una fecha y hora de Quito.
-export function desdeQuito(fecha: string, hora = "00:00"): Date {
+// Instante de una fecha y hora de México.
+export function desdeMexico(fecha: string, hora = "00:00"): Date {
   return new Date(Date.parse(`${fecha}T${hora}:00.000Z`) + desfaseMs);
 }
 
@@ -46,7 +46,7 @@ function aMinutos(hora: string): number {
 type Ventana = Pick<Calendario, "dias" | "hora_desde" | "hora_hasta" | "silencios">;
 
 export function enVentana(ventana: Ventana, instante: Date): boolean {
-  const l = enQuito(instante);
+  const l = enMexico(instante);
   if (!ventana.dias.includes(l.diaSemana)) return false;
   if (l.minutos < aMinutos(ventana.hora_desde) || l.minutos >= aMinutos(ventana.hora_hasta)) return false;
   return !ventana.silencios.some((s) => l.fecha >= s.desde && l.fecha <= s.hasta);
@@ -57,27 +57,27 @@ export function enVentana(ventana: Ventana, instante: Date): boolean {
 export function siguienteHueco(ventana: Ventana, instante: Date, limite: Date): Date | null {
   let actual = instante;
   for (let i = 0; i < 400 && actual < limite; i++) {
-    const l = enQuito(actual);
+    const l = enMexico(actual);
     const permitido = ventana.dias.includes(l.diaSemana) && !ventana.silencios.some((s) => l.fecha >= s.desde && l.fecha <= s.hasta);
     if (permitido) {
       if (l.minutos < aMinutos(ventana.hora_desde)) {
-        const inicio = desdeQuito(l.fecha, ventana.hora_desde);
+        const inicio = desdeMexico(l.fecha, ventana.hora_desde);
         return inicio < limite ? inicio : null;
       }
       if (l.minutos < aMinutos(ventana.hora_hasta)) return actual;
     }
-    actual = desdeQuito(sumarDias(l.fecha, 1), "00:00");
+    actual = desdeMexico(sumarDias(l.fecha, 1), "00:00");
   }
   return null;
 }
 
-const formatoDia = new Intl.DateTimeFormat("es-EC", { day: "numeric", month: "long", timeZone: "America/Guayaquil" });
-const formatoDiaSemana = new Intl.DateTimeFormat("es-EC", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Guayaquil" });
-const formatoHora = new Intl.DateTimeFormat("es-EC", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Guayaquil" });
-const formatoFechaHora = new Intl.DateTimeFormat("es-EC", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Guayaquil" });
+const formatoDia = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "America/Mexico_City" });
+const formatoDiaSemana = new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Mexico_City" });
+const formatoHora = new Intl.DateTimeFormat("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Mexico_City" });
+const formatoFechaHora = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mexico_City" });
 
 export function textoDia(instante: Date | string): string {
-  const d = typeof instante === "string" ? (instante.length === 10 ? desdeQuito(instante, "12:00") : new Date(instante)) : instante;
+  const d = typeof instante === "string" ? (instante.length === 10 ? desdeMexico(instante, "12:00") : new Date(instante)) : instante;
   return formatoDia.format(d);
 }
 export function textoDiaCorto(instante: Date | string): string {

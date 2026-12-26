@@ -11,7 +11,7 @@ import { textoEstadoAviso } from "../../../../../modules/comunicacion/avisos/val
 import { textoEstadoEnvio } from "../../../../../modules/comunicacion/envios/datos";
 import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
 
-export const metadata: Metadata = { title: "Aviso | Administración Leones FC" };
+export const metadata: Metadata = { title: "Aviso" };
 
 function TablaDestinatarios({ filas, envios }: { filas: Destinatario[]; envios: EnvioDeAviso[] | null }) {
   const porFamilia = new Map(envios?.map((e) => [e.familia_id, e]));

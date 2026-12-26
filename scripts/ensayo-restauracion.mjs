@@ -47,7 +47,7 @@ if (!desdeRepo || (!isAbsolute(desdeRepo) && desdeRepo.split(/[\\/]/)[0] !== "..
 process.umask(0o077);
 mkdirSync(carpeta);
 mkdirSync(join(carpeta, "storage"));
-const contenedor = process.env.SUPABASE_DB_CONTAINER ?? "supabase_db_leones-fc";
+const contenedor = process.env.SUPABASE_DB_CONTAINER ?? "supabase_db_hope-team";
 const registro = [];
 const paso = (texto) => {
   const linea = `[${new Date().toISOString().slice(11, 19)}] ${texto}`;
@@ -73,9 +73,9 @@ function huella(opciones = { reporte: true }) {
     select 'suma|aplicaciones|' || coalesce(sum(importe_centavos), 0) || '|' || count(*) from public.aplicaciones_pago;
     select 'suma|pagos|' || coalesce(sum(importe_centavos), 0) || '|' || count(*) from public.pagos;
     select 'suma|movimientos|' || coalesce(sum(importe_centavos), 0) || '|' || count(*) from public.movimientos_financieros;
-    select 'suma|saldo_cargos|' || md5(coalesce(json_agg(s)::text, '')) from public.saldo_cargos((now() at time zone 'America/Guayaquil')::date) s;
-    select 'suma|saldos_familias|' || md5(coalesce(json_agg(s order by familia_id)::text, '')) from public.saldos_familias((now() at time zone 'America/Guayaquil')::date) s;
-    select 'suma|saldos_cuentas|' || md5(coalesce(json_agg(s order by cuenta_id)::text, '')) from public.saldos_cuentas((now() at time zone 'America/Guayaquil')::date) s;
+    select 'suma|saldo_cargos|' || md5(coalesce(json_agg(s)::text, '')) from public.saldo_cargos((now() at time zone 'America/Mexico_City')::date) s;
+    select 'suma|saldos_familias|' || md5(coalesce(json_agg(s order by familia_id)::text, '')) from public.saldos_familias((now() at time zone 'America/Mexico_City')::date) s;
+    select 'suma|saldos_cuentas|' || md5(coalesce(json_agg(s order by cuenta_id)::text, '')) from public.saldos_cuentas((now() at time zone 'America/Mexico_City')::date) s;
     select 'auth|usuarios|' || count(*) || '|' || md5(string_agg(id::text || email || encrypted_password, ',' order by id)) from auth.users;
     select 'recibos|ultimo|' || coalesce(max(recibo_numero), 0) from public.pagos;
   `);
@@ -91,7 +91,7 @@ function huella(opciones = { reporte: true }) {
     begin;
     set local role authenticated;
     select set_config('request.jwt.claims', '{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
-    select md5(regexp_replace(public.admin_reporte_financiero((now() at time zone 'America/Guayaquil')::date)::text, '"generado_en": "[^"]*"', ''));
+    select md5(regexp_replace(public.admin_reporte_financiero((now() at time zone 'America/Mexico_City')::date)::text, '"generado_en": "[^"]*"', ''));
     rollback;`);
   h["reporte:admin_reporte_financiero"] = reporte.trim().split("\n").at(-1);
   return h;

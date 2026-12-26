@@ -33,7 +33,7 @@ import { listarPlanes, obtenerAcuerdos } from "../../../../../modules/finanzas/p
 import { SeccionAcuerdos } from "../../../../../modules/finanzas/planes/seccion-acuerdos";
 import { hoyEnQuito } from "../../../../../modules/finanzas/planes/vigencia";
 
-export const metadata: Metadata = { title: "Alumno | Administración Leones FC" };
+export const metadata: Metadata = { title: "Alumno" };
 
 export default async function AlumnoAdminPage({ params, searchParams }: PageProps<"/admin/alumnos/[id]">) {
   const { id } = await params;

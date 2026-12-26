@@ -7,7 +7,7 @@ import { sesionVisible } from "../../../../../modules/actividad/asistencia/datos
 import { PanelSesion } from "../../../../../modules/actividad/asistencia/panel-sesion";
 import { exigirEntrenador } from "../../../../../modules/cuenta/sesion";
 
-export const metadata: Metadata = { title: "Sesión | Leones FC" };
+export const metadata: Metadata = { title: "Sesión" };
 
 export default async function SesionEntrenadorPage({ params }: PageProps<"/entrenador/sesiones/[id]">) {
   const { id } = await params;

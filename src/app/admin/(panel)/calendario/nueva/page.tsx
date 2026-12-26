@@ -9,7 +9,7 @@ import { listarCanchas, listarEntrenadores } from "../../../../../modules/activi
 import { nombresDias } from "../../../../../modules/actividad/calendario/fechas";
 import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
 
-export const metadata: Metadata = { title: "Programar actividad | Administración Leones FC" };
+export const metadata: Metadata = { title: "Programar actividad" };
 
 export default async function ProgramarActividadPage() {
   const { supabase } = await exigirAdministrador("/admin/calendario/nueva");

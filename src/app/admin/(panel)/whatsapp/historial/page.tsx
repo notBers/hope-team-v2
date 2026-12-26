@@ -15,7 +15,7 @@ import { SeccionesWhatsApp } from "../../../../../modules/whatsapp/ui/secciones"
 import { FormularioBusqueda, Paginacion, ResumenResultados } from "../../../../../shared/listado";
 import { esConsultaCanonica, TAMANO_PAGINA, totalPaginas } from "../../../../../shared/listados";
 
-export const metadata: Metadata = { title: "Historial de WhatsApp | Administración Leones FC" };
+export const metadata: Metadata = { title: "Historial de WhatsApp" };
 
 const textoResultado = { aceptado: "aceptado por el canal", transitorio: "error temporal", permanente: "error permanente", ambiguo: "sin respuesta clara", vencido: "sin respuesta (plazo vencido)" } as Record<string, string>;
 const textoEstadoMeta = { sent: "enviado", delivered: "entregado", read: "leído", failed: "fallido" } as Record<string, string>;

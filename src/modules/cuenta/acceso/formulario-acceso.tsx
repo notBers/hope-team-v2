@@ -3,10 +3,8 @@
 import { useActionState } from "react";
 import { iniciarSesion, type EstadoAcceso } from "./acciones";
 
-type AccionAcceso = (previo: EstadoAcceso, form: FormData) => Promise<EstadoAcceso>;
-
-export function FormularioAcceso({ siguiente, accionAcceso = iniciarSesion }: { siguiente: string; accionAcceso?: AccionAcceso }) {
-  const [estado, accion, enviando] = useActionState<EstadoAcceso, FormData>(accionAcceso, {});
+export function FormularioAcceso({ siguiente }: { siguiente: string }) {
+  const [estado, accion, enviando] = useActionState<EstadoAcceso, FormData>(iniciarSesion, {});
   const errores = estado.errores ?? {};
 
   return (
@@ -51,7 +49,7 @@ export function FormularioAcceso({ siguiente, accionAcceso = iniciarSesion }: { 
         ) : null}
       </div>
       <button type="submit" className="primary-action" disabled={enviando}>
-        {enviando ? "Ingresando…" : "Ingresar"}
+        {enviando ? "Entrando…" : "Entrar"}
       </button>
     </form>
   );

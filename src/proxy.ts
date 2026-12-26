@@ -2,8 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { readSupabaseConfig } from "./shared/supabase/config";
 
-// Renueva la sesión y protege las rutas familiares, administrativas y de responsables antes de renderizar.
-// Los archivos privados (/archivos, /comprobantes, /fotos, /galeria, /tienda/imagen) y los recibos solo renuevan la sesión: responden 404 sin ella.
+// Renueva la sesión y protege los cuatro espacios antes de renderizar.
+// Los archivos privados (/archivos, /comprobantes, /fotos, /galeria, /tienda/imagen, /taller/foto) y los recibos solo renuevan la sesión: responden 404 sin ella.
 export async function proxy(request: NextRequest) {
   const { url, publishableKey } = readSupabaseConfig();
   let response = NextResponse.next({ request });
@@ -21,16 +21,10 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getUser();
   const ruta = request.nextUrl.pathname;
-  const acceso = ruta.startsWith("/familia")
-    ? "/acceso"
-    : esRutaAdministrativa(ruta)
-      ? "/admin/acceso"
-      : esRutaEntrenador(ruta)
-        ? "/entrenador/acceso"
-        : null;
-  if (!data.user && acceso) {
+  const privada = /^\/(portal|admin|entrenador|mecanico)(\/|$)/.test(ruta);
+  if (!data.user && privada) {
     const login = request.nextUrl.clone();
-    login.pathname = acceso;
+    login.pathname = "/acceso";
     login.search = "";
     login.searchParams.set("siguiente", ruta);
     return NextResponse.redirect(login);
@@ -38,12 +32,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-function esRutaAdministrativa(ruta: string) {
-  return (ruta === "/admin" || ruta.startsWith("/admin/")) && !ruta.startsWith("/admin/acceso");
-}
-
-function esRutaEntrenador(ruta: string) {
-  return (ruta === "/entrenador" || ruta.startsWith("/entrenador/")) && !ruta.startsWith("/entrenador/acceso");
-}
-
-export const config = { matcher: ["/familia/:path*", "/acceso", "/recuperar/:path*", "/auth/:path*", "/admin", "/admin/:path*", "/entrenador", "/entrenador/:path*", "/archivos/:path*", "/comprobantes/:path*", "/fotos/:path*", "/galeria/:path*", "/recibos/:path*", "/tienda/imagen/:path*"] };
+export const config = { matcher: ["/", "/portal/:path*", "/acceso", "/recuperar/:path*", "/auth/:path*", "/admin/:path*", "/entrenador/:path*", "/mecanico/:path*", "/archivos/:path*", "/comprobantes/:path*", "/fotos/:path*", "/galeria/:path*", "/recibos/:path*", "/tienda/imagen/:path*", "/taller/:path*"] };

@@ -8,7 +8,7 @@ import { FormularioBusqueda, Paginacion, ResumenResultados, SelectorFiltro } fro
 import { esConsultaCanonica, totalPaginas } from "../../../../shared/listados";
 import { VolverAFila } from "../../../../shared/volver-a-fila";
 
-export const metadata: Metadata = { title: "Alumnos | Administración Leones FC" };
+export const metadata: Metadata = { title: "Alumnos" };
 
 export default async function AlumnosAdminPage({ searchParams }: PageProps<"/admin/alumnos">) {
   const { supabase } = await exigirAdministrador("/admin/alumnos");

@@ -4,9 +4,9 @@ import { FormularioAccion } from "../../../../modules/academia/admin/formulario-
 import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
 import { configurarTienda, crearProducto } from "../../../../modules/tienda/acciones";
 import { diasReserva, disponibles, listarProductos } from "../../../../modules/tienda/datos";
-import { formatUsd } from "../../../../shared/format-usd";
+import { formatMxn } from "../../../../shared/format-mxn";
 
-export const metadata: Metadata = { title: "Tienda | Administración Leones FC" };
+export const metadata: Metadata = { title: "Tienda" };
 
 export default async function TiendaAdminPage() {
   const { supabase } = await exigirAdministrador("/admin/tienda");
@@ -42,7 +42,7 @@ export default async function TiendaAdminPage() {
                     <span>
                       {variantes.length === 0
                         ? "Sin variantes a la venta"
-                        : variantes.map((v) => `${v.nombre} ${formatUsd(v.precio_centavos)} · ${disponible.get(v.id) ?? 0} disp.`).join(" · ")}
+                        : variantes.map((v) => `${v.nombre} ${formatMxn(v.precio_centavos)} · ${disponible.get(v.id) ?? 0} disp.`).join(" · ")}
                     </span>
                   </li>
                 );

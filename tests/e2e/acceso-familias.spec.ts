@@ -22,7 +22,7 @@ async function sinDesbordeHorizontal(page: Page) {
 }
 
 test("sin sesión, las rutas familiares llevan al acceso sin mostrar alumnos", async ({ page }, testInfo) => {
-  for (const ruta of ["/familia/inicio", `/familia/alumnos/${tomas}`]) {
+  for (const ruta of ["/portal/inicio", `/portal/alumnos/${tomas}`]) {
     await page.goto(ruta);
     await expect(page).toHaveURL(new RegExp(`/acceso\\?siguiente=${encodeURIComponent(ruta).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
     await expect(page.getByRole("heading", { name: "Acceso familias" })).toBeVisible();
@@ -64,11 +64,11 @@ test("la familia Andrade ve solo a sus dos alumnos y no abre un detalle ajeno", 
   await page.screenshot({ path: testInfo.outputPath("inicio-andrade.png"), fullPage: true });
 
   await alumnos.filter({ hasText: "Mateo Andrade" }).getByRole("link", { name: "Ver alumno" }).click();
-  await expect(page).toHaveURL(new RegExp(`/familia/alumnos/${mateo}$`));
+  await expect(page).toHaveURL(new RegExp(`/portal/alumnos/${mateo}$`));
   await expect(page.getByRole("heading", { name: "Mateo Andrade" })).toBeVisible();
   await expect(page.getByText("Sub 12 masculino", { exact: true })).toBeVisible();
 
-  for (const ruta of [`/familia/alumnos/${tomas}`, "/familia/alumnos/no-es-un-id"]) {
+  for (const ruta of [`/portal/alumnos/${tomas}`, "/portal/alumnos/no-es-un-id"]) {
     const respuesta = await page.goto(ruta);
     expect(respuesta?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Alumno no disponible" })).toBeVisible();
@@ -86,7 +86,7 @@ test("la familia Andrade ve solo a sus dos alumnos y no abre un detalle ajeno", 
   await cerrarSesion(page);
   expect((await otraSesion.auth.refreshSession()).error).toBeNull();
   await expect(page).toHaveURL(/\/acceso$/);
-  await page.goto("/familia/inicio");
+  await page.goto("/portal/inicio");
   await expect(page).toHaveURL(/\/acceso\?siguiente=/);
 });
 
@@ -95,7 +95,7 @@ test("la familia Benítez ve solo a su alumno", async ({ page }) => {
   await expect(page.getByRole("heading", { name: `Hola, ${benitez.familia}.` })).toBeVisible();
   const alumnos = page.getByRole("list", { name: "Alumnos" }).getByRole("listitem");
   await expect(alumnos.getByRole("heading")).toHaveText(["Tomás Benítez"]);
-  const respuesta = await page.goto(`/familia/alumnos/${mateo}`);
+  const respuesta = await page.goto(`/portal/alumnos/${mateo}`);
   expect(respuesta?.status()).toBe(404);
   await expect(page.getByText(/Mateo|Lucía/)).toHaveCount(0);
 });

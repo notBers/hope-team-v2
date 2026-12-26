@@ -5,12 +5,12 @@ import { obtenerReporte, textoTipoCuenta } from "../../../../modules/finanzas/ca
 import { leerCorte } from "../../../../modules/finanzas/caja/validacion";
 import { numeroRecibo, textoMedio } from "../../../../modules/finanzas/cobros/saldos";
 import { formatearDia, hoyEnQuito } from "../../../../modules/finanzas/planes/vigencia";
-import { formatUsd } from "../../../../shared/format-usd";
+import { formatMxn } from "../../../../shared/format-mxn";
 
 // La vista del reporte limita las listas largas; el Excel conserva todo al corte.
 const maximoVista = 20;
 
-export const metadata: Metadata = { title: "Reportes | Administración Leones FC" };
+export const metadata: Metadata = { title: "Reportes" };
 
 export default async function ReportesPage({ searchParams }: PageProps<"/admin/reportes">) {
   const { supabase } = await exigirAdministrador("/admin/reportes");
@@ -76,16 +76,16 @@ export default async function ReportesPage({ searchParams }: PageProps<"/admin/r
                   {c.archivada ? " (archivada)" : ""}
                 </th>
                 <td data-etiqueta="Ingresos por pagos" className="importe">
-                  {formatUsd(c.ingresos_pagos)}
+                  {formatMxn(c.ingresos_pagos)}
                 </td>
                 <td data-etiqueta="Otros ingresos" className="importe">
-                  {formatUsd(c.otros_ingresos)}
+                  {formatMxn(c.otros_ingresos)}
                 </td>
                 <td data-etiqueta="Gastos" className="importe">
-                  {formatUsd(c.gastos)}
+                  {formatMxn(c.gastos)}
                 </td>
                 <td data-etiqueta="Saldo" className="importe">
-                  {formatUsd(c.saldo)}
+                  {formatMxn(c.saldo)}
                 </td>
               </tr>
             ))}
@@ -94,16 +94,16 @@ export default async function ReportesPage({ searchParams }: PageProps<"/admin/r
             <tr>
               <th scope="row">Total</th>
               <td data-etiqueta="Ingresos por pagos" className="importe">
-                {formatUsd(t.ingresos_pagos)}
+                {formatMxn(t.ingresos_pagos)}
               </td>
               <td data-etiqueta="Otros ingresos" className="importe">
-                {formatUsd(t.otros_ingresos)}
+                {formatMxn(t.otros_ingresos)}
               </td>
               <td data-etiqueta="Gastos" className="importe">
-                {formatUsd(t.gastos)}
+                {formatMxn(t.gastos)}
               </td>
               <td data-etiqueta="Saldo" className="importe">
-                {formatUsd(t.saldo_cuentas)}
+                {formatMxn(t.saldo_cuentas)}
               </td>
             </tr>
           </tfoot>
@@ -116,20 +116,20 @@ export default async function ReportesPage({ searchParams }: PageProps<"/admin/r
           <ul className="admin-history" aria-label="Cotejo de pagos validados">
             <li>
               <strong>Pagos validados ({t.pagos_validados_cantidad})</strong>
-              <span>{formatUsd(t.pagos_validados)}</span>
+              <span>{formatMxn(t.pagos_validados)}</span>
             </li>
             <li>
               <strong>En caja o banco, una vez cada uno ({t.pagos_en_caja_cantidad})</strong>
-              <span>{formatUsd(t.pagos_en_caja)}</span>
+              <span>{formatMxn(t.pagos_en_caja)}</span>
             </li>
             <li>
               <strong>Sin registrar ({t.pagos_sin_registrar_cantidad})</strong>
-              <span>{formatUsd(t.pagos_sin_registrar)}</span>
+              <span>{formatMxn(t.pagos_sin_registrar)}</span>
             </li>
           {t.pagos_anulados_cantidad > 0 ? (
               <li>
                 <strong>Anulados por error de validación, no suman ({t.pagos_anulados_cantidad})</strong>
-                <span>{formatUsd(t.pagos_anulados)}</span>
+                <span>{formatMxn(t.pagos_anulados)}</span>
               </li>
             ) : null}
           </ul>
@@ -143,7 +143,7 @@ export default async function ReportesPage({ searchParams }: PageProps<"/admin/r
               {r.pagos_sin_registrar.slice(-maximoVista).reverse().map((p) => (
                 <li key={p.id}>
                   <Link href={`/admin/pagos/${p.id}`}>
-                    {p.familia} · {formatUsd(p.importe_centavos)}
+                    {p.familia} · {formatMxn(p.importe_centavos)}
                   </Link>
                   <span className="acuerdo-detalle">
                     {textoMedio[p.medio]} del {formatearDia(p.fecha_pago)} · {numeroRecibo(p.recibo_numero)}
@@ -165,19 +165,19 @@ export default async function ReportesPage({ searchParams }: PageProps<"/admin/r
           <ul className="admin-history" aria-label="Cargos y saldos">
             <li>
               <strong>Cargos con período iniciado ({r.cargos.length})</strong>
-              <span>{formatUsd(t.cargos)}</span>
+              <span>{formatMxn(t.cargos)}</span>
             </li>
             <li>
               <strong>Aplicado a cargos</strong>
-              <span>{formatUsd(t.cargos_aplicado)}</span>
+              <span>{formatMxn(t.cargos_aplicado)}</span>
             </li>
             <li>
               <strong>Pendiente de cobro</strong>
-              <span>{formatUsd(t.cargos_pendiente)}</span>
+              <span>{formatMxn(t.cargos_pendiente)}</span>
             </li>
             <li>
               <strong>Saldo a favor de familias</strong>
-              <span>{formatUsd(t.saldo_a_favor)}</span>
+              <span>{formatMxn(t.saldo_a_favor)}</span>
             </li>
           </ul>
           <p className="admin-fact">

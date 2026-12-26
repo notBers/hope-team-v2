@@ -1,4 +1,4 @@
-import { formatUsd } from "../../../shared/format-usd";
+import { formatMxn } from "../../../shared/format-mxn";
 import { describirPeriodo, numeroRecibo } from "../../finanzas/cobros/saldos";
 import { describirValor, formatearDia, textoTipoBeneficio, type BeneficioValor } from "../../finanzas/planes/vigencia";
 
@@ -38,7 +38,7 @@ function cargo(detalle: Record<string, unknown>, plan: string): string {
 }
 
 function importe(valor: unknown): string {
-  return typeof valor === "number" ? formatUsd(valor) : "importe no válido";
+  return typeof valor === "number" ? formatMxn(valor) : "importe no válido";
 }
 
 function texto(valor: unknown): string | null {

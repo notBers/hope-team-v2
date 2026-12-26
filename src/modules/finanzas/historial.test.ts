@@ -102,7 +102,7 @@ describe("historial de la cuenta familiar (D032)", () => {
   it("canoniza los filtros y conserva los dos cursores", () => {
     const f = leerFiltrosCuenta({ alumno: id.toUpperCase(), anio: "2025", pagos: `2025-04-02_${id}`, cargos: "nada", extra: "x" });
     expect(f).toEqual({ alumno: id, anio: 2025, pagos: { fecha: "2025-04-02", id }, cargos: null });
-    expect(rutaCuenta(f)).toBe(`/familia/pagos?alumno=${id}&anio=2025&pagos=2025-04-02_${id}`);
-    expect(rutaCuenta(leerFiltrosCuenta({}))).toBe("/familia/pagos");
+    expect(rutaCuenta(f)).toBe(`/portal/pagos?alumno=${id}&anio=2025&pagos=2025-04-02_${id}`);
+    expect(rutaCuenta(leerFiltrosCuenta({}))).toBe("/portal/pagos");
   });
 });

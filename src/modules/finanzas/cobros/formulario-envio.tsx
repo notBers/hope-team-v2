@@ -93,7 +93,7 @@ export function FormularioEnvio({ familiaId, destinos, hoy, clave, tiposAceptado
         <h2 id="envio-ok">Listo</h2>
         <p>{estado.ok}</p>
         <p className="envio-listo-accion">
-          <a className="primary-action admin-button" href="/familia/pagos">
+          <a className="primary-action admin-button" href="/portal/pagos">
             Volver a Pagos
           </a>
         </p>

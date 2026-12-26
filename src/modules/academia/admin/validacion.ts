@@ -100,8 +100,8 @@ export function leerGrupo(form: FormData): Resultado<DatosGrupo> {
 // la persona; un permiso denegado o un fallo técnico no exponen detalles.
 export function mensajeDeError(error: { code?: string; message: string } | null): string {
   if (!error) return "";
-  // LFC02: algo cambió desde que se revisó (T027). El mensaje lo escribe la base.
-  if (error.code === "P0001" || error.code === "LFC02") return error.message;
+  // HTM02: algo cambió desde que se revisó (T027). El mensaje lo escribe la base.
+  if (error.code === "P0001" || error.code === "HTM02") return error.message;
   if (error.code === "42501") return "Esta cuenta no tiene permisos para hacer este cambio.";
   return "No se pudo guardar el cambio. Inténtalo de nuevo; si se repite, avisa al responsable técnico.";
 }

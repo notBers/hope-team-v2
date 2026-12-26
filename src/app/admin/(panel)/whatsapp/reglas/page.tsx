@@ -6,7 +6,7 @@ import { leerResumen, listarReglas } from "../../../../../modules/whatsapp/datos
 import { textoProposito } from "../../../../../modules/whatsapp/tipos";
 import { SeccionesWhatsApp } from "../../../../../modules/whatsapp/ui/secciones";
 
-export const metadata: Metadata = { title: "Reglas de WhatsApp | Administración Leones FC" };
+export const metadata: Metadata = { title: "Reglas de WhatsApp" };
 
 const textoEstado = { borrador: "Borrador", activa: "Activa", pausada: "En pausa", archivada: "Archivada" } as Record<string, string>;
 

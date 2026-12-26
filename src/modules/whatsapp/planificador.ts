@@ -3,8 +3,8 @@
 // intervalo y por qué se omiten los demás. Es puro: la cola real, la
 // simulación de 30 días y el simulador aislado usan esta misma función.
 
-import { formatUsd } from "../../shared/format-usd";
-import { desdeQuito, diasEntre, enQuito, siguienteHueco, sumarDias, sumarMeses, textoDia, textoHora } from "./tiempo";
+import { formatMxn } from "../../shared/format-mxn";
+import { desdeMexico, diasEntre, enMexico, siguienteHueco, sumarDias, sumarMeses, textoDia, textoHora } from "./tiempo";
 import { finalidadDe, type Condicion, type Definicion, type Grupo, type Proposito } from "./tipos";
 
 export type AlumnoHechos = { id: string; nombre: string; categoria: string | null; grupos: string[] };
@@ -141,12 +141,12 @@ function contextosDe(regla: ReglaPlan, f: FamiliaHechos, hechos: Hechos, desde: 
   const todos = f.alumnos.map((a) => a.nombre);
   switch (d.tipo) {
     case "fecha":
-      return [{ unidad: `fecha:${d.fecha}`, base: desdeQuito(d.fecha, d.hora), referencias: [], referencia_inicio: null, alumnos: todos }];
+      return [{ unidad: `fecha:${d.fecha}`, base: desdeMexico(d.fecha, d.hora), referencias: [], referencia_inicio: null, alumnos: todos }];
     case "recurrencia": {
       const fechas: Contexto[] = [];
       let fecha = d.desde;
       for (let k = 0; k < 400; k++) {
-        const base = desdeQuito(fecha, d.hora);
+        const base = desdeMexico(fecha, d.hora);
         if (base > hasta) break;
         if (base.getTime() >= desde.getTime() - 2 * 24 * horaMs) {
           fechas.push({ unidad: `rec:${fecha}`, base, referencias: [], referencia_inicio: null, alumnos: todos });
@@ -164,7 +164,7 @@ function contextosDe(regla: ReglaPlan, f: FamiliaHechos, hechos: Hechos, desde: 
         const nombres = cargos.map((c) => f.alumnos.find((a) => a.id === c.alumno)?.nombre).filter((n): n is string => !!n);
         return {
           unidad: `vence:${vence}`,
-          base: desdeQuito(dia, hora),
+          base: desdeMexico(dia, hora),
           referencias: cargos.map((c) => c.id).sort(),
           referencia_inicio: null,
           alumnos: nombres.length > 0 ? nombres : todos,
@@ -222,10 +222,10 @@ function variables(regla: ReglaPlan, f: FamiliaHechos, ctx: Contexto, portal: st
   const todos: Record<string, () => string> = {
     familia: () => f.nombre,
     alumnos: () => unirNombres(ctx.alumnos),
-    saldo: () => formatUsd(ctx.saldo ?? deudaNeta(f)),
-    vence: () => textoDia(ctx.vence ?? f.cargos.map((c) => c.vence).sort()[0] ?? enQuito(ctx.base).fecha),
+    saldo: () => formatMxn(ctx.saldo ?? deudaNeta(f)),
+    vence: () => textoDia(ctx.vence ?? f.cargos.map((c) => c.vence).sort()[0] ?? enMexico(ctx.base).fecha),
     portal: () => portal ?? "el portal de familias",
-    importe: () => formatUsd(ctx.pago?.importe ?? 0),
+    importe: () => formatMxn(ctx.pago?.importe ?? 0),
     fecha_pago: () => (ctx.pago ? textoDia(ctx.pago.fecha) : ""),
     recibo: () => (ctx.pago?.recibo ? String(ctx.pago.recibo) : "en trámite"),
     evento: () => (s ? (s.titulo ?? (s.tipo === "partido" ? "partido" : "entrenamiento")) : "actividad"),
@@ -233,7 +233,7 @@ function variables(regla: ReglaPlan, f: FamiliaHechos, ctx: Contexto, portal: st
     hora: () => (s ? textoHora(new Date(s.inicio)) : textoHora(ctx.base)),
     lugar: () => s?.lugar ?? "la cancha del club",
     pedido: () => (ctx.pedido ? `n.º ${ctx.pedido.numero}` : ""),
-    total: () => formatUsd(ctx.pedido?.total ?? 0),
+    total: () => formatMxn(ctx.pedido?.total ?? 0),
   };
   return Object.fromEntries(regla.variables.map((v) => [v, (todos[v] ?? (() => ""))()]));
 }
@@ -244,9 +244,9 @@ export function planificar(regla: ReglaPlan, hechos: Hechos, opciones: OpcionesP
   const { definicion } = regla;
   const { calendario, frecuencia } = definicion;
   const ventana = { dias: calendario.dias, hora_desde: calendario.hora_desde, hora_hasta: calendario.hora_hasta, silencios: calendario.silencios };
-  const finVigencia = calendario.hasta ? desdeQuito(sumarDias(calendario.hasta, 1)) : null;
-  const inicioVigencia = calendario.desde ? desdeQuito(calendario.desde) : null;
-  const hoy = enQuito(opciones.ahora).fecha;
+  const finVigencia = calendario.hasta ? desdeMexico(sumarDias(calendario.hasta, 1)) : null;
+  const inicioVigencia = calendario.desde ? desdeMexico(calendario.desde) : null;
+  const hoy = enMexico(opciones.ahora).fecha;
   const finalidad = finalidadDe[regla.proposito];
   const candidatos: Candidato[] = [];
   const omisiones: Omision[] = [];

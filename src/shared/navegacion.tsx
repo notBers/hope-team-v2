@@ -10,8 +10,11 @@ export type Enlace = {
   href: string;
   texto: string;
   icono: NombreIcono;
-  // Rutas que pertenecen a esta sección sin colgar de su href (p. ej. la ficha de un alumno desde Inicio).
+  // Rutas que pertenecen a esta sección sin colgar de su href.
   tambien?: string[];
+  // Pendientes reales que esperan una acción de esta cuenta.
+  cuenta?: number;
+  exacto?: boolean;
 };
 export type Grupo = { titulo?: string; enlaces: Enlace[] };
 export type Cuenta = { rol: string; identificador?: string | null; cerrarSesion: () => Promise<void> };
@@ -19,7 +22,13 @@ export type Cuenta = { rol: string; identificador?: string | null; cerrarSesion:
 const ESCRITORIO = "(min-width: 1001px)";
 
 function esActivo(ruta: string, enlace: Enlace) {
+  if (enlace.exacto) return ruta === enlace.href;
   return [enlace.href, ...(enlace.tambien ?? [])].some((base) => ruta === base || ruta.startsWith(`${base}/`));
+}
+
+// Con varias secciones que comparten prefijo, gana la más específica.
+function activoDe(ruta: string, enlaces: Enlace[]) {
+  return enlaces.filter((e) => esActivo(ruta, e)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
 function enfocar(elemento: HTMLElement) {
@@ -30,10 +39,12 @@ function enfocar(elemento: HTMLElement) {
 function BloqueCuenta({ cuenta }: { cuenta: Cuenta }) {
   return (
     <div className="cuenta">
-      <strong>{cuenta.rol}</strong>
-      {cuenta.identificador ? <span title={cuenta.identificador}>{cuenta.identificador}</span> : null}
+      <div className="cuenta-datos">
+        <strong>{cuenta.rol}</strong>
+        {cuenta.identificador ? <span title={cuenta.identificador}>{cuenta.identificador}</span> : null}
+      </div>
       <form action={cuenta.cerrarSesion}>
-        <button type="submit" className="cuenta-salir">
+        <button type="submit" className="cuenta-salir" title="Cerrar sesión">
           <Icono nombre="salir" />
           <span className="cuenta-salir-texto">Cerrar sesión</span>
         </button>
@@ -42,20 +53,26 @@ function BloqueCuenta({ cuenta }: { cuenta: Cuenta }) {
   );
 }
 
-function Enlaces({ grupos, ruta, alElegir }: { grupos: Grupo[]; ruta: string; alElegir: (href: string) => void }) {
+function Contador({ n }: { n?: number }) {
+  return n ? (
+    <span className="nav-cuenta">
+      {n > 99 ? "99+" : n}
+      <span className="sr-only"> pendientes</span>
+    </span>
+  ) : null;
+}
+
+function Enlaces({ grupos, activo, alElegir }: { grupos: Grupo[]; activo?: string; alElegir: (href: string) => void }) {
   return grupos.map((grupo, i) => (
     <div key={grupo.titulo ?? i} className="nav-grupo">
       {grupo.titulo ? <p className="nav-titulo">{grupo.titulo}</p> : null}
       <ul>
         {grupo.enlaces.map((enlace) => (
           <li key={enlace.href}>
-            <Link
-              href={enlace.href}
-              aria-current={esActivo(ruta, enlace) ? "page" : undefined}
-              onNavigate={() => alElegir(enlace.href)}
-            >
+            <Link href={enlace.href} title={enlace.texto} aria-current={activo === enlace.href ? "page" : undefined} onNavigate={() => alElegir(enlace.href)}>
               <Icono nombre={enlace.icono} />
-              <span>{enlace.texto}</span>
+              <span className="nav-texto">{enlace.texto}</span>
+              <Contador n={enlace.cuenta} />
             </Link>
           </li>
         ))}
@@ -64,22 +81,27 @@ function Enlaces({ grupos, ruta, alElegir }: { grupos: Grupo[]; ruta: string; al
   ));
 }
 
-// Estructura autenticada de administración y familias (D020, T015):
-// lateral desde 1001 px; por debajo, «Menú» (administración) o barra inferior con «Más» (familias).
+// Estructura autenticada: lateral plegable desde 1001 px; por debajo, «Menú»
+// (administración) o barra inferior con «Más» (rider, entrenador y mecánico).
 export function PanelRol({
   variante,
   etiqueta,
   grupos,
   fijosMovil,
   cuenta,
+  encabezado,
+  plegado = false,
   children,
 }: {
-  variante: "admin" | "familia";
+  variante: "admin" | "movil";
   etiqueta: string;
   grupos: Grupo[];
-  // Familias: hrefs visibles en la barra inferior. El resto va en «Más».
+  // Hrefs visibles en la barra inferior. El resto va en «Más».
   fijosMovil?: string[];
   cuenta: Cuenta;
+  // Selector de área u otro contexto, bajo la marca.
+  encabezado?: ReactNode;
+  plegado?: boolean;
   children: ReactNode;
 }) {
   const ruta = usePathname();
@@ -87,14 +109,17 @@ export function PanelRol({
   const disparador = useRef<HTMLButtonElement | null>(null);
   const pendienteTitulo = useRef<{ destino: string; anterior: HTMLElement | null } | null>(null);
   const [abierto, setAbierto] = useState(false);
+  const [compacto, setCompacto] = useState(plegado);
 
   const todos = grupos.flatMap((g) => g.enlaces);
+  const activo = activoDe(ruta, todos);
+  const conBarra = variante === "movil";
   const fijos = (fijosMovil ?? []).map((href) => todos.find((e) => e.href === href)).filter((e): e is Enlace => !!e);
-  const gruposMenu: Grupo[] =
-    variante === "familia" ? [{ enlaces: todos.filter((e) => !fijosMovil?.includes(e.href)) }] : grupos;
-  const masActivo = variante === "familia" && gruposMenu[0].enlaces.some((e) => esActivo(ruta, e));
-  const textoBoton = variante === "familia" ? "Más" : "Menú";
-  const tituloMenu = variante === "familia" ? "Más opciones" : "Menú de administración";
+  const gruposMenu: Grupo[] = conBarra
+    ? grupos.map((g) => ({ ...g, enlaces: g.enlaces.filter((e) => !fijosMovil?.includes(e.href)) })).filter((g) => g.enlaces.length > 0)
+    : grupos;
+  const restantes = gruposMenu.flatMap((g) => g.enlaces);
+  const masActivo = conBarra && restantes.some((e) => e.href === activo);
 
   // El título definitivo puede aparecer después del cambio de ruta si hay una pantalla de carga.
   useEffect(() => {
@@ -104,14 +129,12 @@ export function PanelRol({
     if (pendiente.destino !== ruta) return;
     const contenido = document.getElementById("contenido");
     if (!contenido) return;
-
     const enfocarTituloNuevo = () => {
       const titulo = contenido.querySelector<HTMLElement>("h1");
       if (!titulo || titulo === pendiente.anterior) return false;
       enfocar(titulo);
       return true;
     };
-
     if (enfocarTituloNuevo()) return;
     const observador = new MutationObserver(() => {
       if (enfocarTituloNuevo()) observador.disconnect();
@@ -137,7 +160,6 @@ export function PanelRol({
     dialogo.current?.querySelector<HTMLElement>(".menu-cerrar")?.focus();
   }
 
-  // Escape, el botón Cerrar y elegir una sección pasan por aquí.
   function alCerrar() {
     setAbierto(false);
     disparador.current?.focus();
@@ -154,65 +176,62 @@ export function PanelRol({
     }
   }
 
+  function plegar() {
+    const nuevo = !compacto;
+    setCompacto(nuevo);
+    document.cookie = `hope_lateral=${nuevo ? "1" : "0"}; path=/; max-age=31536000; samesite=lax`;
+  }
+
   return (
-    <div className="panel-rol" data-variante={variante}>
+    <div className="panel-rol" data-variante={variante} data-plegado={compacto ? "" : undefined}>
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
-      <div className="lateral">
-        <Marca />
+      <aside className="lateral">
+        <div className="lateral-cabeza">
+          <Link href={todos[0]?.href ?? "/"} aria-label="Hope Team, ir al inicio">
+            <Marca compacta={compacto} />
+          </Link>
+          <button type="button" className="lateral-plegar" aria-pressed={compacto} aria-label={compacto ? "Mostrar el menú completo" : "Plegar el menú"} onClick={plegar}>
+            <Icono nombre="lateral" tamano={18} />
+          </button>
+        </div>
+        {encabezado ? <div className="lateral-contexto">{encabezado}</div> : null}
         <nav aria-label={etiqueta}>
-          <Enlaces grupos={grupos} ruta={ruta} alElegir={alElegir} />
+          <Enlaces grupos={grupos} activo={activo} alElegir={alElegir} />
         </nav>
         <BloqueCuenta cuenta={cuenta} />
-      </div>
+      </aside>
       <header className="cabecera-movil">
         <Marca />
-        {variante === "admin" ? (
-          <button
-            type="button"
-            className="menu-boton"
-            aria-haspopup="dialog"
-            aria-expanded={abierto}
-            aria-controls="menu-movil"
-            onClick={(e) => abrir(e.currentTarget)}
-          >
+        {conBarra ? (
+          <span className="cabecera-rol">{cuenta.rol}</span>
+        ) : (
+          <button type="button" className="menu-boton" aria-haspopup="dialog" aria-expanded={abierto} aria-controls="menu-movil" onClick={(e) => abrir(e.currentTarget)}>
             <Icono nombre="menu" />
             Menú
           </button>
-        ) : (
-          <span className="cabecera-rol">{cuenta.rol}</span>
         )}
       </header>
       <div id="contenido" className="contenido" tabIndex={-1}>
         {children}
       </div>
-      {variante === "familia" ? (
+      {conBarra ? (
         <nav className="barra-inferior" aria-label={etiqueta}>
           <ul>
             {fijos.map((enlace) => (
               <li key={enlace.href}>
-                <Link
-                  href={enlace.href}
-                  aria-current={esActivo(ruta, enlace) ? "page" : undefined}
-                  onNavigate={() => alElegir(enlace.href)}
-                >
+                <Link href={enlace.href} aria-current={activo === enlace.href ? "page" : undefined} onNavigate={() => alElegir(enlace.href)}>
                   <Icono nombre={enlace.icono} />
                   <span>{enlace.texto}</span>
+                  <Contador n={enlace.cuenta} />
                 </Link>
               </li>
             ))}
             <li>
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={abierto}
-                aria-controls="menu-movil"
-                aria-current={masActivo ? "true" : undefined}
-                onClick={(e) => abrir(e.currentTarget)}
-              >
+              <button type="button" aria-haspopup="dialog" aria-expanded={abierto} aria-controls="menu-movil" aria-current={masActivo ? "true" : undefined} onClick={(e) => abrir(e.currentTarget)}>
                 <Icono nombre="menu" />
-                <span>{textoBoton}</span>
+                <span>{restantes.length > 0 ? "Más" : "Cuenta"}</span>
               </button>
             </li>
           </ul>
@@ -220,17 +239,17 @@ export function PanelRol({
       ) : null}
       <dialog id="menu-movil" ref={dialogo} className="menu-movil" aria-labelledby="menu-movil-titulo" onClose={alCerrar}>
         <div className="menu-cabecera">
-          <Marca />
+          <h2 id="menu-movil-titulo" className="menu-titulo">
+            {conBarra ? "Más" : "Menú"}
+          </h2>
           <button type="button" className="menu-cerrar" onClick={() => dialogo.current?.close()}>
             <Icono nombre="cerrar" />
             Cerrar
           </button>
         </div>
-        <h2 id="menu-movil-titulo" className="menu-titulo">
-          {tituloMenu}
-        </h2>
-        <nav aria-label={variante === "familia" ? "Más secciones" : etiqueta}>
-          <Enlaces grupos={gruposMenu} ruta={ruta} alElegir={alElegir} />
+        {encabezado}
+        <nav aria-label={conBarra ? "Más secciones" : etiqueta}>
+          <Enlaces grupos={gruposMenu} activo={activo} alElegir={alElegir} />
         </nav>
         <BloqueCuenta cuenta={cuenta} />
       </dialog>

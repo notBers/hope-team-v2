@@ -4,17 +4,17 @@ import { simularMensaje, simularReglasFicticias } from "../../../../../modules/w
 import { gruposReales } from "../../../../../modules/whatsapp/datos";
 import { crearMundoFicticio } from "../../../../../modules/whatsapp/ficticio";
 import { leerConfiguracion } from "../../../../../modules/whatsapp/servidor";
-import { enQuito } from "../../../../../modules/whatsapp/tiempo";
+import { enMexico } from "../../../../../modules/whatsapp/tiempo";
 import { SeccionesWhatsApp } from "../../../../../modules/whatsapp/ui/secciones";
 import { Simulador } from "../../../../../modules/whatsapp/ui/simulador";
 
-export const metadata: Metadata = { title: "Simulador de WhatsApp | Administración Leones FC" };
+export const metadata: Metadata = { title: "Simulador de WhatsApp" };
 
 export default async function SimuladorPage() {
   const { supabase } = await exigirAdministrador("/admin/whatsapp/simulador");
   const [config, grupos] = await Promise.all([leerConfiguracion(supabase), gruposReales(supabase)]);
   const ahora = new Date();
-  const local = enQuito(ahora);
+  const local = enMexico(ahora);
   const mundo = crearMundoFicticio(ahora, grupos, 6);
   return (
     <main className="shell admin-page">

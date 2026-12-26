@@ -4,7 +4,7 @@
 // Fuera de alcance: inscripciones, comprobantes, chat con personas y
 // confirmación de asistencia. Los adjuntos no se descargan.
 
-import { formatUsd } from "../../shared/format-usd";
+import { formatMxn } from "../../shared/format-mxn";
 import { textoDia, textoDiaCorto, textoHora } from "./tiempo";
 import type { Boton, Mensaje } from "./tipos";
 
@@ -70,7 +70,7 @@ export function interpretar(texto: string | null, respuestaId: string | null): O
 
 const menuPrincipal: Mensaje = {
   tipo: "lista",
-  texto: "Hola, soy el asistente de Leones FC. ¿Qué quieres consultar?",
+  texto: "Hola, soy el asistente de Hope Team. ¿Qué quieres consultar?",
   boton: "Ver opciones",
   filas: [
     { id: "saldo", titulo: "Saldo", descripcion: "Pendiente y saldo a favor de tu cuenta" },
@@ -123,7 +123,7 @@ export function formatearConsulta(tipo: Consulta, datos: unknown, alumno: string
   switch (tipo) {
     case "saldo": {
       const s = datos as { pendiente: number; a_favor: number; proximo_vencimiento: string | null; vencidos: number };
-      const lineas = [`Saldo de tu cuenta familiar:`, `• Pendiente: ${formatUsd(s.pendiente)}`, `• Saldo a favor: ${formatUsd(s.a_favor)}`];
+      const lineas = [`Saldo de tu cuenta familiar:`, `• Pendiente: ${formatMxn(s.pendiente)}`, `• Saldo a favor: ${formatMxn(s.a_favor)}`];
       if (s.vencidos > 0) lineas.push(`• Cargos vencidos: ${s.vencidos}`);
       if (s.proximo_vencimiento) lineas.push(`• Próximo vencimiento: ${textoDia(s.proximo_vencimiento)}`);
       if (s.pendiente === 0) lineas.push("No tienes pagos pendientes.");
@@ -132,7 +132,7 @@ export function formatearConsulta(tipo: Consulta, datos: unknown, alumno: string
     case "pagos": {
       const pagos = datos as { fecha: string; importe: number; estado: string; recibo: number | null }[];
       if (pagos.length === 0) return "No hay pagos registrados.";
-      return ["Pagos recientes:", ...pagos.map((p) => `• ${textoDia(p.fecha)} · ${formatUsd(p.importe)} · ${textoEstadoPago[p.estado] ?? p.estado}${p.recibo ? ` · recibo ${p.recibo}` : ""}`)].join("\n");
+      return ["Pagos recientes:", ...pagos.map((p) => `• ${textoDia(p.fecha)} · ${formatMxn(p.importe)} · ${textoEstadoPago[p.estado] ?? p.estado}${p.recibo ? ` · recibo ${p.recibo}` : ""}`)].join("\n");
     }
     case "partidos":
     case "entrenamientos": {
@@ -154,7 +154,7 @@ export function formatearConsulta(tipo: Consulta, datos: unknown, alumno: string
     case "pedidos": {
       const pedidos = datos as { numero: number; total: number }[];
       if (pedidos.length === 0) return "No tienes pedidos listos para retirar.";
-      return ["Pedidos listos para retirar en la oficina:", ...pedidos.map((p) => `• Pedido n.º ${p.numero} · ${formatUsd(p.total)}`)].join("\n");
+      return ["Pedidos listos para retirar en la oficina:", ...pedidos.map((p) => `• Pedido n.º ${p.numero} · ${formatMxn(p.total)}`)].join("\n");
     }
   }
 }

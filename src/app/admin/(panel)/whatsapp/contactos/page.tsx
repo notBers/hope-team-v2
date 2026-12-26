@@ -12,7 +12,7 @@ import { SeccionesWhatsApp } from "../../../../../modules/whatsapp/ui/secciones"
 import { FormularioBusqueda, Paginacion, ResumenResultados } from "../../../../../shared/listado";
 import { TAMANO_PAGINA, totalPaginas } from "../../../../../shared/listados";
 
-export const metadata: Metadata = { title: "Contactos de WhatsApp | Administración Leones FC" };
+export const metadata: Metadata = { title: "Contactos de WhatsApp" };
 
 const origen = { familia: "por la familia", whatsapp: "por WhatsApp", administracion: "por administración" } as Record<string, string>;
 

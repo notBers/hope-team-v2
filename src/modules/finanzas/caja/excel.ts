@@ -86,13 +86,13 @@ export async function construirLibro(r: ReporteFinanciero): Promise<Buffer> {
   comprobarReporte(r);
   const t = r.totales;
   const libro = new ExcelJS.Workbook();
-  libro.creator = "Leones FC";
+  libro.creator = "Hope Team";
   libro.created = new Date(r.generado_en);
 
   // ─── Resumen ─────────────────────────────────────────────────────────────
   const resumen = libro.addWorksheet("Resumen");
   resumen.columns = [{ width: 34 }, { width: 12 }, { width: 12 }, { width: 18 }, { width: 16 }, { width: 14 }, { width: 14 }];
-  resumen.addRow(["Leones FC · Reporte financiero"]).font = { bold: true, size: 14, color: { argb: carbon } };
+  resumen.addRow(["Hope Team · Reporte financiero"]).font = { bold: true, size: 14, color: { argb: carbon } };
   const corte = resumen.addRow(["Fecha de corte", dia(r.corte)]);
   corte.getCell(2).numFmt = formatoFecha;
   resumen.addRow(["Generado", new Date(r.generado_en).toISOString().replace("T", " ").slice(0, 16) + " UTC"]);
@@ -291,5 +291,5 @@ export async function construirLibro(r: ReporteFinanciero): Promise<Buffer> {
 }
 
 export function nombreArchivo(corte: string) {
-  return `leones-fc-reporte-${corte}.xlsx`;
+  return `hope-team-reporte-${corte}.xlsx`;
 }

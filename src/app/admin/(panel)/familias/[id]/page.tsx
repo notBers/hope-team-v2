@@ -11,7 +11,7 @@ import { etiquetaInvitacion } from "../../../../../modules/cuenta/invitacion/val
 import { leerRetorno } from "../../../../../modules/academia/admin/listados";
 import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
 
-export const metadata: Metadata = { title: "Familia | Administración Leones FC" };
+export const metadata: Metadata = { title: "Familia" };
 
 export default async function FamiliaAdminPage({ params, searchParams }: PageProps<"/admin/familias/[id]">) {
   const { id } = await params;

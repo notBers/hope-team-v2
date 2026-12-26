@@ -10,11 +10,11 @@ import { leerLote, listarEmisiones } from "../../../../../../modules/finanzas/em
 import { estadosEmision, sePuedeReintentar, textoEstadoEmision, textoOrigenLote, type EstadoEmision } from "../../../../../../modules/finanzas/emision/textos";
 import { maximoMotivo } from "../../../../../../modules/finanzas/planes/validacion";
 import { formatearDia } from "../../../../../../modules/finanzas/planes/vigencia";
-import { formatUsd } from "../../../../../../shared/format-usd";
+import { formatMxn } from "../../../../../../shared/format-mxn";
 import { FormularioBusqueda, Paginacion, ResumenResultados } from "../../../../../../shared/listado";
 import { construirRuta, leerBusqueda, leerPagina, valor } from "../../../../../../shared/listados";
 
-export const metadata: Metadata = { title: "Lote de emisión | Administración Leones FC" };
+export const metadata: Metadata = { title: "Lote de emisión" };
 
 export default async function LoteEmisionPage({ params, searchParams }: PageProps<"/admin/emision/lotes/[id]">) {
   const { id } = await params;
@@ -61,15 +61,15 @@ export default async function LoteEmisionPage({ params, searchParams }: PageProp
         </div>
         <div>
           <dt>Importe emitido</dt>
-          <dd>{formatUsd(lote.importe_centavos)}</dd>
+          <dd>{formatMxn(lote.importe_centavos)}</dd>
         </div>
         <div>
           <dt>Saldo a favor aplicado</dt>
-          <dd>{formatUsd(lote.aplicado_centavos)}</dd>
+          <dd>{formatMxn(lote.aplicado_centavos)}</dd>
         </div>
         <div>
           <dt>Queda por cobrar</dt>
-          <dd>{formatUsd(lote.pendiente_centavos)}</dd>
+          <dd>{formatMxn(lote.pendiente_centavos)}</dd>
         </div>
       </dl>
 
@@ -163,13 +163,13 @@ export default async function LoteEmisionPage({ params, searchParams }: PageProp
                     ) : null}
                   </td>
                   <td data-etiqueta="Importe" className="importe">
-                    {e.estado === "emitido" && e.importe_centavos !== null ? formatUsd(e.importe_centavos) : "—"}
+                    {e.estado === "emitido" && e.importe_centavos !== null ? formatMxn(e.importe_centavos) : "—"}
                   </td>
                   <td data-etiqueta="Saldo aplicado" className="importe">
-                    {e.estado === "emitido" && e.aplicado_centavos ? formatUsd(e.aplicado_centavos) : "—"}
+                    {e.estado === "emitido" && e.aplicado_centavos ? formatMxn(e.aplicado_centavos) : "—"}
                   </td>
                   <td data-etiqueta="Por cobrar" className="importe">
-                    {e.estado === "emitido" && e.pendiente_centavos !== null ? formatUsd(e.pendiente_centavos) : "—"}
+                    {e.estado === "emitido" && e.pendiente_centavos !== null ? formatMxn(e.pendiente_centavos) : "—"}
                   </td>
                 </tr>
               ))}

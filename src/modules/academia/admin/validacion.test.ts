@@ -71,7 +71,7 @@ describe("vigencia y fechas", () => {
     expect(estaVigente("2026-12-01T00:00:00Z", "2026-12-31T00:00:00Z", ahora)).toBe(true);
   });
 
-  it("muestra la hora de Quito", () => {
+  it("muestra la hora de México", () => {
     expect(formatearFecha("2026-12-09T03:30:00Z")).toMatch(/8 dic.* 2026.*22:30/);
   });
 });

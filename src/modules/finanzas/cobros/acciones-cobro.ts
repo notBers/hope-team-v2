@@ -19,9 +19,9 @@ import { leerClave, leerComprobante, leerMotivoCoincidencia, leerObservacion, me
 // Acciones de la PR B de T027: el envío de la familia y las confirmaciones de
 // la administración en una sola llamada a la base. Cada respuesta distingue:
 // · ok: hecho; resultado trae lo que la base devolvió.
-// · cambios (LFC02): algo cambió y no se confirmó nada. La pantalla muestra
+// · cambios (HTM02): algo cambió y no se confirmó nada. La pantalla muestra
 //   antes y ahora y pide confirmar de nuevo.
-// · coincidencias (LFC01): hay un pago parecido; se reenvía con un motivo.
+// · coincidencias (HTM01): hay un pago parecido; se reenvía con un motivo.
 // · reintentable: no hubo respuesta clara; reenviar la misma clave es seguro.
 
 export type ResultadoCobro = {
@@ -70,7 +70,7 @@ function revalidar(rutas: string[]) {
   for (const r of rutas) revalidatePath(r, r.includes("[") ? "page" : undefined);
 }
 
-const rutasCobro = ["/admin/pagos", "/admin/pagos/[id]", "/familia/pagos", "/admin/caja-bancos", "/admin/reportes", "/admin/alumnos/[id]", "/admin/familias/[id]"];
+const rutasCobro = ["/admin/pagos", "/admin/pagos/[id]", "/portal/pagos", "/admin/caja-bancos", "/admin/reportes", "/admin/alumnos/[id]", "/admin/familias/[id]"];
 
 // Centavos enteros escritos por la propia pantalla en un campo oculto.
 function centavosOcultos(valor: FormDataEntryValue | null, que: string): { datos: number } | { error: string } {
@@ -136,7 +136,7 @@ export async function enviarPago(_previo: EstadoCobro, form: FormData): Promise<
   if (!resultado.ok) {
     return { error: resultado.mensaje, cambios: resultado.cambios, reintentable: resultado.reintentable, vez: ahora() };
   }
-  revalidar(["/familia/pagos", "/admin/pagos", "/familia/tienda/pedidos/[id]"]);
+  revalidar(["/portal/pagos", "/admin/pagos", "/portal/tienda/pedidos/[id]"]);
   return {
     ok: resultado.nuevo
       ? "Comprobante enviado. La administración lo revisará; verás el resultado en Pagos."

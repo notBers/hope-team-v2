@@ -29,7 +29,7 @@ async function pdf() {
 }
 
 function hoyEnQuito() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
 }
 
 type Familia = { email: string; id: string; nombre: string };
@@ -130,7 +130,7 @@ test("una transferencia para dos hermanos y la tienda se confirma con un solo cl
 
   // La familia llega desde Pagos y reparte USD 100: Ana 25, Luis 40, tienda 10.
   const familia = await ingresar(browser, f.email);
-  await familia.page.goto("/familia/pagos");
+  await familia.page.goto("/portal/pagos");
   await familia.page.getByRole("link", { name: "Enviar comprobante" }).click();
   await expect(familia.page.getByRole("heading", { name: "Pagar con una transferencia", level: 1 })).toBeVisible();
   const envio = familia.page.getByRole("form", { name: "Enviar comprobante" });
@@ -175,7 +175,7 @@ test("una transferencia para dos hermanos y la tienda se confirma con un solo cl
   expect(movimientos.data).toEqual([{ importe_centavos: 10000 }]);
 
   // La familia ve que se aplicó como pidió.
-  await familia.page.goto("/familia/pagos");
+  await familia.page.goto("/portal/pagos");
   await expect(familia.page.getByRole("list", { name: "Pagos validados y anulados" })).toContainText("Se aplicó como lo pediste.");
   await capturas(familia.page, testInfo, "familia-resultado");
   await familia.cerrar();
@@ -187,7 +187,7 @@ test("llegó menos y otro pago cubrió parte: se ajusta, se explica y la familia
   const f = await crearFamilia(testInfo);
   const familia = await ingresar(browser, f.email);
   // Desde el cargo de Luis, que ya queda marcado.
-  await familia.page.goto("/familia/pagos");
+  await familia.page.goto("/portal/pagos");
   await familia.page.getByRole("link", { name: "Pagar este cargo" }).nth(1).click();
   const envio = familia.page.getByRole("form", { name: "Enviar comprobante" });
   await expect(envio.getByLabel("Elijo qué pago")).toBeChecked();
@@ -249,7 +249,7 @@ test("llegó menos y otro pago cubrió parte: se ajusta, se explica y la familia
   await revision.getByRole("button", { name: "Validar y aplicar USD 90.00" }).click();
   await expect(admin.page.getByRole("status").filter({ hasText: "Pago validado y aplicado." })).toBeVisible();
 
-  await familia.page.goto("/familia/pagos");
+  await familia.page.goto("/portal/pagos");
   const validados = familia.page.getByRole("list", { name: "Pagos validados y anulados" });
   await expect(validados).toContainText("Mensaje de la administración: Llegaron USD 90");
   await expect(validados.getByRole("list", { name: "Lo que pediste y lo que se aprobó" })).toContainText("Luis Fernando Maximiliano Villacís Etxeberría · Mensualidad Sub 10 a Sub 12");
@@ -265,7 +265,7 @@ test("saldo a favor, ayuda, archivo no válido y otra familia", async ({ browser
   const familia = await ingresar(browser, f.email);
 
   // Un archivo que no es PDF ni imagen se rechaza y no se registra nada.
-  await familia.page.goto("/familia/pagos/enviar");
+  await familia.page.goto("/portal/pagos/enviar");
   let envio = familia.page.getByRole("form", { name: "Enviar comprobante" });
   await envio.getByLabel("Importe transferido (USD)").fill("20");
   await familia.page.locator("#envio-archivo").setInputFiles({ name: "falso.pdf", mimeType: "application/pdf", buffer: Buffer.from("no es un pdf") });
@@ -282,7 +282,7 @@ test("saldo a favor, ayuda, archivo no válido y otra familia", async ({ browser
   await expect(familia.page.getByRole("status").filter({ hasText: "Comprobante enviado" })).toBeVisible();
 
   // Ayuda.
-  await familia.page.goto("/familia/pagos/enviar");
+  await familia.page.goto("/portal/pagos/enviar");
   envio = familia.page.getByRole("form", { name: "Enviar comprobante" });
   await envio.getByLabel("Importe transferido (USD)").fill("12.50");
   await adjuntar(familia.page, "ayuda.pdf");
@@ -313,7 +313,7 @@ test("saldo a favor, ayuda, archivo no válido y otra familia", async ({ browser
 
   // Otra familia no ve ni puede usar esta cuenta.
   const ajena = await ingresar(browser, otra.email);
-  await ajena.page.goto(`/familia/pagos/enviar?familia=${f.id}`);
+  await ajena.page.goto(`/portal/pagos/enviar?familia=${f.id}`);
   await expect(ajena.page.getByRole("main")).not.toContainText(f.nombre);
   // La dirección con la cuenta ajena abre la propia: el envío va a su familia.
   await expect(ajena.page.locator('form[aria-label="Enviar comprobante"] input[name="familia"]')).toHaveValue(otra.id);

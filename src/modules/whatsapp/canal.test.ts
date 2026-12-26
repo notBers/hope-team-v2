@@ -4,7 +4,7 @@ import { despachar, mensajeDe, type Cola, type Tomado } from "./despacho";
 import { crearMundoFicticio, datosBotFicticios, type EstadoSimulador } from "./ficticio";
 import { clasificarFallo, clasificarRespuesta, cuerpoMensaje, diagnosticar, enviarAMeta, leerEntornoMeta, presencia, type EntornoMeta } from "./meta";
 import { planDePrueba } from "./prueba";
-import { desdeQuito } from "./tiempo";
+import { desdeMexico } from "./tiempo";
 import { crearTransporte, crearTransporteSimulado, ProduccionDeshabilitada } from "./transporte";
 import { firmaValida, firmar, leerWebhook, verificarSuscripcion } from "./webhook";
 
@@ -212,7 +212,7 @@ describe("webhook", () => {
 });
 
 describe("bot", () => {
-  const ahora = desdeQuito("2027-01-04", "10:00");
+  const ahora = desdeMexico("2027-01-04", "10:00");
   const G1 = "e0000000-0000-4000-8000-000000000001";
   const G2 = "e0000000-0000-4000-8000-000000000002";
   const mundo = crearMundoFicticio(ahora, [{ id: G1, categoria: null }, { id: G2, categoria: null }]);

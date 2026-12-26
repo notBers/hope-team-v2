@@ -12,7 +12,7 @@ const salida = process.env.EXCEL_SALIDA ?? "";
 
 test("descargar el Excel del reporte con la fecha de hoy", async ({ page }) => {
   test.skip(!salida, "Solo con EXCEL_SALIDA.");
-  const corte = process.env.EXCEL_CORTE ?? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+  const corte = process.env.EXCEL_CORTE ?? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
   await page.goto("/admin/acceso");
   await page.getByLabel("Correo electrónico").fill("administracion@ejemplo.test");
   await page.getByLabel("Contraseña").fill("prueba-leones-2026");

@@ -4,7 +4,7 @@ import { listarSemana } from "../../../../modules/actividad/calendario/datos";
 import { semanaPedida } from "../../../../modules/actividad/calendario/fechas";
 import { exigirEntrenador } from "../../../../modules/cuenta/sesion";
 
-export const metadata: Metadata = { title: "Mi calendario | Leones FC" };
+export const metadata: Metadata = { title: "Mi calendario" };
 
 export default async function CalendarioEntrenadorPage({ searchParams }: PageProps<"/entrenador/calendario">) {
   const { supabase } = await exigirEntrenador("/entrenador/calendario");
