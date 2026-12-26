@@ -1,0 +1,238 @@
+/* Taller y servicios. La pieza propia es el tramo: el recorrido del trabajo como perfil de elevación. */
+
+.tll-angosto { max-width: 760px; }
+.tll-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
+.tll-peligro button[type="submit"] { border-color: var(--peligro); color: var(--peligro); }
+.tll-peligro button[type="submit"]:hover { background: var(--peligro-fondo); }
+.tll-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; align-items: start; }
+.tll-conteo { margin-inline-start: 8px; color: var(--tenue); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tll-titulo { margin-bottom: 18px; }
+.tll-titulo p { margin: 0; }
+.tll-h1-numero { color: var(--tenue); margin-inline-end: 6px; }
+.tll-nota-bici { display: block; margin-top: 4px; white-space: pre-line; }
+.tll-descripcion, .tll-diagnostico { max-width: 68ch; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* ===== Tramo ===== */
+.tramo { margin-bottom: 24px; padding-block: 14px 10px; border-block: 1px solid var(--linea); }
+.tramo-ahora { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+.tramo-ahora strong { font-size: 17px; font-stretch: 112%; }
+.tramo-ahora span { color: var(--tenue); font-size: 13px; }
+.tramo-perfil { position: relative; height: 40px; margin-inline: 6px; }
+.tramo svg, .tramo-mini svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.tramo svg path, .tramo-mini svg path { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.tramo svg .tramo-relleno { fill: var(--s2); stroke: none; }
+.tramo-andado { stroke: var(--texto); stroke-width: 2; }
+.tramo-resto { stroke: var(--linea-fuerte); stroke-width: 1.5; stroke-dasharray: 4 5; }
+.tramo-punto { position: absolute; width: 7px; height: 7px; translate: -50% -50%; background: var(--fondo); border: 1px solid var(--linea-fuerte); }
+.tramo-hecho { background: var(--texto); border-color: var(--texto); }
+.tramo-aqui { width: 14px; height: 14px; border: 0; background: var(--oro); clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px); }
+.tramo[data-estado="listo"] .tramo-aqui, .tramo[data-estado="entregado"] .tramo-aqui { background: var(--ok); }
+.tramo-etapas { display: none; }
+@media (min-width: 720px) {
+  .tramo-ahora { display: none; }
+  .tramo-perfil { margin-inline: calc(100% / 14); }
+  .tramo-etapas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 10px 0 0; padding: 0; list-style: none; text-align: center; color: var(--tenue); font-size: 13px; }
+  .tramo-etapas li[data-hecha] { color: var(--texto); }
+  .tramo-etapas li[aria-current] { color: var(--texto); font-weight: 680; }
+  .tramo[data-estado="cancelado"] .tramo-ahora { display: flex; }
+}
+.tramo-mini { display: inline-block; width: 72px; height: 18px; flex: none; }
+.tramo-mini .tramo-relleno { display: none; }
+.tramo-mini .tramo-andado { stroke: var(--texto); stroke-width: 1.5; }
+.tramo-mini .tramo-resto { stroke-dasharray: 2 3; stroke-width: 1; }
+.tramo-mini[data-estado="listo"] .tramo-andado, .tramo-mini[data-estado="entregado"] .tramo-andado { stroke: var(--ok); }
+
+/* ===== Tablero ===== */
+.tll-tablero { border-top: 1px solid var(--linea); }
+.tll-fila { display: grid; grid-template-columns: 48px minmax(220px, 2fr) minmax(130px, 1fr) minmax(100px, 0.8fr) minmax(120px, 0.8fr) minmax(110px, auto); gap: 4px 16px; align-items: center; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--linea); font-size: 14px; transition: background var(--rapido); }
+.tll-fila:hover { background: var(--s1); }
+.tll-numero { color: var(--tenue); }
+.tll-principal, .tll-etapa, .tll-dinero { display: grid; min-width: 0; }
+.tll-principal strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tll-principal > span { overflow: hidden; color: var(--tenue); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.tll-etapa { justify-items: start; }
+.tll-dinero { justify-items: end; text-align: end; }
+.tll-dinero small { color: var(--alerta); font-size: 12px; }
+.tll-dinero small.tll-pagado { color: var(--tenue); }
+.tll-fecha[data-tarde] { color: var(--peligro); font-weight: 640; }
+.tll-rotulo { color: var(--tenue); }
+.tll-fecha[data-tarde] .tll-rotulo { color: var(--peligro); }
+@media (max-width: 1180px) {
+  .tll-fila { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .tll-numero { grid-row: span 3; align-self: start; }
+  .tll-principal { grid-column: 2; }
+  .tll-etapa { grid-column: 3; grid-row: 1; justify-items: end; }
+  .tll-mecanico { grid-column: 2; }
+  .tll-fecha { grid-column: 3; grid-row: 2; text-align: end; }
+  .tll-dinero { grid-column: 2 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; text-align: start; }
+}
+
+.tll-cuentas { border-top: 1px solid var(--linea); }
+.tll-cuentas a { display: flex; align-items: center; min-height: 48px; padding-inline: 4px; border-bottom: 1px solid var(--linea); }
+.tll-cuentas a:hover { background: var(--s1); }
+
+/* ===== Ficha ===== */
+.tll-ficha { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
+.tll-columna { display: grid; gap: 32px; min-width: 0; }
+.tll-lado { display: grid; gap: 24px; min-width: 0; }
+.tll-lado > section, .tll-lado > details { padding-bottom: 20px; border-bottom: 1px solid var(--linea); }
+.tll-lado h2 { margin-bottom: 12px; }
+@media (max-width: 1100px) { .tll-ficha { grid-template-columns: minmax(0, 1fr); } }
+
+/* La pieza protagonista: qué toca hacer ahora. */
+.tll-siguiente { display: grid; gap: 12px; padding: 20px; background: var(--s1); border-inline-start: 3px solid var(--oro); clip-path: polygon(var(--corte) 0, 100% 0, 100% 100%, 0 100%, 0 var(--corte)); }
+.tll-siguiente[data-paso="esperar"], .tll-siguiente[data-paso="cerrado"] { border-color: var(--linea-fuerte); }
+.tll-siguiente h2 { font-size: 20px; }
+.tll-siguiente > p { color: var(--tenue); max-width: 60ch; }
+.tll-siguiente-acciones { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; }
+.tll-siguiente-acciones > form { flex: 1 1 100%; max-width: 520px; }
+.tll-siguiente-acciones > details { flex: 1 1 100%; margin: 0; }
+
+.tll-bloque { display: grid; gap: 14px; margin-top: 0; min-width: 0; scroll-margin-top: 72px; }
+.tll-angosto > .tll-bloque, .tll-angosto > section { margin-bottom: 32px; }
+.tll-bloque-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.tll-datos { display: grid; gap: 10px; margin-top: 12px; }
+.tll-datos dt { color: var(--tenue); font-size: 13px; }
+.tll-datos dd { margin: 0; }
+.tll-enlaces { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; }
+
+.tll-cuenta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.tll-cuenta dt { color: var(--tenue); font-size: 13px; }
+.tll-cuenta dd { margin: 0; font-size: 17px; font-weight: 640; }
+.tll-cuenta-saldo dd { font-size: 20px; }
+
+/* ===== Presupuesto ===== */
+.tll-desglose { display: grid; gap: 16px; }
+.tll-desglose h3 { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--linea-fuerte); }
+.tll-desglose li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-block: 9px; border-bottom: 1px solid var(--linea); }
+.tll-desglose li > span:first-child { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.tll-desglose li > .cifra { flex: none; }
+.tll-desglose li[data-cambio="igual"] { color: var(--tenue); }
+.tll-desglose small { display: flex; flex-wrap: wrap; gap: 8px; color: var(--tenue); font-size: 13px; }
+.tll-total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: 0; padding-top: 4px; }
+.tll-total strong { font-size: 24px; }
+.tll-comparacion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.tll-comparacion dt { color: var(--tenue); font-size: 13px; }
+.tll-comparacion dd { margin: 0; font-size: 17px; font-weight: 640; }
+.tll-version { margin-top: 16px; color: var(--tenue); }
+
+.tll-editar > summary { font-weight: 640; }
+.tll-editar[open] > summary { margin-bottom: 12px; }
+.tll-conceptos { display: grid; border-top: 1px solid var(--linea); }
+.tll-conceptos li { display: grid; grid-template-columns: minmax(0, 1fr) 72px 110px; grid-template-areas: "tipo tipo quitar" "desc desc desc" "sub cant precio"; gap: 8px; align-items: end; padding-block: 12px; border-bottom: 1px solid var(--linea); }
+.tll-concepto-tipo { grid-area: tipo; display: flex; gap: 10px; align-self: center; font-size: 13px; font-weight: 600; }
+.tll-concepto-tipo small { color: var(--tenue); font-weight: 400; }
+.tll-concepto-desc { grid-area: desc; }
+.tll-conceptos li > label:nth-of-type(2) { grid-area: cant; }
+.tll-conceptos li > label:nth-of-type(3) { grid-area: precio; }
+.tll-conceptos label { display: grid; gap: 2px; color: var(--tenue); font-size: 12px; }
+.tll-conceptos input { width: 100%; min-width: 0; min-height: 42px; padding-inline: 10px; border: 1px solid var(--linea-fuerte); border-radius: var(--radio); background: var(--fondo); color: var(--texto); font: inherit; font-size: 16px; }
+.tll-concepto-subtotal { grid-area: sub; align-self: center; font-weight: 640; }
+.tll-quitar { grid-area: quitar; justify-self: end; min-height: 36px; color: var(--tenue); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.tll-quitar:hover { color: var(--peligro); }
+.tll-agregar { display: flex; flex-wrap: wrap; gap: 10px; }
+.tll-buscador { display: flex; align-items: flex-end; gap: 10px; }
+.tll-buscador .field { flex: 1; min-width: 0; }
+.tll-resultados { max-height: 320px; overflow: auto; border: 1px solid var(--linea); }
+.tll-resultados button { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; border-bottom: 1px solid var(--linea); text-align: start; cursor: pointer; }
+.tll-resultados button:hover { background: var(--s2); }
+.tll-resultados button > span:first-child { display: grid; }
+.tll-resultados small { color: var(--tenue); }
+.tll-resultados small[data-agotada] { color: var(--alerta); }
+
+/* ===== Fotos ===== */
+.tll-fotos { display: grid; gap: 14px; }
+.tll-fotos h3 { color: var(--tenue); margin-bottom: 8px; }
+.tll-fotos ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.tll-fotos img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: var(--s2); }
+.tll-subir { display: grid; gap: 8px; }
+.tll-subir-botones { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tll-archivo { position: relative; min-height: 48px; }
+.tll-archivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.tll-archivo input::file-selector-button { cursor: pointer; }
+.tll-archivo:focus-within { outline: 2px solid var(--oro-claro); outline-offset: 2px; }
+.tll-archivo[data-ocupado] { opacity: 0.5; }
+.tll-previas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tll-previas img { display: block; width: 72px; height: 72px; object-fit: cover; }
+
+/* ===== Historial ===== */
+.tll-historial { border-inline-start: 1px solid var(--linea-fuerte); margin-inline-start: 4px; }
+.tll-historial li { position: relative; padding: 0 0 16px 18px; }
+.tll-historial li::before { content: ""; position: absolute; top: 7px; left: -4px; width: 7px; height: 7px; background: var(--texto); }
+.tll-historial li[data-tipo="nota_interna"]::before { background: var(--fondo); border: 1px solid var(--tenue); }
+.tll-historial-texto { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.tll-historial-meta { margin: 0; color: var(--tenue); font-size: 13px; }
+
+/* ===== Mecánico: objetivos de 48 px, manos sucias. ===== */
+.tll-lista-movil { border-top: 1px solid var(--linea); }
+.tll-movil { display: grid; gap: 4px; min-height: 88px; padding: 14px 4px; border-bottom: 1px solid var(--linea); }
+.tll-movil:hover { background: var(--s1); }
+.tll-movil[data-tarde] { border-inline-start: 3px solid var(--peligro); padding-inline-start: 12px; }
+.tll-movil-cabeza { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; }
+.tll-movil-titulo { color: var(--tenue); }
+.tll-movil-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; }
+.tll-mecanica :is(.admin-button, summary) { min-height: 48px; }
+.tll-mecanica summary { display: list-item; align-content: center; }
+.tll-mecanica .tll-siguiente :is(.primary-action, .secondary-action) { width: 100%; min-height: 56px; font-size: 16px; }
+.tll-mecanica .tll-siguiente .admin-form-actions { display: grid; }
+.tll-mecanica .tll-check input { width: 24px; height: 24px; }
+
+/* ===== Portal ===== */
+.tll-ahora { display: grid; gap: 8px; margin-bottom: 24px; }
+.tll-ahora h2 { font-size: 20px; }
+.tll-novedad { margin: 4px 0 0; padding: 10px 14px; border-inline-start: 2px solid var(--linea-fuerte); background: var(--s1); }
+.tll-novedad p { margin: 0; white-space: pre-line; }
+.tll-novedad footer { color: var(--tenue); font-size: 13px; }
+.tll-pago { display: grid; gap: 14px; margin-bottom: 32px; padding: 18px; background: var(--s1); border: 1px solid var(--linea); }
+.tll-responder { display: grid; gap: 4px; }
+.tll-responder > form .admin-button[type="submit"] { width: 100%; min-height: 48px; }
+.tll-atencion { color: var(--oro); font-weight: 640; }
+.tll-vacio { position: relative; isolation: isolate; overflow: hidden; }
+.tll-vacio .topografia { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; opacity: 0.12; }
+.tll-trabajos, .tll-garaje { border-top: 1px solid var(--linea); }
+.tll-trabajos a { display: flex; gap: 14px; padding: 16px 4px; border-bottom: 1px solid var(--linea); }
+.tll-trabajos a:hover, .tll-garaje a:hover { background: var(--s1); }
+.tll-trabajos img { flex: none; width: 72px; height: 72px; object-fit: cover; }
+.tll-trabajo-texto { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.tll-trabajo-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 4px 0 0; font-size: 13px; }
+.tll-garaje a { display: grid; gap: 2px; padding: 16px 4px; border-bottom: 1px solid var(--linea); }
+.tll-garaje strong { font-size: 17px; }
+
+/* Elegir bici: los datos de una nueva solo aparecen al marcar «Otra bici». */
+.tll-bicis { border: 0; margin: 0; padding: 0; }
+.tll-bicis legend { margin-bottom: 8px; }
+.tll-bici-opcion { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--linea); cursor: pointer; }
+.tll-bici-opcion:has(input:checked) { border-color: var(--oro); background: var(--s1); }
+.tll-bici-opcion > span { display: grid; }
+.tll-bici-opcion small { color: var(--tenue); }
+.tll-bicis:not(:has(input[value="nueva"]:checked)) .tll-bici-nueva { display: none; }
+.tll-bici-nueva { display: grid; gap: 16px; }
+.tll-opciones { border: 0; padding: 0; margin: 0; }
+.tll-opciones label { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+
+/* ===== Mecánicos y servicios ===== */
+.tll-mecanicos { border-top: 1px solid var(--linea); }
+.tll-mecanicos li { padding: 16px 4px; border-bottom: 1px solid var(--linea); }
+.tll-mecanico-cabeza { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
+.tll-mecanico-estado { display: flex; flex-wrap: wrap; gap: 16px; margin: 4px 0 0; }
+.tll-archivar { margin-top: 16px; }
+.tll-invitar { display: grid; gap: 12px; margin-top: 10px; }
+.tll-enlace-invitacion { overflow-wrap: anywhere; user-select: all; }
+
+.tll-catalogo { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 32px 24px; align-items: start; }
+.tll-catalogo li { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.tll-catalogo img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.tll-precio { font-size: 17px; font-weight: 660; }
+
+.tll-solicitudes { border-top: 1px solid var(--linea); }
+.tll-solicitudes > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 320px); gap: 16px 32px; padding: 18px 4px; border-bottom: 1px solid var(--linea); }
+.tll-solicitud-datos { display: grid; gap: 4px; align-content: start; }
+.tll-solicitud-acciones { display: grid; gap: 4px; align-content: start; }
+@media (max-width: 760px) { .tll-solicitudes > li { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .tll-cuenta dd { font-size: 15px; } .tll-cuenta-saldo dd { font-size: 18px; } }
+/* En columna ancha cada concepto cabe en un renglón. */
+@media (min-width: 1280px) {
+  .tll-columna .tll-conceptos li { grid-template-columns: 110px minmax(0, 1fr) 72px 110px 100px auto; grid-template-areas: "tipo desc cant precio sub quitar"; }
+  .tll-columna .tll-concepto-tipo { display: grid; gap: 0; }
+  .tll-columna .tll-concepto-subtotal { text-align: end; align-self: end; line-height: 42px; }
+}
