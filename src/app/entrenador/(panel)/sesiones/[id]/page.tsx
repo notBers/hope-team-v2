@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { etiquetaSesion } from "../../../../../modules/actividad/calendario/agenda";
-import { diaEnQuito, horaEnQuito, lunesDe, nombreDia } from "../../../../../modules/actividad/calendario/fechas";
-import { sesionVisible } from "../../../../../modules/actividad/asistencia/datos";
-import { PanelSesion } from "../../../../../modules/actividad/asistencia/panel-sesion";
+import { EstadoSesion, LugarSesion } from "../../../../../modules/actividad/calendario/agenda";
+import { etiquetaSesion } from "../../../../../modules/actividad/calendario/aviso";
+import { PanelCronograma } from "../../../../../modules/actividad/calendario/cronograma";
+import { obtenerCronograma, obtenerSesion } from "../../../../../modules/actividad/calendario/datos";
+import { diaEnMexico, nombreDia, rangoHoras } from "../../../../../modules/actividad/calendario/fechas";
 import { exigirEntrenador } from "../../../../../modules/cuenta/sesion";
 
 export const metadata: Metadata = { title: "Sesión" };
@@ -12,31 +13,29 @@ export const metadata: Metadata = { title: "Sesión" };
 export default async function SesionEntrenadorPage({ params }: PageProps<"/entrenador/sesiones/[id]">) {
   const { id } = await params;
   const { supabase } = await exigirEntrenador(`/entrenador/sesiones/${id}`);
-  // RLS deja leer al responsable sus sesiones; la base confirma además que la gestiona.
-  const sesion = await sesionVisible(supabase, id);
+  const sesion = await obtenerSesion(supabase, id);
   if (!sesion) notFound();
   const { data: propia, error } = await supabase.rpc("gestiona_sesion", { p_sesion: id });
   if (error) throw new Error(`No se pudo comprobar el permiso: ${error.message}`);
-  if (propia !== true) notFound();
+  const cronograma = propia === true ? await obtenerCronograma(supabase, id) : null;
 
-  const dia = diaEnQuito(sesion.inicio);
-  const cancelada = sesion.estado === "cancelada";
+  const dia = diaEnMexico(sesion.inicio);
   return (
-    <main className="shell admin-page">
-      <Link className="back-link" href={`/entrenador/calendario?semana=${lunesDe(dia)}`}>
+    <main className="shell admin-page admin-narrow">
+      <Link className="back-link" href={`/entrenador/calendario?fecha=${dia}`}>
         Volver a la semana
       </Link>
-      <h1>
-        {etiquetaSesion(sesion)}
-        {cancelada ? <span className="status-tag is-cancelada">Cancelada</span> : null}
-      </h1>
+      <h1>{etiquetaSesion(sesion)}</h1>
       <p className="admin-lead">
-        {nombreDia(dia)}, {horaEnQuito(sesion.inicio)}–{horaEnQuito(sesion.fin)} · {sesion.grupo} ({sesion.categoria}) · {sesion.cancha}
+        {nombreDia(dia)}, {rangoHoras(sesion.inicio, sesion.fin)} · {sesion.categorias.join(", ") || "Todo el equipo"}
       </p>
-      {cancelada ? <p className="admin-notice">Motivo de la cancelación: {sesion.motivo_cancelacion}</p> : null}
-      <div className="admin-sections">
-        <PanelSesion supabase={supabase} sesion={sesion} />
-      </div>
+      <EstadoSesion sesion={sesion} />
+      <LugarSesion sesion={sesion} />
+      {sesion.descripcion ? <p className="texto-libre">{sesion.descripcion}</p> : null}
+      {sesion.estado === "cancelada" ? <p className="aviso-alerta">Motivo de la cancelación: {sesion.motivo_cancelacion}</p> : null}
+      {propia === true ? (
+        <PanelCronograma key={cronograma?.version ?? 0} sesionId={sesion.id} cronograma={cronograma} editable={sesion.estado !== "cancelada"} />
+      ) : null}
     </main>
   );
 }

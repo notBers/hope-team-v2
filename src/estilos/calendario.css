@@ -1,0 +1,39 @@
+/* Calendario: semana y agenda como listas por día; mes como cuadrícula. */
+.cal-periodo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 20px; }
+.cal-periodo h2 { min-width: 14ch; text-align: center; font-variant-numeric: tabular-nums; }
+.cal-dias, .cal-dias ul { margin: 0; padding: 0; list-style: none; }
+.cal-dias > li { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 4px 20px; padding-block: 14px; border-top: 1px solid var(--linea); }
+.cal-dias h3 { margin: 0; color: var(--tenue); }
+.cal-dias > li.es-hoy h3 { color: var(--oro); }
+.cal-libre { color: var(--tenue); font-size: 14px; }
+.cal-fila { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 16px; padding-block: 4px 12px; }
+.cal-fila + .cal-fila { padding-top: 12px; border-top: 1px solid var(--linea); }
+.cal-fila h4 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 640; overflow-wrap: anywhere; }
+.cal-fila h4 a { text-decoration: underline; text-decoration-color: var(--oro); text-underline-offset: 4px; }
+.cal-hora { font-variant-numeric: tabular-nums; font-weight: 600; }
+.cal-meta { color: var(--tenue); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.cal-fila.es-cancelada h4, .cal-fila.es-cancelada .cal-hora, .cal-titulos .es-cancelada { text-decoration: line-through; }
+
+.cal-mes-cabecera, .cal-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.cal-mes-cabecera span { padding: 0 6px 6px; color: var(--tenue); font-size: 13px; }
+.cal-semana { border-top: 1px solid var(--linea); }
+.cal-semana > li { min-height: 104px; padding: 4px 6px; border-inline-start: 1px solid var(--linea); }
+.cal-semana > li:first-child { border-inline-start: 0; }
+.cal-semana > li.es-otro { opacity: 0.45; }
+.cal-numero { display: inline-grid; justify-items: start; min-width: 28px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.es-hoy .cal-numero { color: var(--oro); font-weight: 700; }
+.cal-marcas { display: none; gap: 3px; }
+.cal-marcas i { width: 6px; height: 6px; background: var(--oro); }
+.cal-marcas i[data-cancelada] { background: var(--peligro); }
+.cal-titulos { margin: 4px 0 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; }
+.cal-titulos li { overflow: hidden; margin-bottom: 4px; white-space: nowrap; text-overflow: ellipsis; }
+
+@media (max-width: 700px) {
+  .cal-periodo h2 { order: -1; flex-basis: 100%; text-align: start; }
+  .cal-dias > li, .cal-fila { grid-template-columns: minmax(0, 1fr); }
+  .cal-semana > li { min-height: 52px; padding: 0; }
+  .cal-mes-cabecera span { padding-inline: 0; text-align: center; }
+  .cal-numero { justify-items: center; align-content: center; width: 100%; min-height: 52px; gap: 4px; }
+  .cal-marcas { display: flex; }
+  .cal-titulos { display: none; }
+}

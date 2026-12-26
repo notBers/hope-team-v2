@@ -1,72 +1,76 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { esUuid } from "../../../../modules/academia/admin/validacion";
-import { Agenda, NavegacionSemana } from "../../../../modules/actividad/calendario/agenda";
-import { buscarChoques } from "../../../../modules/actividad/calendario/conflictos";
-import { listarEntrenadores, listarSemana } from "../../../../modules/actividad/calendario/datos";
-import { semanaPedida } from "../../../../modules/actividad/calendario/fechas";
-import { listarGrupos } from "../../../../modules/academia/admin/datos";
-import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
+import { listarCategorias } from "../../../../modules/academia/admin/datos";
+import { Calendario } from "../../../../modules/actividad/calendario/agenda";
+import { rutaAviso } from "../../../../modules/actividad/calendario/aviso";
+import { listarSesiones, sesionProgramada } from "../../../../modules/actividad/calendario/datos";
+import { textoTipo, tipos } from "../../../../modules/actividad/calendario/validacion";
+import { filtrarSesiones, leerFiltrosCalendario, rangoVista, type Vista } from "../../../../modules/actividad/calendario/vista";
+import { exigirArea } from "../../../../modules/areas/areas";
+import { valor } from "../../../../shared/listados";
 
 export const metadata: Metadata = { title: "Calendario" };
 
-export default async function CalendarioAdminPage({ searchParams }: PageProps<"/admin/calendario">) {
-  const { supabase } = await exigirAdministrador("/admin/calendario");
-  const parametros = await searchParams;
-  const lunes = semanaPedida(parametros.semana);
-  const grupo = esUuid(parametros.grupo) ? parametros.grupo : "";
-  const responsable = esUuid(parametros.responsable) ? parametros.responsable : "";
-  const programadas = Number(parametros.programadas);
+const vistas: readonly Vista[] = ["semana", "mes", "agenda"];
 
-  const [semana, grupos, entrenadores] = await Promise.all([listarSemana(supabase, lunes), listarGrupos(supabase), listarEntrenadores(supabase)]);
-  // Los choques se buscan en toda la semana, aunque haya un filtro activo.
-  const choques = buscarChoques(semana);
-  const sesiones = semana.filter((s) => (!grupo || s.grupo_id === grupo) && (!responsable || s.entrenador_id === responsable));
-  const filtros: Record<string, string> = {};
-  if (grupo) filtros.grupo = grupo;
-  if (responsable) filtros.responsable = responsable;
+export default async function CalendarioAdminPage({ searchParams }: PageProps<"/admin/calendario">) {
+  const { supabase, puedeGestionar } = await exigirArea("/admin/calendario", "academia");
+  const parametros = await searchParams;
+  const filtros = leerFiltrosCalendario(parametros, vistas);
+  const rango = rangoVista(filtros.vista, filtros.fecha);
+  const programadas = Number(valor(parametros, "programadas"));
+  const [sesiones, categorias, nueva] = await Promise.all([
+    listarSesiones(supabase, rango.desde, rango.hasta),
+    listarCategorias(supabase),
+    sesionProgramada(supabase, valor(parametros, "actividad") ?? ""),
+  ]);
 
   return (
     <main className="shell admin-page">
-      <div className="admin-heading">
-        <div>
-          <h1>Calendario</h1>
-          <p className="admin-lead">Todas las horas son de Quito.</p>
-        </div>
-        <div className="heading-actions">
-          <Link className="secondary-action admin-button" href="/admin/calendario/recursos">
-            Canchas y responsables
-          </Link>
-          <Link className="primary-action admin-button" href="/admin/calendario/nueva">
-            Programar actividad
-          </Link>
-        </div>
+      <div className="encabezado">
+        <h1>Calendario</h1>
+        {puedeGestionar ? (
+          <div className="encabezado-acciones">
+            <Link className="primary-action admin-button" href="/admin/calendario/nueva">
+              Programar actividad
+            </Link>
+          </div>
+        ) : null}
       </div>
       {Number.isInteger(programadas) && programadas > 0 ? (
-        <p className="admin-notice" role="status">
-          {programadas === 1 ? "Se programó 1 sesión." : `Se programaron ${programadas} sesiones.`}
+        <p className="form-ok" role="status">
+          {programadas === 1 ? "Actividad programada." : `Se programaron ${programadas} fechas.`}
+          {nueva && puedeGestionar ? (
+            <>
+              {" "}
+              <Link className="enlace" href={rutaAviso("programada", nueva, nueva.serie_id !== null)}>
+                Avisar a las cuentas
+              </Link>
+            </>
+          ) : null}
         </p>
       ) : null}
       <form className="admin-filters" method="get" aria-label="Filtrar calendario">
-        <input type="hidden" name="semana" value={lunes} />
+        {filtros.vista !== vistas[0] ? <input type="hidden" name="vista" value={filtros.vista} /> : null}
+        <input type="hidden" name="fecha" value={filtros.fecha} />
         <div className="field">
-          <label htmlFor="filtro-grupo">Grupo</label>
-          <select id="filtro-grupo" name="grupo" defaultValue={grupo}>
+          <label htmlFor="filtro-tipo">Tipo</label>
+          <select id="filtro-tipo" name="tipo" defaultValue={filtros.tipo ?? ""}>
             <option value="">Todos</option>
-            {grupos.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.nombre}
+            {tipos.map((t) => (
+              <option key={t} value={t}>
+                {textoTipo[t]}
               </option>
             ))}
           </select>
         </div>
         <div className="field">
-          <label htmlFor="filtro-responsable">Responsable</label>
-          <select id="filtro-responsable" name="responsable" defaultValue={responsable}>
-            <option value="">Todos</option>
-            {entrenadores.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.nombre}
+          <label htmlFor="filtro-categoria">Categoría</label>
+          <select id="filtro-categoria" name="categoria" defaultValue={filtros.categoria ?? ""}>
+            <option value="">Todas</option>
+            {categorias.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nombre}
               </option>
             ))}
           </select>
@@ -75,14 +79,7 @@ export default async function CalendarioAdminPage({ searchParams }: PageProps<"/
           Filtrar
         </button>
       </form>
-      <NavegacionSemana lunes={lunes} ruta="/admin/calendario" extra={filtros} />
-      <Agenda
-        lunes={lunes}
-        sesiones={sesiones}
-        choques={choques}
-        enlace={(id) => `/admin/calendario/sesiones/${id}`}
-        vacio="No hay actividades programadas esta semana."
-      />
+      <Calendario base="/admin/calendario" filtros={filtros} vistas={vistas} sesiones={filtrarSesiones(sesiones, filtros)} enlace={(id) => `/admin/calendario/sesiones/${id}`} />
     </main>
   );
 }
