@@ -29,6 +29,7 @@ instalar() {
   node -e 'for (const {source,target} of require(process.argv[1]+"/pg-symlinks.json")) { const fs=require("fs"),p=require("path"),t=p.join(process.argv[1],"..",target.replace(/^native\//,"native/")); if(!fs.existsSync(t)) try{fs.symlinkSync(p.relative(p.dirname(t),p.join(process.argv[1],"..",source)),t)}catch{} }' "$PG" || true
   # Un índice único parcial no hace que la relación sea de uno a uno: así lo entiende PostgREST y así debe leerlo la pila local.
   sed -i 's/idx.indisunique = true$/idx.indisunique = true AND idx.indpred IS NULL/' node_modules/@supabase/lite/dist/db/postgres/PostgresConnection.js
+  node "$RAIZ/scripts/pila-local/parches.mjs" "$PILA_DIR"
   pgtap
   cd "$RAIZ"
 }
