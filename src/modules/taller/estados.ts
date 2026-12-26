@@ -1,5 +1,7 @@
 import type { Detalle, Estado, Linea, Presupuesto, Resumen, Rol, TipoLinea } from "./tipos";
 
+export type { Estado };
+
 // Lógica del taller sin base ni React: etapas, siguiente paso, totales y textos.
 // La base es quien manda en cada transición; esto solo decide qué ofrecer.
 
@@ -210,6 +212,9 @@ export const textoTipoLinea: Record<TipoLinea, string> = { mano_obra: "Mano de o
 export const textoMomento = { solicitud: "Al solicitar", recepcion: "Recepción", diagnostico: "Diagnóstico", trabajo: "Trabajo", entrega: "Entrega" } as const;
 export const textoPresupuesto = { borrador: "Borrador", enviado: "Por aprobar", aprobado: "Aprobado", rechazado: "No aceptado", sustituido: "Sustituido" } as const;
 export const textoRolAutor = { mecanico: "Mecánico", taller: "Taller", cliente: "Cliente" } as const;
+
+// Mismo formato que los pedidos (P-000042).
+export const numeroVoucher = (numero: number) => `V-${String(numero).padStart(6, "0")}`;
 
 export function nombreBici(b: { marca: string; modelo: string } | null): string {
   return b ? `${b.marca} ${b.modelo}` : "Sin bicicleta";

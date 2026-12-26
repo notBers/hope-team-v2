@@ -44,7 +44,7 @@
 
 /* ===== Tablero ===== */
 .tll-tablero { border-top: 1px solid var(--linea); }
-.tll-fila { display: grid; grid-template-columns: 48px minmax(220px, 2fr) minmax(130px, 1fr) minmax(100px, 0.8fr) minmax(120px, 0.8fr) minmax(110px, auto); gap: 4px 16px; align-items: center; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--linea); font-size: 14px; transition: background var(--rapido); }
+.tll-fila { display: grid; grid-template-columns: 76px minmax(220px, 2fr) minmax(130px, 1fr) minmax(100px, 0.8fr) minmax(120px, 0.8fr) minmax(110px, auto); gap: 4px 16px; align-items: center; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--linea); font-size: 14px; transition: background var(--rapido); }
 .tll-fila:hover { background: var(--s1); }
 .tll-numero { color: var(--tenue); }
 .tll-principal, .tll-etapa, .tll-dinero { display: grid; min-width: 0; }
@@ -58,7 +58,7 @@
 .tll-rotulo { color: var(--tenue); }
 .tll-fecha[data-tarde] .tll-rotulo { color: var(--peligro); }
 @media (max-width: 1180px) {
-  .tll-fila { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .tll-fila { grid-template-columns: 70px minmax(0, 1fr) auto; }
   .tll-numero { grid-row: span 3; align-self: start; }
   .tll-principal { grid-column: 2; }
   .tll-etapa { grid-column: 3; grid-row: 1; justify-items: end; }

@@ -13,6 +13,7 @@ import {
   fichaBici,
   formatearDiaCorto,
   nombreBici,
+  numeroVoucher,
   presupuestoAprobado,
   presupuestoBase,
   presupuestoEnviado,
@@ -58,7 +59,7 @@ export default async function FichaPage({ params }: PageProps<"/admin/taller/[id
       <header className="encabezado">
         <div>
           <h1>
-            <span className="tll-h1-numero cifra">{v.numero}</span> {v.titulo}
+            <span className="tll-h1-numero cifra">{numeroVoucher(v.numero)}</span> {v.titulo}
           </h1>
           <p className="muted">
             {nombreBici(v.bicicleta)} · <Link className="enlace" href={`/admin/familias/${v.familia_id}`}>{v.cliente}</Link>

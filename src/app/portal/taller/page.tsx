@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { exigirSesionFamiliar } from "../../../modules/cuenta/sesion";
 import { listarCuentasPropias, listarVouchers } from "../../../modules/taller/datos";
-import { abierto, formatearDiaCorto, nombreBici, textoEstado, tonoEstado } from "../../../modules/taller/estados";
+import { abierto, formatearDiaCorto, nombreBici, numeroVoucher, textoEstado, tonoEstado } from "../../../modules/taller/estados";
 import { TramoMini } from "../../../modules/taller/tramo";
 import type { Fila } from "../../../modules/taller/tipos";
 import { formatMxn } from "../../../shared/format-mxn";
@@ -70,7 +70,7 @@ export default async function TallerPortalPage({ searchParams }: PageProps<"/por
                 <span className="tll-trabajo-texto">
                   <strong>{v.titulo}</strong>
                   <span className="muted">
-                    {nombreBici(v.bicicleta)} · {v.numero}
+                    {nombreBici(v.bicicleta)} · {numeroVoucher(v.numero)}
                   </span>
                   <span className={v.por_aprobar ? "tll-atencion" : undefined}>{frase(v)}</span>
                   <span className="tll-trabajo-pie">

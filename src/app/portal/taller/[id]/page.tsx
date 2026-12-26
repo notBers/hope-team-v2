@@ -9,6 +9,7 @@ import {
   formatearDiaCorto,
   formatearMomento,
   nombreBici,
+  numeroVoucher,
   presupuestoAprobado,
   presupuestoEnviado,
   puedeCancelarCliente,
@@ -55,7 +56,7 @@ export default async function TrabajoPortalPage({ params }: PageProps<"/portal/t
       <header className="tll-titulo">
         <h1>{v.titulo}</h1>
         <p className="muted">
-          {nombreBici(v.bicicleta)} · {v.numero}
+          {nombreBici(v.bicicleta)} · {numeroVoucher(v.numero)}
           {v.mecanico ? ` · La atiende ${v.mecanico}` : ""}
         </p>
       </header>

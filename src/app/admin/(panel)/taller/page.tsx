@@ -3,7 +3,7 @@ import Link from "next/link";
 import { esUuid } from "../../../../modules/academia/admin/validacion";
 import { exigirArea } from "../../../../modules/areas/areas";
 import { listarMecanicos, listarVouchers } from "../../../../modules/taller/datos";
-import { atrasado, contarGrupo, formatearDiaCorto, grupos, leerGrupo, nombreBici, textoEstado, tonoEstado } from "../../../../modules/taller/estados";
+import { atrasado, contarGrupo, formatearDiaCorto, grupos, leerGrupo, nombreBici, numeroVoucher, textoEstado, tonoEstado } from "../../../../modules/taller/estados";
 import { TramoMini } from "../../../../modules/taller/tramo";
 import { hoyEnQuito } from "../../../../modules/finanzas/planes/vigencia";
 import { formatMxn } from "../../../../shared/format-mxn";
@@ -77,7 +77,7 @@ export default async function TallerPage({ searchParams }: PageProps<"/admin/tal
               return (
                 <li key={v.id}>
                   <Link href={`/admin/taller/${v.id}`} className="tll-fila">
-                    <span className="tll-numero cifra">{v.numero}</span>
+                    <span className="tll-numero cifra">{numeroVoucher(v.numero)}</span>
                     <span className="tll-principal">
                       <strong>{v.titulo}</strong>
                       <span>

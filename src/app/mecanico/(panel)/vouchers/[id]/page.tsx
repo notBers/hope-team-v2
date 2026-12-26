@@ -13,6 +13,7 @@ import {
   fichaBici,
   formatearDiaCorto,
   nombreBici,
+  numeroVoucher,
   presupuestoAprobado,
   presupuestoBase,
   presupuestoEnviado,
@@ -53,7 +54,7 @@ export default async function TrabajoPage({ params }: PageProps<"/mecanico/vouch
       <header className="tll-titulo">
         <h1>{nombreBici(v.bicicleta)}</h1>
         <p>
-          <span className="cifra muted">{v.numero}</span> {v.titulo}
+          <span className="cifra muted">{numeroVoucher(v.numero)}</span> {v.titulo}
         </p>
         {v.prometido_para && vivo ? (
           <p className="tll-fecha" data-tarde={atrasado(v, hoy) || undefined}>

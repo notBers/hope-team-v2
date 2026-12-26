@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { atrasado, formatearDiaCorto, nombreBici, textoEstado, tonoEstado } from "./estados";
+import { atrasado, formatearDiaCorto, nombreBici, numeroVoucher, textoEstado, tonoEstado } from "./estados";
 import { TramoMini } from "./tramo";
 import type { Fila } from "./tipos";
 
@@ -11,7 +11,7 @@ export function FilaMecanico({ v, hoy }: { v: Fila; hoy: string }) {
       <Link href={`/mecanico/vouchers/${v.id}`} className="tll-movil" data-tarde={tarde || undefined}>
         <span className="tll-movil-cabeza">
           <strong>{nombreBici(v.bicicleta)}</strong>
-          <span className="cifra muted">{v.numero}</span>
+          <span className="cifra muted">{numeroVoucher(v.numero)}</span>
         </span>
         <span className="tll-movil-titulo">{v.titulo}</span>
         <span className="tll-movil-pie">
