@@ -54,8 +54,8 @@ export function Simulador({ telefonos, relojInicial, conversar, reglas }: Props)
             <div className="field">
               <label htmlFor="sim-telefono">Escribe desde</label>
               <select id="sim-telefono" name="telefono" defaultValue={estado.telefono}>
-                {telefonos.map((t) => (
-                  <option key={t.telefono + t.descripcion} value={t.telefono}>
+                {telefonos.map((t, i) => (
+                  <option key={i} value={t.telefono}>
                     {enmascarar(t.telefono)} · {t.descripcion}
                   </option>
                 ))}

@@ -781,16 +781,15 @@ summary:focus-visible {
 
 .status-tag.is-pendiente,
 .status-tag.is-falta {
-  background: var(--s3);
-  color: var(--texto);
+  --tono: var(--tenue);
 }
 
 .status-tag.is-observada {
-  background: var(--oro);
+  --tono: var(--peligro);
 }
 
 .status-tag.is-aprobada {
-  background: var(--ok-fondo);
+  --tono: var(--ok);
 }
 
 .field textarea {
@@ -1263,12 +1262,11 @@ h1 .status-tag {
 }
 
 .status-tag.is-cancelada {
-  background: var(--oro);
+  --tono: var(--peligro);
 }
 
 .status-tag.is-cambiada {
-  background: var(--s3);
-  color: var(--texto);
+  --tono: var(--tenue);
 }
 
 .field-row {
@@ -1356,14 +1354,11 @@ h1 .status-tag {
 
 
 .status-tag.is-invitado {
-  background: var(--s3);
-  color: var(--texto);
+  --tono: var(--tenue);
 }
 
 .status-tag.is-sin-marca {
-  background: transparent;
-  border: 1px dashed var(--linea-fuerte);
-  color: var(--tenue);
+  --tono: var(--tenue);
 }
 
 .plan-texto {
@@ -1375,21 +1370,13 @@ h1 .status-tag {
 
 
 
-.status-tag.asistencia-presente {
-  background: var(--ok-fondo);
-}
 
-.status-tag.asistencia-tarde {
-  background: var(--alerta-fondo);
-}
 
-.status-tag.asistencia-ausente {
-  background: var(--oro);
-}
 
-.status-tag.asistencia-justificada {
-  background: var(--s3);
-}
+
+
+
+
 
 @media (max-width: 720px) {
   .asistencia-fila {
@@ -1462,18 +1449,17 @@ h1 .status-tag {
 .status-tag.aviso-archivado,
 .status-tag.envio-pendiente,
 .status-tag.envio-omitido {
-  background: var(--s3);
-  color: var(--texto);
+  --tono: var(--tenue);
 }
 
 .status-tag.aviso-nuevo,
 .status-tag.envio-fallido {
-  background: var(--oro);
+  --tono: var(--peligro);
 }
 
 .status-tag.aviso-publicado,
 .status-tag.envio-enviado {
-  background: var(--ok-fondo);
+  --tono: var(--ok);
 }
 
 .cola-estado {
@@ -1949,12 +1935,11 @@ h1 .status-tag {
 }
 
 .status-tag.programador-pausado {
-  background: var(--s3);
-  color: var(--texto);
+  --tono: var(--tenue);
 }
 
 .status-tag.programador-activo {
-  background: var(--ok-fondo);
+  --tono: var(--ok);
 }
 
 .plan-emision-form .field-help:first-child {
@@ -1965,22 +1950,21 @@ h1 .status-tag {
 
 .status-tag.pedido-confirmado,
 .status-tag.pedido-pago-pendiente {
-  background: var(--s3);
-  color: var(--texto);
+  --tono: var(--tenue);
 }
 
 .status-tag.pedido-pago-parcial {
-  background: var(--oro);
+  --tono: var(--peligro);
 }
 
 .status-tag.pedido-pago-pagado,
 .status-tag.pedido-entregado {
-  background: var(--ok-fondo);
+  --tono: var(--ok);
 }
 
 .status-tag.pedido-cancelado,
 .status-tag.pedido-pago-anulado {
-  background: var(--s3);
+  --tono: var(--tenue);
 }
 
 .tienda-pedido-titulo {
@@ -2185,17 +2169,15 @@ h1 .status-tag {
 .status-tag.album-borrador,
 .status-tag.album-retirado,
 .status-tag.album-archivado {
-  background: var(--s3);
-  color: var(--texto);
+  --tono: var(--tenue);
 }
 
 .status-tag.album-publicado {
-  background: var(--ok-fondo);
+  --tono: var(--ok);
 }
 
 .status-tag.album-cambios {
-  background: var(--alerta-fondo);
-  color: var(--alerta);
+  --tono: var(--alerta);
 }
 
 .galeria-etiquetas {
@@ -2581,15 +2563,14 @@ h1 .status-tag {
 .status-tag.wa-envio-aceptado,
 .status-tag.wa-envio-cancelado,
 .status-tag.wa-envio-omitido {
-  background: var(--s3);
-  color: var(--texto);
+  --tono: var(--tenue);
 }
 
 .status-tag.wa-modo-pruebas,
 .status-tag.wa-diag-aviso,
 .status-tag.wa-envio-conciliar,
 .status-tag.wa-regla-pausada {
-  background: var(--alerta-fondo);
+  --tono: var(--alerta);
 }
 
 .status-tag.wa-pausa,
@@ -2598,7 +2579,7 @@ h1 .status-tag {
 .status-tag.wa-meta-rechazada,
 .status-tag.wa-meta-deshabilitada,
 .status-tag.wa-contacto-baja {
-  background: var(--oro);
+  --tono: var(--peligro);
 }
 
 .status-tag.wa-diag-ok,
@@ -2609,7 +2590,7 @@ h1 .status-tag {
 .status-tag.wa-envio-entregado,
 .status-tag.wa-envio-leido,
 .status-tag.wa-contacto-verificado {
-  background: var(--ok-fondo);
+  --tono: var(--ok);
 }
 
 .wa-secciones {
