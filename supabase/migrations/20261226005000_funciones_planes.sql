@@ -374,6 +374,10 @@ begin
   if p_modo is null or p_modo not in ('directo', 'aprobacion', 'voucher') then
     raise exception 'Elige cómo se atiende la solicitud.' using errcode = 'P0001';
   end if;
+  -- El voucher es del taller: un servicio de otra área abriría un trabajo y un cargo ajenos.
+  if p_modo = 'voucher' and v_area <> privado.area_de_modulo('taller') then
+    raise exception 'Solo los servicios del taller se atienden con voucher.' using errcode = 'P0001';
+  end if;
   if length(p_descripcion) > 400 then
     raise exception 'La descripción admite hasta 400 caracteres.' using errcode = 'P0001';
   end if;
