@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Fragment } from "react";
 import { listarFamilias } from "../../../../modules/academia/admin/datos";
 import { formatearFecha } from "../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../modules/areas/areas";
+import { PestanasPagos } from "../../../../modules/finanzas/cobros/pestanas-pagos";
+import { Encabezado } from "../../../../modules/finanzas/encabezado";
 import { textoMotivoCoincidencia } from "../../../../modules/finanzas/cobros/coincidencias";
 import { historialPagos, listarPosiblesDuplicados, type PosibleDuplicado } from "../../../../modules/finanzas/cobros/datos";
 import { filtrandoPagos, leerFiltrosPagos, rutaPagos, type FiltrosPagos } from "../../../../modules/finanzas/historial";
@@ -19,7 +20,7 @@ import { formatMxn } from "../../../../shared/format-mxn";
 export const metadata: Metadata = { title: "Pagos" };
 
 const bandejas: { estado: EstadoPago; texto: string; vacio: string }[] = [
-  { estado: "en_revision", texto: "Por revisar", vacio: "No hay comprobantes por revisar." },
+  { estado: "en_revision", texto: "Comprobantes por revisar", vacio: "No hay comprobantes por revisar." },
   { estado: "validado", texto: "Validados", vacio: "Todavía no hay pagos validados." },
   { estado: "observado", texto: "Corrección pedida", vacio: "No hay comprobantes esperando corrección." },
   { estado: "vinculado", texto: "Vinculados", vacio: "No hay comprobantes vinculados a pagos de oficina." },
@@ -98,7 +99,7 @@ function PosiblesRepetidos({ duplicados }: { duplicados: PosibleDuplicado[] }) {
 }
 
 export default async function PagosAdminPage({ searchParams }: PageProps<"/admin/pagos">) {
-  const { supabase } = await exigirAdministrador("/admin/pagos");
+  const { supabase, area, puedeGestionar } = await exigirArea("/admin/pagos");
   const parametros = await searchParams;
   const filtros = leerFiltrosPagos(parametros);
   const actual = rutaPagos(filtros);
@@ -106,9 +107,9 @@ export default async function PagosAdminPage({ searchParams }: PageProps<"/admin
   const repetidos = filtros.estado === "repetidos";
   const bandeja = bandejas.find((b) => b.estado === filtros.estado) ?? bandejas[0];
   const [historial, familias, duplicados] = await Promise.all([
-    repetidos ? Promise.resolve(null) : historialPagos(supabase, { ...filtros, estado: bandeja.estado }, filtros.pagina, TAMANO_PAGINA),
+    repetidos ? Promise.resolve(null) : historialPagos(supabase, { ...filtros, estado: bandeja.estado, area: area.id }, filtros.pagina, TAMANO_PAGINA),
     listarFamilias(supabase),
-    listarPosiblesDuplicados(supabase),
+    listarPosiblesDuplicados(supabase, area.id),
   ]);
   if (historial && historial.filas.length === 0 && historial.total > 0) redirect(rutaPagos({ ...filtros, pagina: totalPaginas(historial.total) }));
   // Pagos con un parecido sin motivo registrado: se marcan en las bandejas.
@@ -119,23 +120,8 @@ export default async function PagosAdminPage({ searchParams }: PageProps<"/admin
 
   return (
     <main className="shell admin-page">
-      <h1>Pagos</h1>
-      <p className="admin-lead">
-        Abre un comprobante para comparar lo que llegó con lo que pidió la familia y confirmarlo de una vez. Lo que no apliques a un cargo queda como saldo a favor de la familia.
-      </p>
-      <nav className="admin-tabs" aria-label="Estado de los pagos">
-        {bandejas.map((b) => (
-          <Fragment key={b.estado}>
-            <Link href={ruta({ estado: b.estado, pagina: 1 })} aria-current={!repetidos && b.estado === bandeja.estado ? "page" : undefined}>
-              {b.texto}
-            </Link>
-            {b.estado === "en_revision" ? <Link href="/admin/pagos/cobros">Cobros</Link> : null}
-          </Fragment>
-        ))}
-        <Link href="/admin/pagos?estado=repetidos" aria-current={repetidos ? "page" : undefined}>
-          Posibles repetidos{sinRevisar.size > 0 ? ` (${duplicados.filter((d) => !d.confirmado).length})` : ""}
-        </Link>
-      </nav>
+      <Encabezado titulo="Pagos" area={area} />
+      <PestanasPagos actual={repetidos ? "repetidos" : bandeja.estado} repetidos={duplicados.filter((d) => !d.confirmado).length} />
       {repetidos || !historial ? (
         <PosiblesRepetidos duplicados={duplicados} />
       ) : (
@@ -143,7 +129,7 @@ export default async function PagosAdminPage({ searchParams }: PageProps<"/admin
           <FormularioBusqueda
             key={actual}
             ruta="/admin/pagos"
-            etiqueta="Buscar por familia, referencia o recibo"
+            etiqueta="Buscar por cuenta, referencia o recibo"
             q={filtros.q}
             ocultos={{
               ...(bandeja.estado === "en_revision" ? {} : { estado: bandeja.estado }),
@@ -157,6 +143,7 @@ export default async function PagosAdminPage({ searchParams }: PageProps<"/admin
                 <option value="">Todos</option>
                 <option value="transferencia">Transferencia</option>
                 <option value="efectivo">Efectivo</option>
+                <option value="nota_credito">Nota de crédito</option>
               </select>
             </div>
             <div className="field">
@@ -170,7 +157,7 @@ export default async function PagosAdminPage({ searchParams }: PageProps<"/admin
           </FormularioBusqueda>
           {familiaFiltrada ? (
             <p className="admin-fact historial-familia">
-              Solo pagos de <strong>{familiaFiltrada.nombre}</strong>. <Link href={ruta({ familia: null, pagina: 1 })}>Ver todas las familias</Link>
+              Solo pagos de <strong>{familiaFiltrada.nombre}</strong>. <Link href={ruta({ familia: null, pagina: 1 })}>Ver todas las cuentas</Link>
             </p>
           ) : null}
           <ResumenResultados total={historial.total} pagina={filtros.pagina} unidad={["pago", "pagos"]} />
@@ -235,15 +222,16 @@ export default async function PagosAdminPage({ searchParams }: PageProps<"/admin
         </>
       )}
 
+      {puedeGestionar ? (
       <section className="admin-card admin-block" aria-labelledby="registrar-titulo">
         <h2 id="registrar-titulo">Registrar un pago recibido</h2>
-        <p className="admin-fact">Para transferencias o efectivo que la familia no envió por la plataforma. En el siguiente paso eliges qué cargos paga; queda validado con su recibo.</p>
-        <form className="admin-form" method="get" action="/admin/pagos/cobrar" aria-label="Elegir familia para registrar un pago">
+        <p className="admin-fact">Para transferencias o efectivo que la cuenta no envió desde su portal. En el siguiente paso eliges qué cargos paga.</p>
+        <form className="admin-form" method="get" action="/admin/pagos/cobrar" aria-label="Elegir cuenta para registrar un pago">
           <div className="field">
-            <label htmlFor="registro-familia">Familia</label>
+            <label htmlFor="registro-familia">Cuenta</label>
             <select id="registro-familia" name="familia" required defaultValue="">
               <option value="" disabled>
-                Elige una familia
+                Elige una cuenta
               </option>
               {familias
                 .filter((f) => f.archivado_en === null)
@@ -261,6 +249,7 @@ export default async function PagosAdminPage({ searchParams }: PageProps<"/admin
           </div>
         </form>
       </section>
+      ) : null}
     </main>
   );
 }

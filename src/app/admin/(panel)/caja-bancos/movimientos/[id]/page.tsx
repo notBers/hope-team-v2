@@ -6,7 +6,8 @@ import { FormularioAccion } from "../../../../../../modules/academia/admin/formu
 import { esUuid } from "../../../../../../modules/academia/admin/validacion";
 import { leerRetorno } from "../../../../../../modules/academia/admin/listados";
 import { formatearFecha } from "../../../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../../modules/areas/areas";
+import { EtiquetaArea } from "../../../../../../modules/areas/selector-area";
 import { corregirMovimiento } from "../../../../../../modules/finanzas/caja/acciones";
 import {
   estadoMovimiento,
@@ -27,15 +28,18 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
   const { id } = await params;
   const { volver } = await searchParams;
   const retorno = leerRetorno(typeof volver === "string" ? volver : undefined);
-  const { supabase } = await exigirAdministrador(`/admin/caja-bancos/movimientos/${id}`);
+  const { supabase, areas } = await exigirArea(`/admin/caja-bancos/movimientos/${id}`);
   if (!esUuid(id)) notFound();
   const encontrado = await obtenerMovimiento(supabase, id);
   if (!encontrado) notFound();
   const { movimiento: m, relacionados } = encontrado;
-  const cuentas = await listarCuentas(supabase);
+  // El área es la del movimiento, no la del menú.
+  const area = areas.find((a) => a.id === m.area_id);
+  if (!area) notFound();
+  const cuentas = await listarCuentas(supabase, area.id);
   const revertidos = new Set(relacionados.map((r) => r.revierte_id).filter((v): v is string => v !== null));
   const estado = estadoMovimiento(m, revertidos);
-  const corregible = estado === "vigente" || estado === "reemplazo";
+  const corregible = area.nivel === "gestion" && (estado === "vigente" || estado === "reemplazo");
   const cuentaArchivada = cuentas.some((c) => c.id === m.cuenta_id && c.archivado_en !== null);
   const esPago = m.pago_id !== null;
   const hoy = hoyEnQuito();
@@ -52,6 +56,7 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
           <h1>
             {m.concepto} · {formatMxn(m.importe_centavos)}
           </h1>
+          <EtiquetaArea area={area} />
           <p className="admin-lead">
             {textoTipoMovimiento[m.tipo]} en {m.cuenta} del {formatearDia(m.fecha)}
             <span className="status-tag">{textoEstadoMovimiento[estado]}</span>
@@ -145,7 +150,7 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
                       </select>
                     </div>
                     <div className="field">
-                      <label htmlFor="corregir-importe">Importe en USD</label>
+                      <label htmlFor="corregir-importe">Importe</label>
                       <input id="corregir-importe" name="importe" inputMode="decimal" defaultValue={centavosATexto(importe)} autoComplete="off" />
                     </div>
                   </div>

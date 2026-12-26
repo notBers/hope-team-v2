@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { FormularioAccion } from "../../../../../../modules/academia/admin/formulario-accion";
 import { esUuid } from "../../../../../../modules/academia/admin/validacion";
 import { formatearFecha } from "../../../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../../modules/areas/areas";
+import { Encabezado } from "../../../../../../modules/finanzas/encabezado";
 import { procesarLote, reintentarEmision } from "../../../../../../modules/finanzas/emision/acciones";
-import { leerLote, listarEmisiones } from "../../../../../../modules/finanzas/emision/datos";
+import { areaDeLote, leerLote, listarEmisiones } from "../../../../../../modules/finanzas/emision/datos";
 import { estadosEmision, sePuedeReintentar, textoEstadoEmision, textoOrigenLote, type EstadoEmision } from "../../../../../../modules/finanzas/emision/textos";
 import { maximoMotivo } from "../../../../../../modules/finanzas/planes/validacion";
 import { formatearDia } from "../../../../../../modules/finanzas/planes/vigencia";
@@ -20,7 +21,7 @@ export default async function LoteEmisionPage({ params, searchParams }: PageProp
   const { id } = await params;
   if (!esUuid(id)) notFound();
   const ruta = `/admin/emision/lotes/${id}`;
-  const { supabase } = await exigirAdministrador(ruta);
+  const { supabase, areas } = await exigirArea(ruta);
   const parametros = await searchParams;
   const pedido = valor(parametros, "estado");
   const estado = estadosEmision.find((e) => e === pedido) ?? null;
@@ -29,6 +30,10 @@ export default async function LoteEmisionPage({ params, searchParams }: PageProp
 
   const lote = await leerLote(supabase, id);
   if (!lote) notFound();
+  const areaId = await areaDeLote(supabase, id);
+  const area = areas.find((a) => a.id === areaId);
+  if (!area) notFound();
+  const puedeGestionar = area.nivel === "gestion";
   const emisiones = await listarEmisiones(supabase, id, { estado, q }, pagina);
   const conteo: Record<EstadoEmision, number> = {
     pendiente: lote.pendientes,
@@ -44,11 +49,9 @@ export default async function LoteEmisionPage({ params, searchParams }: PageProp
   return (
     <main className="shell admin-page">
       <Link className="back-link" href="/admin/emision">
-        Volver a emisión de cargos
+        Volver a cobro automático
       </Link>
-      <h1>
-        Lote {textoOrigenLote[lote.origen].toLowerCase()} del {formatearDia(lote.fecha_referencia)}
-      </h1>
+      <Encabezado titulo={`Lote ${textoOrigenLote[lote.origen].toLowerCase()} del ${formatearDia(lote.fecha_referencia)}`} area={area} />
       <p className="admin-lead">
         {lote.plan ? `${lote.plan}, período desde el ${formatearDia(lote.periodo_desde!)}. ` : ""}
         Creado {formatearFecha(lote.creado_en)} con {lote.candidatos} {lote.candidatos === 1 ? "candidato" : "candidatos"}.
@@ -80,6 +83,7 @@ export default async function LoteEmisionPage({ params, searchParams }: PageProp
             : `${lote.pendientes} ${lote.pendientes === 1 ? "candidato pendiente" : "candidatos pendientes"}`}
         </h2>
         <p className="admin-fact">Cada candidato se emite en su propia operación. Si algo falla, el resto sigue y el fallido queda para reintentar.</p>
+        {puedeGestionar ? (
         <FormularioAccion
           accion={procesarLote.bind(null, id)}
           boton="Procesar pendientes"
@@ -87,6 +91,7 @@ export default async function LoteEmisionPage({ params, searchParams }: PageProp
           etiqueta="Procesar el lote"
           deshabilitado={lote.pendientes === 0}
         />
+        ) : null}
       </section>
 
       <nav className="admin-tabs" aria-label="Estado de los candidatos">
@@ -144,7 +149,7 @@ export default async function LoteEmisionPage({ params, searchParams }: PageProp
                     <span className={`estado-tag emision-${e.estado}`}>{textoEstadoEmision[e.estado]}</span>
                     {e.intentos > 1 ? <span className="muted"> {e.intentos} intentos</span> : null}
                     {e.motivo ? <span className="emision-motivo">{e.motivo}</span> : null}
-                    {sePuedeReintentar(e.estado) ? (
+                    {puedeGestionar && sePuedeReintentar(e.estado) ? (
                       <details className="admin-details">
                         <summary>Reintentar</summary>
                         <FormularioAccion

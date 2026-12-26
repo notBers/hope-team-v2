@@ -5,7 +5,7 @@ import { createPrivilegedSupabaseClient } from "../../../../shared/supabase/priv
 // del servidor con `Authorization: Bearer <PROGRAMADOR_EMISION_SECRETO>`.
 // Cada llamada a la base procesa un lote pequeño en su propia transacción;
 // aquí se repite hasta que no queden pendientes o se agote el tiempo. La fecha
-// la pone la base (Quito): este punto no acepta otra.
+// la pone la base (hora de México): este punto no acepta otra.
 
 export const dynamic = "force-dynamic";
 

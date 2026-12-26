@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
+import { listarFamilias } from "../../../../../modules/academia/admin/datos";
+import { exigirArea } from "../../../../../modules/areas/areas";
+import { FormularioCargoManual } from "../../../../../modules/finanzas/cobros/cargo-manual";
+import { textoOrigenCargo } from "../../../../../modules/finanzas/cobros/saldos";
+import { Encabezado } from "../../../../../modules/finanzas/encabezado";
+import { hoyEnQuito } from "../../../../../modules/finanzas/planes/vigencia";
 import { listarCobros } from "../../../../../modules/finanzas/cobros/datos";
 import { filtrandoCobros, leerFiltrosCobros, rutaCobros, type FiltrosCobros } from "../../../../../modules/finanzas/cobros/listado-cobros";
 import { PestanasPagos } from "../../../../../modules/finanzas/cobros/pestanas-pagos";
@@ -11,39 +15,45 @@ import { FormularioBusqueda, Paginacion, ResumenResultados } from "../../../../.
 import { esConsultaCanonica, TAMANO_PAGINA, totalPaginas } from "../../../../../shared/listados";
 import { VolverAFila } from "../../../../../shared/volver-a-fila";
 
-export const metadata: Metadata = { title: "Cobros" };
+export const metadata: Metadata = { title: "Por cobrar" };
 
-// Cargos con saldo de todas las familias, del vencimiento más antiguo. Los
+// Cargos con saldo de todas las cuentas del área, del vencimiento más antiguo. Los
 // totales cubren todo el filtro, no solo la página.
 export default async function CobrosPage({ searchParams }: PageProps<"/admin/pagos/cobros">) {
-  const { supabase } = await exigirAdministrador("/admin/pagos/cobros");
+  const { supabase, area, puedeGestionar } = await exigirArea("/admin/pagos/cobros");
   const parametros = await searchParams;
   const filtros = leerFiltrosCobros(parametros);
   const actual = rutaCobros(filtros);
   if (!esConsultaCanonica(parametros, actual)) redirect(actual);
-  const cobros = await listarCobros(supabase, filtros, filtros.pagina, TAMANO_PAGINA);
+  const [cobros, cuentas] = await Promise.all([
+    listarCobros(supabase, { ...filtros, area: area.id }, filtros.pagina, TAMANO_PAGINA),
+    puedeGestionar ? listarFamilias(supabase) : Promise.resolve([]),
+  ]);
   if (cobros.filas.length === 0 && cobros.total > 0) redirect(rutaCobros({ ...filtros, pagina: totalPaginas(cobros.total) }));
   const filtrando = filtrandoCobros(filtros);
   const ruta = (cambios: Partial<FiltrosCobros>) => rutaCobros({ ...filtros, ...cambios });
 
   return (
     <main className="shell admin-page">
-      <h1>Pagos</h1>
-      <p className="admin-lead">Lo que falta cobrar, empezando por lo que venció hace más tiempo. Abre la cuenta de una familia para registrar un pago o aplicar su saldo a favor.</p>
+      <Encabezado titulo="Pagos" area={area} />
       <PestanasPagos actual="cobros" />
+      {puedeGestionar ? <FormularioCargoManual areaId={area.id} hoy={hoyEnQuito()} cuentas={cuentas.filter((c) => c.archivado_en === null)} /> : null}
       <FormularioBusqueda
         key={actual}
         ruta="/admin/pagos/cobros"
-        etiqueta="Buscar por familia, alumno o pedido"
+        etiqueta="Buscar por cuenta, alumno o pedido"
         q={filtros.q}
         restablecer={filtrando ? rutaCobros({ q: "", vencidos: false, parciales: false, origen: null, pagina: 1 }) : null}
       >
         <div className="field">
           <label htmlFor="filtro-origen">Origen</label>
           <select id="filtro-origen" name="origen" defaultValue={filtros.origen ?? ""}>
-            <option value="">Academia y tienda</option>
-            <option value="academia">Academia</option>
-            <option value="tienda">Tienda</option>
+            <option value="">Todos</option>
+            {Object.entries(textoOrigenCargo).map(([valor, texto]) => (
+              <option key={valor} value={valor}>
+                {texto}
+              </option>
+            ))}
           </select>
         </div>
         <fieldset className="field filtro-marcas">
@@ -77,13 +87,9 @@ export default async function CobrosPage({ searchParams }: PageProps<"/admin/pag
       {cobros.filas.length === 0 ? (
         <p className="empty-note">{filtrando ? "Ningún cargo pendiente coincide con la búsqueda." : "No hay cargos pendientes de cobro."}</p>
       ) : (
-        <TablaCobros filas={cobros.filas} etiqueta="Cargos por cobrar" regreso={actual} />
+        <TablaCobros filas={cobros.filas} etiqueta="Cargos por cobrar" regreso={actual} puedeGestionar={puedeGestionar} />
       )}
       <Paginacion pagina={filtros.pagina} total={cobros.total} enlace={(p) => ruta({ pagina: p })} etiqueta="Páginas de cobros" />
-      <p className="admin-fact">
-        Si un alumno está en dos familias, su cargo aparece una sola vez. Los cargos ya pagados o anulados están en la cuenta de cada familia, y los pagos, en{" "}
-        <Link href="/admin/pagos?estado=validado">Validados</Link>.
-      </p>
       <VolverAFila />
     </main>
   );

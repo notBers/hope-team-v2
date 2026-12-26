@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { FormularioAccion } from "../../../../modules/academia/admin/formulario-accion";
 import { maximoTexto } from "../../../../modules/academia/admin/validacion";
-import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../modules/areas/areas";
+import { Encabezado } from "../../../../modules/finanzas/encabezado";
 import { guardarConfiguracion } from "../../../../modules/finanzas/emision/acciones";
 import { configuracionEn, listarConfiguraciones, type ConfiguracionEmision } from "../../../../modules/finanzas/emision/datos";
-import { periodoPorEmitir, textoParciales } from "../../../../modules/finanzas/emision/textos";
+import { periodoPorEmitir, proximosCargos, textoParciales } from "../../../../modules/finanzas/emision/textos";
 import { reglasParciales } from "../../../../modules/finanzas/emision/validacion";
 import { anularTarifa, archivarPlan, crearTarifa, guardarPlan, guardarRegla } from "../../../../modules/finanzas/planes/acciones";
 import { listarPlanes, listarReglas, type Plan, type Regla } from "../../../../modules/finanzas/planes/datos";
-import { maximoMotivo, periodicidades, tiposPlan } from "../../../../modules/finanzas/planes/validacion";
+import { maximoDescripcion, maximoMotivo, modosSolicitud, periodicidades, tiposPlan, type ModoSolicitud } from "../../../../modules/finanzas/planes/validacion";
 import {
   estadoTarifa,
   formatearDia,
@@ -20,20 +21,30 @@ import {
 } from "../../../../modules/finanzas/planes/vigencia";
 import { formatMxn } from "../../../../shared/format-mxn";
 
-export const metadata: Metadata = { title: "Planes y tarifas" };
+export const metadata: Metadata = { title: "Planes y servicios" };
 
-function CamposPlan({ prefijo, plan }: { prefijo: string; plan?: Plan }) {
+const textoModo: Record<ModoSolicitud, string> = {
+  directo: "Se cobra de inmediato",
+  aprobacion: "Requiere aprobación",
+  voucher: "Abre un voucher de taller",
+};
+
+// Sin módulo de academia el área solo vende servicios.
+type AreaPlan = { id: string; conAlumnos: boolean; conTaller: boolean };
+
+function CamposPlan({ prefijo, area, plan }: { prefijo: string; area: AreaPlan; plan?: Plan }) {
   return (
     <>
       <input type="hidden" name="id" value={plan?.id ?? ""} />
+      <input type="hidden" name="p_area" value={area.id} />
       <div className="field field-grow">
         <label htmlFor={`${prefijo}-nombre`}>Nombre</label>
         <input id={`${prefijo}-nombre`} name="nombre" defaultValue={plan?.nombre} maxLength={maximoTexto} required />
       </div>
       <div className="field">
         <label htmlFor={`${prefijo}-tipo`}>Tipo</label>
-        <select id={`${prefijo}-tipo`} name="tipo" defaultValue={plan?.tipo ?? "mensualidad"}>
-          {tiposPlan.map((t) => (
+        <select id={`${prefijo}-tipo`} name="tipo" defaultValue={plan?.tipo ?? (area.conAlumnos ? "mensualidad" : "servicio")}>
+          {tiposPlan.filter((t) => area.conAlumnos || t === "servicio").map((t) => (
             <option key={t} value={t}>
               {textoTipoPlan[t]}
             </option>
@@ -50,6 +61,24 @@ function CamposPlan({ prefijo, plan }: { prefijo: string; plan?: Plan }) {
           ))}
         </select>
       </div>
+      <div className="field fin-ancho">
+        <label htmlFor={`${prefijo}-descripcion`}>Descripción (opcional)</label>
+        <textarea id={`${prefijo}-descripcion`} name="descripcion" rows={2} maxLength={maximoDescripcion} defaultValue={plan?.descripcion ?? ""} />
+      </div>
+      <div className="field">
+        <label htmlFor={`${prefijo}-modo`}>Al solicitarlo</label>
+        <select id={`${prefijo}-modo`} name="modo" defaultValue={plan?.modo_solicitud ?? "aprobacion"}>
+          {modosSolicitud.filter((m) => area.conTaller || m !== "voucher" || plan?.modo_solicitud === "voucher").map((m) => (
+            <option key={m} value={m}>
+              {textoModo[m]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <label className="choice">
+        <input type="checkbox" name="solicitable" value="si" defaultChecked={plan?.solicitable ?? false} />
+        Se puede solicitar desde el portal
+      </label>
     </>
   );
 }
@@ -62,7 +91,7 @@ function textoConfiguracion(c: ConfiguracionEmision, periodicidad: string): stri
 }
 
 // Configuración de la emisión automática: versiones que rigen hacia adelante.
-function EmisionPlan({ plan, configuraciones, hoy }: { plan: Plan; configuraciones: ConfiguracionEmision[]; hoy: string }) {
+function EmisionPlan({ plan, configuraciones, hoy, editable }: { plan: Plan; configuraciones: ConfiguracionEmision[]; hoy: string; editable: boolean }) {
   if (plan.periodicidad !== "mensual" && plan.periodicidad !== "semanal") return null;
   const propias = configuraciones.filter((c) => c.plan_id === plan.id);
   const vigente = configuracionEn(propias, plan.id, hoy);
@@ -72,10 +101,23 @@ function EmisionPlan({ plan, configuraciones, hoy }: { plan: Plan; configuracion
   const anticipacion = base?.dias_anticipacion ?? (plan.periodicidad === "semanal" ? 0 : 5);
   const inicio = base?.inicio ?? periodoPorEmitir(plan.periodicidad, hoy, anticipacion + (plan.periodicidad === "semanal" ? 7 : 31)).desde;
   const id = plan.id;
+  const proximos = vigente?.activa && plan.archivado_en === null ? proximosCargos(plan.periodicidad, hoy, vigente) : [];
   return (
     <>
-      <h3>Emisión automática</h3>
-      <p className="admin-fact">{vigente ? textoConfiguracion(vigente, plan.periodicidad) : "Sin configurar: los cargos se emiten a mano desde la ficha del alumno."}</p>
+      <h3>Cobro automático</h3>
+      <p className="admin-fact">{vigente ? textoConfiguracion(vigente, plan.periodicidad) : "Sin configurar: los cargos se crean a mano."}</p>
+      {proximos.length > 0 ? (
+        <ul className="admin-history" aria-label={`Próximos cargos de ${plan.nombre}`}>
+          {proximos.map((p) => (
+            <li key={p.desde}>
+              <strong>Se emite el {formatearDia(p.emite)}</strong>
+              <span>
+                Período del {formatearDia(p.desde)} al {formatearDia(p.hasta)} · vence {formatearDia(p.vence)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {programadas.length > 0 || anteriores.length > 0 ? (
         <ol className="admin-history plan-emision" aria-label={`Versiones de la emisión de ${plan.nombre}`}>
           {programadas.map((c) => (
@@ -96,14 +138,14 @@ function EmisionPlan({ plan, configuraciones, hoy }: { plan: Plan; configuracion
           ))}
         </ol>
       ) : null}
-      {plan.archivado_en === null ? (
+      {editable && plan.archivado_en === null ? (
         <details className="admin-details">
-          <summary>{vigente || programadas.length > 0 ? "Cambiar la emisión automática" : "Configurar la emisión automática"}</summary>
+          <summary>{vigente || programadas.length > 0 ? "Cambiar el cobro automático" : "Configurar el cobro automático"}</summary>
           <FormularioAccion
             accion={guardarConfiguracion.bind(null, id, plan.periodicidad)}
             boton="Guardar configuración"
             enviando="Guardando…"
-            etiqueta={`Emisión automática de ${plan.nombre}`}
+            etiqueta={`Cobro automático de ${plan.nombre}`}
             className="plan-emision-form"
           >
             <p className="field-help">Lo que guardes se usa para los períodos que empiecen desde la fecha que elijas. Los cargos que ya emitiste no cambian.</p>
@@ -113,7 +155,7 @@ function EmisionPlan({ plan, configuraciones, hoy }: { plan: Plan; configuracion
                 <input id={`emision-${id}-vigente`} name="vigente_desde" type="date" min={hoy} defaultValue={hoy} required />
               </div>
               <div className="field">
-                <label htmlFor={`emision-${id}-activa`}>Emisión</label>
+                <label htmlFor={`emision-${id}-activa`}>Cobro</label>
                 <select id={`emision-${id}-activa`} name="activa" defaultValue={base?.activa === false ? "no" : "si"}>
                   <option value="si">Automática</option>
                   <option value="no">En pausa</option>
@@ -176,7 +218,19 @@ function EmisionPlan({ plan, configuraciones, hoy }: { plan: Plan; configuracion
   );
 }
 
-function TarjetaPlan({ plan, hoy, configuraciones }: { plan: Plan; hoy: string; configuraciones: ConfiguracionEmision[] }) {
+function TarjetaPlan({
+  plan,
+  hoy,
+  configuraciones,
+  area,
+  editable,
+}: {
+  plan: Plan;
+  hoy: string;
+  configuraciones: ConfiguracionEmision[];
+  area: AreaPlan;
+  editable: boolean;
+}) {
   const archivado = plan.archivado_en !== null;
   const vigente = tarifaEn(plan.tarifas, hoy);
   const id = plan.id;
@@ -196,6 +250,10 @@ function TarjetaPlan({ plan, hoy, configuraciones }: { plan: Plan; hoy: string; 
           "Sin tarifa vigente"
         )}
       </p>
+      {plan.descripcion ? <p>{plan.descripcion}</p> : null}
+      <p className="field-help">
+        {plan.solicitable ? `Se solicita desde el portal · ${textoModo[plan.modo_solicitud]}` : "No se solicita desde el portal"}
+      </p>
 
       <h3>Tarifas</h3>
       {plan.tarifas.length === 0 ? <p className="empty-note">Todavía no tiene tarifas.</p> : null}
@@ -209,7 +267,7 @@ function TarjetaPlan({ plan, hoy, configuraciones }: { plan: Plan; hoy: string; 
                 <span className="estado-tag">{textoEstadoTarifa[estado]}</span>
                 {t.motivo_anulacion ? <span className="muted"> Motivo: {t.motivo_anulacion}</span> : null}
               </div>
-              {estado === "programada" && !archivado ? (
+              {editable && estado === "programada" && !archivado ? (
                 <FormularioAccion
                   accion={anularTarifa.bind(null, t.id)}
                   boton="Anular"
@@ -229,9 +287,9 @@ function TarjetaPlan({ plan, hoy, configuraciones }: { plan: Plan; hoy: string; 
         })}
       </ol>
 
-      <EmisionPlan plan={plan} configuraciones={configuraciones} hoy={hoy} />
+      <EmisionPlan plan={plan} configuraciones={configuraciones} hoy={hoy} editable={editable} />
 
-      {!archivado ? (
+      {editable && !archivado ? (
         <>
           <h3>Programar tarifa</h3>
           <FormularioAccion
@@ -243,8 +301,8 @@ function TarjetaPlan({ plan, hoy, configuraciones }: { plan: Plan; hoy: string; 
             limpiarAlGuardar
           >
             <div className="field field-medium">
-              <label htmlFor={`tarifa-${id}-importe`}>Importe en USD</label>
-              <input id={`tarifa-${id}-importe`} name="importe" inputMode="decimal" placeholder="65.00" required />
+              <label htmlFor={`tarifa-${id}-importe`}>Importe</label>
+              <input id={`tarifa-${id}-importe`} name="importe" inputMode="decimal" placeholder="650.00" required />
             </div>
             <div className="field field-medium">
               <label htmlFor={`tarifa-${id}-desde`}>Desde</label>
@@ -254,11 +312,12 @@ function TarjetaPlan({ plan, hoy, configuraciones }: { plan: Plan; hoy: string; 
           <details className="admin-details">
             <summary>Editar plan</summary>
             <FormularioAccion accion={guardarPlan} boton="Guardar plan" enviando="Guardando…" variante="secundario" etiqueta={`Editar ${plan.nombre}`} className="admin-inline">
-              <CamposPlan prefijo={`plan-${id}`} plan={plan} />
+              <CamposPlan prefijo={`plan-${id}`} area={area} plan={plan} />
             </FormularioAccion>
           </details>
         </>
       ) : null}
+      {editable ? (
       <FormularioAccion
         accion={archivarPlan.bind(null, id, !archivado)}
         boton={archivado ? "Restaurar plan" : "Archivar plan"}
@@ -267,13 +326,14 @@ function TarjetaPlan({ plan, hoy, configuraciones }: { plan: Plan; hoy: string; 
         etiqueta={`${archivado ? "Restaurar" : "Archivar"} ${plan.nombre}`}
         className="plan-archivo"
       />
+      ) : null}
     </section>
   );
 }
 
 const textoRegla: Record<Regla["clave"], { titulo: string; ayuda: string }> = {
-  descuento_segundo_hermano: { titulo: "Descuento del segundo hermano", ayuda: "Escribe un porcentaje de 0 a 100, o déjalo vacío mientras el club no lo decida." },
-  descuento_tercer_hermano: { titulo: "Descuento del tercer hermano", ayuda: "Escribe un porcentaje de 0 a 100, o déjalo vacío mientras el club no lo decida." },
+  descuento_segundo_hermano: { titulo: "Descuento del segundo hermano", ayuda: "Escribe un porcentaje de 0 a 100, o déjalo vacío mientras no se decida." },
+  descuento_tercer_hermano: { titulo: "Descuento del tercer hermano", ayuda: "Escribe un porcentaje de 0 a 100, o déjalo vacío mientras no se decida." },
   acumulacion_beneficios: { titulo: "Acumulación de beneficios", ayuda: "Indica si una beca y un descuento de hermanos se pueden sumar." },
 };
 
@@ -304,40 +364,55 @@ function FormularioRegla({ regla }: { regla: Regla }) {
 }
 
 export default async function PlanesPage() {
-  const { supabase } = await exigirAdministrador("/admin/planes");
-  const [planes, reglas, configuraciones] = await Promise.all([listarPlanes(supabase), listarReglas(supabase), listarConfiguraciones(supabase)]);
+  const { supabase, area, puedeGestionar } = await exigirArea("/admin/planes");
+  const datosArea: AreaPlan = { id: area.id, conAlumnos: area.modulos.includes("academia"), conTaller: area.modulos.includes("taller") };
+  const [todos, reglas, configuraciones] = await Promise.all([
+    listarPlanes(supabase, area.id),
+    listarReglas(supabase),
+    listarConfiguraciones(supabase),
+  ]);
+  const planes = datosArea.conAlumnos ? todos : todos.filter((p) => p.tipo === "servicio");
   const hoy = hoyEnQuito();
   const orden: Regla["clave"][] = ["descuento_segundo_hermano", "descuento_tercer_hermano", "acumulacion_beneficios"];
 
   return (
     <main className="shell admin-page">
-      <h1>Planes y tarifas</h1>
+      <Encabezado titulo={datosArea.conAlumnos ? "Planes y servicios" : "Servicios"} area={area} />
 
-      <div className="admin-sections">
-        {planes.map((plan) => (
-          <TarjetaPlan key={plan.id} plan={plan} hoy={hoy} configuraciones={configuraciones} />
-        ))}
-      </div>
+      {planes.length === 0 ? (
+        <div className="vacio">
+          <h2>{datosArea.conAlumnos ? "Todavía no hay planes" : "Todavía no hay servicios"}</h2>
+          <p>Crea uno, ponle tarifa y decide si se puede solicitar desde el portal.</p>
+        </div>
+      ) : (
+        <div className="admin-sections">
+          {planes.map((plan) => (
+            <TarjetaPlan key={plan.id} plan={plan} hoy={hoy} configuraciones={configuraciones} area={datosArea} editable={puedeGestionar} />
+          ))}
+        </div>
+      )}
 
-      <section className="admin-block" aria-labelledby="nuevo-plan-titulo">
-        <h2 id="nuevo-plan-titulo">Nuevo plan o servicio</h2>
-        <FormularioAccion accion={guardarPlan} boton="Crear plan" enviando="Creando…" etiqueta="Nuevo plan" className="admin-inline" limpiarAlGuardar>
-          <CamposPlan prefijo="plan-nuevo" />
-        </FormularioAccion>
-      </section>
+      {puedeGestionar ? (
+        <section className="admin-block" aria-labelledby="nuevo-plan-titulo">
+          <h2 id="nuevo-plan-titulo">{datosArea.conAlumnos ? "Nuevo plan o servicio" : "Nuevo servicio"}</h2>
+          <FormularioAccion accion={guardarPlan} boton="Crear" enviando="Creando…" etiqueta="Nuevo plan o servicio" className="admin-inline" limpiarAlGuardar>
+            <CamposPlan prefijo="plan-nuevo" area={datosArea} />
+          </FormularioAccion>
+        </section>
+      ) : null}
 
-      <section className="admin-block" aria-labelledby="reglas-titulo">
-        <h2 id="reglas-titulo">Reglas pendientes de confirmar</h2>
-        <p className="admin-fact">
-          El club todavía no confirmó estas reglas. Puedes anotar los valores, pero no se aplican solos: un descuento de hermanos se registra a mano como beneficio en la ficha del alumno.
-        </p>
-        <ul className="admin-rows" aria-label="Reglas pendientes">
-          {orden.map((clave) => {
-            const regla = reglas.find((r) => r.clave === clave);
-            return regla ? <FormularioRegla key={clave} regla={regla} /> : null;
-          })}
-        </ul>
-      </section>
+      {datosArea.conAlumnos && puedeGestionar ? (
+        <section className="admin-block" aria-labelledby="reglas-titulo">
+          <h2 id="reglas-titulo">Reglas por confirmar</h2>
+          <p className="admin-fact">Puedes anotar los valores, pero no se aplican solos: un descuento de hermanos se registra como beneficio en la ficha del alumno.</p>
+          <ul className="admin-rows" aria-label="Reglas pendientes">
+            {orden.map((clave) => {
+              const regla = reglas.find((r) => r.clave === clave);
+              return regla ? <FormularioRegla key={clave} regla={regla} /> : null;
+            })}
+          </ul>
+        </section>
+      ) : null}
     </main>
   );
 }

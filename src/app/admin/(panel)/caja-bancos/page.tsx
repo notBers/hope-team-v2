@@ -9,7 +9,8 @@ import { FormularioBusqueda, Paginacion, ResumenResultados, SelectorFiltro } fro
 import { esConsultaCanonica, TAMANO_PAGINA, totalPaginas } from "../../../../shared/listados";
 import { VolverAFila } from "../../../../shared/volver-a-fila";
 import { redirect } from "next/navigation";
-import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../modules/areas/areas";
+import { Encabezado } from "../../../../modules/finanzas/encabezado";
 import { numeroRecibo, textoMedio } from "../../../../modules/finanzas/cobros/saldos";
 import { archivarCuenta, crearCuenta, registrarMovimiento, registrarPagoEnCuenta, restaurarCuenta } from "../../../../modules/finanzas/caja/acciones";
 import { historialMovimientos, listarCuentas, pagosPorRegistrar, textoEstadoMovimiento, textoTipoCuenta } from "../../../../modules/finanzas/caja/datos";
@@ -22,18 +23,18 @@ export const metadata: Metadata = { title: "Caja y bancos" };
 const TAMANO_PENDIENTES = 25;
 
 export default async function CajaBancosPage({ searchParams }: PageProps<"/admin/caja-bancos">) {
-  const { supabase } = await exigirAdministrador("/admin/caja-bancos");
+  const { supabase, area, puedeGestionar } = await exigirArea("/admin/caja-bancos");
   const parametros = await searchParams;
   const leidos = leerFiltrosMovimientos(parametros);
   const hoy = hoyEnQuito();
-  const cuentas = await listarCuentas(supabase);
+  const cuentas = await listarCuentas(supabase, area.id);
   // Una cuenta que no existe se descarta y la URL vuelve a su forma canónica.
   const filtros = { ...leidos, cuenta: leidos.cuenta && cuentas.some((c) => c.id === leidos.cuenta) ? leidos.cuenta : null };
   const actual = rutaCaja(filtros);
   if (!esConsultaCanonica(parametros, actual)) redirect(actual);
   const [pendientes, historial] = await Promise.all([
-    pagosPorRegistrar(supabase, filtros.pendientes, TAMANO_PENDIENTES),
-    historialMovimientos(supabase, filtros, filtros.pagina, TAMANO_PAGINA),
+    pagosPorRegistrar(supabase, filtros.pendientes, TAMANO_PENDIENTES, area.id),
+    historialMovimientos(supabase, filtros, filtros.pagina, TAMANO_PAGINA, area.id),
   ]);
   if (historial.filas.length === 0 && historial.total > 0) redirect(rutaCaja({ ...filtros, pagina: totalPaginas(historial.total) }));
   if (pendientes.filas.length === 0 && pendientes.total > 0)
@@ -45,19 +46,11 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
 
   return (
     <main className="shell admin-page">
-      <div className="admin-heading">
-        <div>
-          <h1>Caja y bancos</h1>
-          <p className="admin-lead">
-            Aquí ves cuánto dinero hay en cada caja y cuenta del club, y qué pagos falta registrar en ellas.
-          </p>
-        </div>
-        <div className="heading-actions">
-          <Link className="secondary-action admin-button" href="/admin/reportes">
-            Reporte y Excel
-          </Link>
-        </div>
-      </div>
+      <Encabezado titulo="Caja y bancos" area={area}>
+        <Link className="secondary-action admin-button" href="/admin/reportes">
+          Reporte y Excel
+        </Link>
+      </Encabezado>
 
       <dl className="balance-summary cuentas-resumen" aria-label="Saldo de las cuentas hoy">
         {activas.map((c) => (
@@ -69,6 +62,13 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
           </div>
         ))}
       </dl>
+
+      {cuentas.length === 0 ? (
+        <div className="vacio">
+          <h2>Todavía no hay cuentas</h2>
+          <p>Crea una caja para el efectivo y una cuenta bancaria para las transferencias de esta área.</p>
+        </div>
+      ) : null}
 
       <div className="admin-sections">
         <section className="admin-card" aria-labelledby="pagos-pendientes">
@@ -102,7 +102,7 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
                         </span>
                       ) : null}
                     </div>
-                    {destino.length === 0 ? (
+                    {!puedeGestionar ? null : destino.length === 0 ? (
                       <p className="form-alert">Crea una {p.medio === "efectivo" ? "caja" : "cuenta bancaria"} para registrarlo.</p>
                     ) : (
                       <FormularioAccion
@@ -162,9 +162,10 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
           ) : null}
         </section>
 
+        {puedeGestionar ? (
         <section className="admin-card" aria-labelledby="nuevo-movimiento">
           <h2 id="nuevo-movimiento">Registrar ingreso o gasto</h2>
-          <p className="admin-fact">Para dinero que no viene de un pago de familia: compras, arbitrajes, aportes. Los pagos se registran desde la lista.</p>
+          <p className="admin-fact">Para dinero que no viene de un pago: compras, inscripciones, patrocinios.</p>
           {activas.length === 0 ? (
             <p className="empty-note">Crea una cuenta primero.</p>
           ) : (
@@ -195,7 +196,7 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
               </div>
               <div className="field-pair">
                 <div className="field">
-                  <label htmlFor="movimiento-importe">Importe en USD</label>
+                  <label htmlFor="movimiento-importe">Importe</label>
                   <input id="movimiento-importe" name="importe" inputMode="decimal" required autoComplete="off" />
                 </div>
                 <div className="field">
@@ -210,13 +211,14 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
             </FormularioAccion>
           )}
         </section>
+        ) : null}
 
         <section className="admin-card admin-card-wide" aria-labelledby="lista-movimientos">
           <h2 id="lista-movimientos">Movimientos</h2>
           <FormularioBusqueda
             key={actual}
             ruta="/admin/caja-bancos"
-            etiqueta="Buscar por concepto, referencia, familia o recibo"
+            etiqueta="Buscar por concepto, referencia, cuenta o recibo"
             q={filtros.q}
             restablecer={filtrando ? rutaCaja({ ...filtros, cuenta: null, tipo: null, estado: null, q: "", desde: null, hasta: null, pagina: 1 }) : null}
           >
@@ -322,7 +324,7 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
 
         <section className="admin-card admin-card-wide" aria-labelledby="cuentas-titulo">
           <h2 id="cuentas-titulo">Cuentas</h2>
-          <ul className="admin-history acuerdos-lista" aria-label="Cuentas del club">
+          <ul className="admin-history acuerdos-lista" aria-label="Cajas y cuentas bancarias">
             {cuentas.map((c) => (
               <li key={c.id}>
                 <div>
@@ -332,7 +334,7 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
                   </strong>
                   <span className="acuerdo-detalle">Saldo {formatMxn(c.saldo)}</span>
                 </div>
-                {c.archivado_en ? (
+                {!puedeGestionar ? null : c.archivado_en ? (
                   <FormularioAccion accion={restaurarCuenta.bind(null, c.id)} boton="Restaurar" enviando="Restaurando…" variante="secundario" etiqueta={`Restaurar ${c.nombre}`} className="admin-inline" />
                 ) : (
                   <FormularioAccion
@@ -349,7 +351,9 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
             ))}
           </ul>
           <p className="admin-fact">Solo se archiva una cuenta con saldo cero. Sus movimientos se conservan.</p>
+          {puedeGestionar ? (
           <FormularioAccion accion={crearCuenta} boton="Crear cuenta" enviando="Creando…" variante="secundario" etiqueta="Crear cuenta" limpiarAlGuardar>
+            <input type="hidden" name="p_area" value={area.id} />
             <div className="field-pair">
               <div className="field">
                 <label htmlFor="cuenta-nombre">Nombre de la cuenta</label>
@@ -364,6 +368,7 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
               </div>
             </div>
           </FormularioAccion>
+          ) : null}
         </section>
       </div>
     </main>

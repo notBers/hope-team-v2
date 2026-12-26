@@ -1,14 +1,16 @@
+import { obtenerAreas } from "../../../../../modules/areas/areas";
+import { COOKIE_AREA, elegirArea } from "../../../../../modules/areas/tipos";
 import { leerCorte } from "../../../../../modules/finanzas/caja/validacion";
-import { obtenerReporte } from "../../../../../modules/finanzas/caja/datos";
+import { areasDelReporte, obtenerReporte } from "../../../../../modules/finanzas/caja/datos";
 import { construirLibro, nombreArchivo } from "../../../../../modules/finanzas/caja/excel";
 import { hoyEnQuito } from "../../../../../modules/finanzas/planes/vigencia";
 import { createSupabaseServerClient } from "../../../../../shared/supabase/server";
+import { cookies } from "next/headers";
 
 export const runtime = "nodejs";
 
-// Descarga del reporte en Excel con la sesión de quien lo pide. La base
-// rechaza a cualquier cuenta que no sea de administración; aquí responde 404
-// igual que las páginas administrativas.
+// Descarga del reporte en Excel con la sesión de quien lo pide. Solo incluye las
+// áreas que puede consultar; lo demás responde 404 como las páginas.
 export async function GET(request: Request) {
   const supabase = await createSupabaseServerClient();
   const { data: sesion } = await supabase.auth.getUser();
@@ -16,11 +18,17 @@ export async function GET(request: Request) {
   const { data: esAdministrador } = await supabase.rpc("es_administrador");
   if (esAdministrador !== true) return noDisponible();
 
-  const corte = leerCorte(new URL(request.url).searchParams.get("corte") ?? undefined, hoyEnQuito());
+  const parametros = new URL(request.url).searchParams;
+  const areas = await obtenerAreas(supabase);
+  const activa = elegirArea(areas, (await cookies()).get(COOKIE_AREA)?.value);
+  const elegidas = activa ? areasDelReporte(areas, activa, parametros.get("area") ?? undefined) : null;
+  if (!elegidas) return noDisponible();
+
+  const corte = leerCorte(parametros.get("corte") ?? undefined, hoyEnQuito());
   if ("error" in corte) {
     return new Response(corte.error, { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store" } });
   }
-  const libro = await construirLibro(await obtenerReporte(supabase, corte.datos));
+  const libro = await construirLibro(await Promise.all(elegidas.map((a) => obtenerReporte(supabase, corte.datos, a.id))));
   return new Response(new Uint8Array(libro), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

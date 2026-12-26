@@ -6,11 +6,12 @@ import { FormularioAccion } from "../../../../../modules/academia/admin/formular
 import { formatearFecha } from "../../../../../modules/academia/admin/vigencia";
 import { esUuid } from "../../../../../modules/academia/admin/validacion";
 import { leerRetorno } from "../../../../../modules/academia/admin/listados";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
-import { anularPago, aplicarPago, corregirAplicacion, observarPago } from "../../../../../modules/finanzas/cobros/acciones";
+import { exigirArea } from "../../../../../modules/areas/areas";
+import { EtiquetaArea } from "../../../../../modules/areas/selector-area";
+import { anularDevolucion, anularPago, aplicarPago, corregirAplicacion, devolverDinero, observarPago } from "../../../../../modules/finanzas/cobros/acciones";
 import { cerrarComprobante, reabrirComprobante, vincularComprobante } from "../../../../../modules/finanzas/cobros/acciones-cobro";
 import { RevisionCobro } from "../../../../../modules/finanzas/cobros/revision-cobro";
-import { alumnosDeFamilia, vistaCobro, historialCargos, obtenerConfirmacion, obtenerPago, vistaAnulacion } from "../../../../../modules/finanzas/cobros/datos";
+import { alumnosDeFamilia, vistaCobro, historialCargos, obtenerConfirmacion, obtenerPago, vistaAnulacion, devolucionesDePago } from "../../../../../modules/finanzas/cobros/datos";
 import { registrarPagoEnCuenta } from "../../../../../modules/finanzas/caja/acciones";
 import { listarCuentas, movimientoDePago } from "../../../../../modules/finanzas/caja/datos";
 import { describirPeriodo, disponiblePago, numeroRecibo, saldoCargo, textoEstadoPago, textoMedio, textoOrigenAplicacion } from "../../../../../modules/finanzas/cobros/saldos";
@@ -25,18 +26,24 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
   const { id } = await params;
   const { volver, hecho, siguiente } = await searchParams;
   const retorno = leerRetorno(typeof volver === "string" ? volver : undefined);
-  const { supabase } = await exigirAdministrador(`/admin/pagos/${id}`);
+  const { supabase, areas } = await exigirArea(`/admin/pagos/${id}`);
   if (!esUuid(id)) notFound();
   const pago = await obtenerPago(supabase, id);
   if (!pago) notFound();
+  // La ficha usa el área del propio pago, no la que se esté viendo en el menú.
+  const area = areas.find((a) => a.id === pago.area_id);
+  if (!area) notFound();
+  const puedeGestionar = area.nivel === "gestion";
+  const esNota = pago.medio === "nota_credito";
+  const devoluciones = await devolucionesDePago(supabase, pago.id);
   const confirmacion = await obtenerConfirmacion(supabase, pago.id);
   const alumnos = pago.estado === "validado" ? await alumnosDeFamilia(supabase, pago.familia_id) : [];
   const nombreAlumno = new Map(alumnos.map((a) => [a.id, a.nombre]));
   // La base filtra los cargos abiertos de los alumnos y los de tienda de la cuenta.
   const abiertos = await Promise.all([
-    ...alumnos.map((a) => historialCargos(supabase, { alumno: a.id, abiertos: true, extra: 100 })),
+    ...alumnos.map((a) => historialCargos(supabase, { alumno: a.id, abiertos: true, extra: 100, area: area.id })),
     ...(pago.estado === "validado"
-      ? [historialCargos(supabase, { tiendaFamilia: pago.familia_id, abiertos: true, extra: 100 })]
+      ? [historialCargos(supabase, { tiendaFamilia: pago.familia_id, abiertos: true, extra: 100, area: area.id })]
       : []),
   ]);
   const pendientes = abiertos
@@ -46,12 +53,12 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
   const corregidas = new Set(pago.aplicaciones.map((a) => a.corrige_id).filter(Boolean));
   const [enCuenta, cuentas] =
     pago.estado === "validado"
-      ? await Promise.all([movimientoDePago(supabase, pago.id), listarCuentas(supabase)])
+      ? await Promise.all([movimientoDePago(supabase, pago.id), listarCuentas(supabase, area.id)])
       : pago.estado === "en_revision"
-        ? [null, await listarCuentas(supabase)]
+        ? [null, await listarCuentas(supabase, area.id)]
         : [null, []];
   // T027: la revisión se hace en una sola pantalla con lo que pidió la familia.
-  const vista = pago.estado === "en_revision" ? await vistaCobro(supabase, pago.familia_id, pago.id) : null;
+  const vista = pago.estado === "en_revision" && puedeGestionar ? await vistaCobro(supabase, pago.familia_id, pago.id) : null;
   // Pagos de oficina de la misma familia y medio a los que se puede vincular.
   const candidatos =
     pago.estado === "en_revision" && pago.origen === "familia"
@@ -60,6 +67,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
             .from("pagos")
             .select("id, importe_centavos, fecha_pago, referencia, recibo_numero")
             .eq("familia_id", pago.familia_id)
+            .eq("area_id", area.id)
             .eq("origen", "administracion")
             .eq("estado", "validado")
             .eq("medio", pago.medio)
@@ -75,16 +83,17 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
   const mime = pago.estado === "en_revision" && pago.nombre_original
     ? ((await supabase.from("pagos").select("tipo_mime").eq("id", pago.id).single()).data?.tipo_mime as string | null)
     : null;
-  const efectos = pago.estado === "validado" ? await vistaAnulacion(supabase, pago.id) : null;
+  const efectos = pago.estado === "validado" && puedeGestionar ? await vistaAnulacion(supabase, pago.id) : null;
   const movimientoAnulado = pago.estado === "anulado" ? await movimientoDePago(supabase, pago.id, { incluirRevertidos: true }) : null;
-  const destinos = cuentas.filter((c) => c.archivado_en === null && c.tipo === (pago.medio === "efectivo" ? "caja" : "banco"));
+  const abiertas = cuentas.filter((c) => c.archivado_en === null);
+  const destinos = abiertas.filter((c) => c.tipo === (pago.medio === "efectivo" ? "caja" : "banco"));
 
   return (
     <main className="shell admin-page">
       <Link className="back-link" href={retorno?.href ?? (pago.estado === "en_revision" ? "/admin/pagos" : `/admin/pagos?estado=${pago.estado}`)}>
         {retorno?.texto ?? "Volver a pagos"}
       </Link>
-      {hecho === "comprobante" || hecho === "oficina" || hecho === "vinculado" || hecho === "reabierto" ? (
+      {hecho === "comprobante" || hecho === "oficina" || hecho === "vinculado" || hecho === "reabierto" || hecho === "nota" ? (
         <section className="admin-card revision-hecha" role="status" aria-labelledby="pago-hecho">
           <h2 id="pago-hecho">
             {
@@ -93,10 +102,11 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                 oficina: "Pago registrado y aplicado.",
                 vinculado: "Comprobante vinculado. No se creó otro ingreso ni otro recibo.",
                 reabierto: "El comprobante volvió a «Por revisar».",
+                nota: "Nota de crédito creada. No entró dinero.",
               }[hecho]
             }
           </h2>
-          {pago.recibo_numero !== null && (hecho === "comprobante" || hecho === "oficina") ? <p>Recibo {numeroRecibo(pago.recibo_numero)}. La familia ya ve el resultado.</p> : null}
+          {pago.recibo_numero !== null && (hecho === "comprobante" || hecho === "oficina") ? <p>Recibo {numeroRecibo(pago.recibo_numero)}. La cuenta ya ve el resultado.</p> : null}
           {pago.estado === "validado" && !enCuenta && (hecho === "comprobante" || hecho === "oficina") ? (
             <p>El ingreso en Caja y bancos quedó pendiente, con el motivo que escribiste.</p>
           ) : null}
@@ -115,8 +125,10 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
       <div className="admin-heading">
         <div>
           <h1>
+            {esNota ? "Nota de crédito · " : ""}
             {pago.familia} · {formatMxn(pago.importe_centavos ?? pago.importe_declarado_centavos)}
           </h1>
+          <EtiquetaArea area={area} />
           <p className="admin-lead">
             {textoMedio[pago.medio]} del {formatearDia(pago.fecha_pago)}
             {pago.referencia ? ` · ${pago.referencia}` : ""}
@@ -150,7 +162,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
             )}
           </section>
           <section className="admin-card revision-panel" aria-labelledby="pago-revision">
-            <h2 id="pago-revision">{vista.propuesta ? "Lo que pidió la familia" : "Reparto"}</h2>
+            <h2 id="pago-revision">{vista.propuesta ? "Lo que pidió la cuenta" : "Reparto"}</h2>
             <RevisionCobro
               modo="comprobante"
               vista={vista}
@@ -182,7 +194,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                   </div>
                   <div className="field">
                     <label htmlFor="vincular-explicacion">
-                      Mensaje para la familia <span className="opcional">(opcional)</span>
+                      Mensaje para la cuenta <span className="opcional">(opcional)</span>
                     </label>
                     <textarea id="vincular-explicacion" name="explicacion" rows={2} maxLength={300} />
                   </div>
@@ -190,11 +202,11 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
               </details>
             ) : null}
             <details className="revision-observar">
-              <summary>Pedir corrección a la familia</summary>
-              <p className="field-help">Úsalo si el comprobante no se lee, no corresponde o le falta un dato. La familia verá tu mensaje y podrá enviar otro; no se aplica nada.</p>
+              <summary>Pedir corrección</summary>
+              <p className="field-help">Úsalo si el comprobante no se lee, no corresponde o le falta un dato. La cuenta verá tu mensaje y podrá enviar otro; no se aplica nada.</p>
               <FormularioAccion accion={observarPago.bind(null, pago.id)} boton="Pedir corrección" enviando="Enviando…" variante="secundario" etiqueta="Pedir corrección del pago">
                 <div className="field">
-                  <label htmlFor="observar-texto">Qué debe corregir la familia</label>
+                  <label htmlFor="observar-texto">Qué debe corregir</label>
                   <textarea id="observar-texto" name="observacion" rows={2} maxLength={maximoObservacion} required />
                 </div>
               </FormularioAccion>
@@ -203,7 +215,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
         </div>
       ) : null}
 
-      {pago.estado === "vinculado" ? (
+      {pago.estado === "vinculado" && puedeGestionar ? (
         <section className="admin-card admin-block" aria-labelledby="pago-reabrir">
           <h2 id="pago-reabrir">Volver a revisar</h2>
           <p className="admin-fact">Úsalo si el vínculo fue un error o si se anuló el pago de oficina. El comprobante vuelve a «Por revisar».</p>
@@ -222,7 +234,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
           <p className="admin-fact">
             {pago.estado === "anulado"
               ? "Este pago se anuló. Si el dinero sí llegó, abre cada comprobante y vuelve a revisarlo."
-              : "La familia envió estos comprobantes por el mismo dinero."}
+              : "La cuenta envió estos comprobantes por el mismo dinero."}
           </p>
           <ul className="document-list">
             {vinculados.map((v) => (
@@ -242,7 +254,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
           <h2 id="pago-datos">Datos</h2>
           <ul className="admin-history" aria-label="Datos del pago">
             <li>
-              <strong>Declarado por {pago.origen === "familia" ? "la familia" : "la administración"}</strong>
+              <strong>{esNota ? "Importe de la nota" : `Declarado por ${pago.origen === "familia" ? "la cuenta" : "la administración"}`}</strong>
               <span>{formatMxn(pago.importe_declarado_centavos)}</span>
             </li>
             <li>
@@ -265,6 +277,12 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                   <strong>Aplicado</strong>
                   <span>{formatMxn(pago.aplicado)}</span>
                 </li>
+                {pago.devuelto > 0 ? (
+                  <li>
+                    <strong>Devuelto</strong>
+                    <span>{formatMxn(pago.devuelto)}</span>
+                  </li>
+                ) : null}
                 <li>
                   <strong>Saldo a favor</strong>
                   <span>{formatMxn(disponible)}</span>
@@ -272,7 +290,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
               </>
             ) : null}
           </ul>
-          {pago.estado === "validado" && (!enCuenta || (disponible > 0 && pendientes.length > 0)) ? (
+          {pago.estado === "validado" && !esNota && puedeGestionar && (!enCuenta || (disponible > 0 && pendientes.length > 0)) ? (
             <p className="admin-fact">
               {disponible > 0 && pendientes.length > 0 ? (
                 <>Hay saldo a favor y cargos pendientes. <a href="#pago-aplicar">Aplicar a un cargo</a>. </>
@@ -286,11 +304,11 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                 Comprobante: {pago.nombre_original}
               </a>
             ) : (
-              <span>Sin comprobante en la plataforma.</span>
+              <span>{esNota ? `Motivo: ${pago.referencia ?? ""}` : "Sin comprobante en la plataforma."}</span>
             )}
             {pago.recibo_numero !== null ? (
               <a href={`/recibos/${pago.id}`} target="_blank" rel="noopener">
-                Recibo {numeroRecibo(pago.recibo_numero)}
+                {esNota ? "Ver la nota" : "Recibo"} {numeroRecibo(pago.recibo_numero)}
               </a>
             ) : null}
           </p>
@@ -336,7 +354,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
         </section>
 
 
-        {pago.estado === "validado" ? (
+        {pago.estado === "validado" && puedeGestionar ? (
           <section className="admin-card" aria-labelledby="pago-aplicar">
             <h2 id="pago-aplicar">Aplicar a un cargo</h2>
             {disponible === 0 ? (
@@ -354,7 +372,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                     </option>
                     {pendientes.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.origen === "tienda"
+                        {c.origen !== "academia"
                           ? c.plan_nombre
                           : `${nombreAlumno.get(c.alumno_id ?? "")} · ${c.plan_nombre} · ${describirPeriodo(c.periodo_desde, c.periodo_hasta)}`}{" "}
                         · pendiente{" "}
@@ -364,7 +382,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                   </select>
                 </div>
                 <div className="field">
-                  <label htmlFor="aplicar-importe">Importe a aplicar en USD</label>
+                  <label htmlFor="aplicar-importe">Importe a aplicar</label>
                   <input id="aplicar-importe" name="importe" inputMode="decimal" required autoComplete="off" />
                   <span className="field-help">Disponible: {formatMxn(disponible)}. Puedes aplicar una parte y dejar el resto a favor.</span>
                 </div>
@@ -373,7 +391,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
           </section>
         ) : null}
 
-        {pago.estado === "validado" ? (
+        {pago.estado === "validado" && !esNota ? (
           <section className="admin-card" aria-labelledby="pago-caja">
             <h2 id="pago-caja">Caja o banco</h2>
             {enCuenta ? (
@@ -381,6 +399,8 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                 Registrado en <strong>{enCuenta.cuenta}</strong> el {formatearDia(enCuenta.fecha)} por {formatMxn(enCuenta.importe_centavos)}.{" "}
                 <Link href={`/admin/caja-bancos/movimientos/${enCuenta.id}`}>Ver el movimiento</Link>
               </p>
+            ) : !puedeGestionar ? (
+              <p className="empty-note">Todavía no se registra en caja o banco.</p>
             ) : destinos.length === 0 ? (
               <p className="empty-note">Crea una {pago.medio === "efectivo" ? "caja" : "cuenta bancaria"} en Caja y bancos para registrar este pago.</p>
             ) : (
@@ -411,14 +431,100 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
           </section>
         ) : null}
 
+        {pago.estado === "validado" && !esNota && puedeGestionar && disponible > 0 ? (
+          <section className="admin-card" aria-labelledby="pago-devolver">
+            <h2 id="pago-devolver">Devolver dinero</h2>
+            {abiertas.length === 0 ? (
+              <p className="empty-note">Crea una cuenta en Caja y bancos para registrar la salida.</p>
+            ) : (
+              <details className="admin-details">
+                <summary>Devolver saldo a favor ({formatMxn(disponible)})</summary>
+                <FormularioAccion accion={devolverDinero.bind(null, pago.id)} boton="Registrar devolución" enviando="Registrando…" etiqueta="Devolver dinero" limpiarAlGuardar>
+                  <input type="hidden" name="clave" value={randomUUID()} />
+                  <div className="field-pair">
+                    <div className="field">
+                      <label htmlFor="devolver-importe">Importe</label>
+                      <input id="devolver-importe" name="importe" inputMode="decimal" autoComplete="off" required />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="devolver-fecha">Fecha</label>
+                      <input id="devolver-fecha" name="fecha" type="date" min={pago.fecha_pago} max={hoyEnQuito()} defaultValue={hoyEnQuito()} required />
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="devolver-cuenta">Sale de</label>
+                    <select id="devolver-cuenta" name="cuenta" required defaultValue={destinos[0]?.id ?? ""}>
+                      <option value="" disabled>
+                        Elige la cuenta
+                      </option>
+                      {abiertas.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.nombre}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="devolver-motivo">Motivo</label>
+                    <input id="devolver-motivo" name="motivo" maxLength={maximoMotivo} required autoComplete="off" />
+                  </div>
+                </FormularioAccion>
+              </details>
+            )}
+          </section>
+        ) : null}
+
+        {devoluciones.length > 0 ? (
+          <section className="admin-card admin-card-wide" aria-labelledby="pago-devoluciones">
+            <h2 id="pago-devoluciones">Devoluciones</h2>
+            <ul className="admin-history acuerdos-lista" aria-label="Devoluciones del pago">
+              {devoluciones.map((d) => (
+                <li key={d.id}>
+                  <div>
+                    <strong>
+                      {formatMxn(d.importe_centavos)} · {formatearDia(d.fecha)}
+                      {d.anulada_en ? <span className="estado-tag" data-tono="peligro">Anulada</span> : null}
+                    </strong>
+                    <span className="acuerdo-detalle">
+                      {d.motivo}
+                      {d.motivo_anulacion ? ` · Anulada: ${d.motivo_anulacion}` : ""}
+                      {" · "}
+                      <Link href={`/admin/caja-bancos/movimientos/${d.movimiento_id}`}>Ver el movimiento</Link>
+                    </span>
+                  </div>
+                  {!d.anulada_en && puedeGestionar ? (
+                    <details className="admin-details">
+                      <summary>Anular</summary>
+                      <FormularioAccion
+                        accion={anularDevolucion.bind(null, d.id)}
+                        boton="Anular devolución"
+                        enviando="Anulando…"
+                        variante="secundario"
+                        etiqueta={`Anular devolución de ${formatMxn(d.importe_centavos)}`}
+                        className="admin-inline"
+                      >
+                        <input type="hidden" name="clave" value={randomUUID()} />
+                        <div className="field field-grow">
+                          <label htmlFor={`devolucion-${d.id}`}>Motivo</label>
+                          <input id={`devolucion-${d.id}`} name="motivo" maxLength={maximoMotivo} required />
+                        </div>
+                      </FormularioAccion>
+                    </details>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         {efectos ? (
           <section className="admin-card admin-card-wide" aria-labelledby="pago-anular">
             <h2 id="pago-anular">Anular la validación</h2>
             <details className="admin-details">
-              <summary>Anular este pago por error de validación</summary>
+              <summary>{esNota ? "Anular esta nota de crédito" : "Anular este pago por error de validación"}</summary>
               <p className="admin-fact">
-                Anula solo si el pago se validó por error: el dinero no llegó, era de otra familia o se validó dos veces. Si hay que devolver dinero
-                que sí llegó, no lo anules.
+                Anula solo si el pago se validó por error: el dinero no llegó, era de otra cuenta o se validó dos veces. Si hay que devolver dinero
+                que sí llegó, no lo anules: usa «Devolver dinero».
               </p>
               <h3 className="section-title">Qué va a pasar</h3>
               <ul className="admin-history" aria-label="Efectos de la anulación">
@@ -453,7 +559,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                 </li>
               </ul>
               <p className="admin-fact">
-                El recibo {numeroRecibo(pago.recibo_numero!)} quedará marcado como anulado, y lo que se reabre seguirá pendiente hasta que la familia
+                El recibo {numeroRecibo(pago.recibo_numero!)} quedará marcado como anulado, y lo que se reabre seguirá pendiente hasta que la cuenta
                 pague.
               </p>
               <FormularioAccion accion={anularPago.bind(null, pago.id)} boton="Anular pago" enviando="Anulando…" etiqueta="Anular pago">
@@ -497,7 +603,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                         {!esCorreccion && corregidas.has(a.id) ? " · Corregida" : ""}
                       </span>
                     </div>
-                    {!esCorreccion && !corregidas.has(a.id) && pago.estado === "validado" ? (
+                    {!esCorreccion && !corregidas.has(a.id) && pago.estado === "validado" && puedeGestionar ? (
                       <details className="admin-details">
                         <summary>Corregir</summary>
                         <FormularioAccion
