@@ -1,3 +1,4 @@
+import { diaEnMexico } from "../../../../../modules/actividad/calendario/fechas";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -143,7 +144,7 @@ export default async function AlumnoAdminPage({ params, searchParams }: PageProp
         <dl className="datos">
           {dato("Categoría", alumno.categoria)}
           {dato("Edad", anios === null ? "" : `${anios} años`)}
-          {dato("Inscrito desde", alumno.inscripcion ? formatearDia(alumno.inscripcion.desde) : "")}
+          {dato("Inscrito desde", alumno.inscripcion ? formatearDia(diaEnMexico(alumno.inscripcion.desde)) : "")}
           {dato("Contacto de emergencia", [datos.emergencia_nombre, datos.emergencia_telefono].filter(Boolean).join(" · "))}
         </dl>
 

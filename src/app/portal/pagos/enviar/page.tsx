@@ -88,7 +88,7 @@ export default async function EnviarComprobantePage({ searchParams }: PageProps<
         </p>
         <h1>¿A quién le pagaste?</h1>
         <p className="admin-lead">Cada área tiene sus propios datos de pago. Elige la que recibió tu transferencia.</p>
-        <ul className="filas">
+        <ul className="renglones">
           {cuentas.map((c) => (
             <li key={c.area.id} data-area={c.area.clave}>
               <Link href={enlace({ familia: familia.id, area: c.area.id })}>

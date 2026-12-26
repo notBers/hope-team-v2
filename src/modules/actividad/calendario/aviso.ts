@@ -8,6 +8,8 @@ import { textoTipo, type Tipo } from "./validacion";
 export type Novedad = "programada" | "cambio" | "cancelada";
 
 export function etiquetaSesion(s: { tipo: Tipo; titulo: string | null }): string {
+  // «Rodada del sábado» ya dice que es una rodada.
+  if (s.titulo?.toLowerCase().startsWith(textoTipo[s.tipo].toLowerCase())) return s.titulo;
   return s.titulo ? `${textoTipo[s.tipo]} · ${s.titulo}` : textoTipo[s.tipo];
 }
 

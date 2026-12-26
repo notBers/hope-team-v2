@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { SesionAgenda } from "./datos";
 import { etiquetaSesion } from "./aviso";
+import { textoTipo } from "./validacion";
 import { diaCorto, diaEnMexico, diasDeSemana, hoyEnMexico, lunesDe, nombreDia, rangoHoras, semanasDelMes, sumarDias } from "./fechas";
 import { diasAgenda, moverFecha, rutaCalendario, sesionesDelDia, textoVista, tituloVista, type FiltrosCalendario, type Vista } from "./vista";
 
@@ -62,22 +63,23 @@ export function LugarSesion({ sesion }: { sesion: SesionAgenda }) {
   );
 }
 
-function Fila({ s, enlace }: { s: SesionAgenda; enlace?: (id: string) => string }) {
-  const titulo = etiquetaSesion(s);
+function Fila({ s, enlace, variosAlumnos }: { s: SesionAgenda; enlace?: (id: string) => string; variosAlumnos: boolean }) {
+  const titulo = s.titulo ?? textoTipo[s.tipo];
   const cancelada = s.estado === "cancelada";
   return (
-    <li className={`cal-fila${cancelada ? " es-cancelada" : ""}`}>
+    <li className={`cal-fila${cancelada ? " es-cancelada" : ""}`} data-tipo={s.tipo}>
       <p className="cal-hora">{rangoHoras(s.inicio, s.fin)}</p>
       <div>
         <h4>{enlace ? <Link href={enlace(s.id)}>{titulo}</Link> : titulo}</h4>
         <EstadoSesion sesion={s} />
         <p className="cal-meta">
+          {s.titulo ? <strong className="cal-tipo">{textoTipo[s.tipo]}</strong> : null}
           {s.categorias.length ? s.categorias.join(", ") : "Todo el equipo"}
           {s.entrenador ? ` · ${s.entrenador}` : ""}
         </p>
         <LugarSesion sesion={s} />
         {s.descripcion ? <p className="cal-meta">{s.descripcion}</p> : null}
-        {s.alumnos?.length ? <p className="cal-meta">Para: {s.alumnos.join(", ")}</p> : null}
+        {s.alumnos && s.alumnos.length > 0 && variosAlumnos ? <p className="cal-meta">Para: {s.alumnos.join(", ")}</p> : null}
         {cancelada && s.motivo_cancelacion ? <p className="cal-meta">Motivo: {s.motivo_cancelacion}</p> : null}
       </div>
     </li>
@@ -99,6 +101,7 @@ export function ListaDias({ dias, sesiones, enlace, mostrarVacios = false, vacio
     for (const s of delDia) vistas.add(s.id);
     return { dia, delDia };
   });
+  const variosAlumnos = new Set(sesiones.flatMap((s) => s.alumnos ?? [])).size > 1;
   if (vistas.size === 0) return <p className="empty-note">{vacio}</p>;
   return (
     <ol className="cal-dias">
@@ -106,13 +109,17 @@ export function ListaDias({ dias, sesiones, enlace, mostrarVacios = false, vacio
         .filter((b) => mostrarVacios || b.delDia.length > 0)
         .map(({ dia, delDia }) => (
           <li key={dia} className={dia === hoyEnMexico() ? "es-hoy" : undefined}>
-            <h3>{nombreDia(dia)}</h3>
+            <h3 aria-label={nombreDia(dia)}>
+              <b aria-hidden="true">{Number(dia.slice(8))}</b>
+              <span aria-hidden="true">{nombreDia(dia).split(",")[0]}</span>
+              <small aria-hidden="true">{nombreDia(dia).split(" de ")[1]}</small>
+            </h3>
             {delDia.length === 0 ? (
               <p className="cal-libre">Sin actividades</p>
             ) : (
               <ul aria-label={nombreDia(dia)}>
                 {delDia.map((s) => (
-                  <Fila key={s.id} s={s} enlace={enlace} />
+                  <Fila key={s.id} s={s} enlace={enlace} variosAlumnos={variosAlumnos} />
                 ))}
               </ul>
             )}

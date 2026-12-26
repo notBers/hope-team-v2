@@ -111,7 +111,7 @@ export async function editarVariante(varianteId: string, productoId: string, _pr
     p_nombre: leido.datos.nombre,
     p_precio_centavos: leido.datos.precio,
     p_existencias: null,
-    p_sku: leido.datos.sku,
+    p_sku: leido.datos.sku ?? "",
   });
   if (fallo) return error(mensajeDeError(fallo));
   revalidarTienda(productoId);
@@ -125,6 +125,37 @@ export async function archivarVariante(varianteId: string, productoId: string, a
   if (fallo) return error(mensajeDeError(fallo));
   revalidarTienda(productoId);
   return ok(archivar ? "Variante archivada." : "Variante restaurada.");
+}
+
+export async function fijarMinimo(varianteId: string, productoId: string, _previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  if (!esUuid(varianteId) || !esUuid(productoId)) return error("La variante no es válida.");
+  const minimo = Number(limpiarTexto(form.get("minimo")));
+  if (limpiarTexto(form.get("minimo")) === "" || !Number.isInteger(minimo) || minimo < 0 || minimo > 1000) return error("El mínimo va de 0 a 1000 piezas.");
+  const supabase = await createSupabaseServerClient();
+  const { error: fallo } = await supabase.rpc("admin_fijar_minimo_variante", { p_variante: varianteId, p_minimo: minimo });
+  if (fallo) return error(mensajeDeError(fallo));
+  revalidarTienda(productoId);
+  return ok("Mínimo guardado.");
+}
+
+export async function guardarCategoria(id: string | null, _previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  if (id !== null && !esUuid(id)) return error("La categoría no es válida.");
+  const nombre = limpiarTexto(form.get("nombre"));
+  if (nombre === "" || nombre.length > 60) return error("Escribe un nombre de hasta 60 caracteres.");
+  const supabase = await createSupabaseServerClient();
+  const { error: fallo } = await supabase.rpc("admin_guardar_categoria_producto", { p_id: id, p_nombre: nombre, p_orden: null });
+  if (fallo) return error(mensajeDeError(fallo));
+  revalidarTienda();
+  return ok("Categoría guardada.");
+}
+
+export async function archivarCategoria(id: string): Promise<EstadoFormulario> {
+  if (!esUuid(id)) return error("La categoría no es válida.");
+  const supabase = await createSupabaseServerClient();
+  const { error: fallo } = await supabase.rpc("admin_archivar_categoria_producto", { p_id: id, p_archivar: true });
+  if (fallo) return error(mensajeDeError(fallo));
+  revalidarTienda();
+  return ok("Categoría archivada.");
 }
 
 export async function ajustarExistencias(varianteId: string, productoId: string, _previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {

@@ -24,6 +24,7 @@ for (const [rol, lista] of porRol) {
       const desborde = await pagina.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       const nombre = `${rol}${ruta.replace(/[/?=&]/g, "_")}-${ancho}.png`;
       await pagina.screenshot({ path: `${carpeta}/${nombre}`, fullPage: true });
+      if (await pagina.getByText(/No se pudo cargar|Application error/).count()) console.log(`[${rol}] error visible en ${ruta}`);
       console.log(r?.status(), pagina.url().replace(url, ""), ancho, desborde > 0 ? `DESBORDE ${desborde}` : "");
     }
   }

@@ -184,6 +184,9 @@ h3, .admin-card h3, .document-heading h3 { font-family: var(--familia); font-siz
 [data-tono="peligro"], .is-observada, .is-cancelada, .cargo-vencido, .cargo-anulado, .pedido-cancelado, .emision-fallido, .pago-anulado { --tono: var(--peligro); }
 [data-tono="oro"], .pedido-confirmado, .tarifa-programada .estado-tag { --tono: var(--oro); }
 [data-tono="acero"] { --tono: var(--acero); }
+.status-tag.pago-validado { --tono: var(--ok); }
+.status-tag.pago-en_revision { --tono: var(--oro); }
+.status-tag.pago-observado { --tono: var(--alerta); }
 .cobro-atraso, .con-error { color: var(--peligro); }
 
 details { margin-top: 12px; }
@@ -229,3 +232,6 @@ summary { min-height: 40px; border-radius: var(--radio); font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+/* Una etiqueta que sigue a un texto necesita aire. */
+:is(h1, h2, h3, .plan-tarifas p, .emision-planes p) > :is(.status-tag, .estado-tag) { margin-inline-start: 10px; }
+summary.secondary-action { padding-inline: 16px; }

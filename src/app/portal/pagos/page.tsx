@@ -266,7 +266,7 @@ function CuentaArea({
       {cargos.length === 0 ? (
         <p className="empty-note">Al corriente: no hay cargos por pagar en esta cuenta.</p>
       ) : (
-        <ul className="filas" aria-label={`Cargos por pagar a ${resumen.responsable}`}>
+        <ul className="renglones" aria-label={`Cargos por pagar a ${resumen.responsable}`}>
           {cargos.map((c) => (
             <li key={c.cargo_id}>
               <div>

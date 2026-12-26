@@ -3,7 +3,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { FormularioAccion } from "../../../../modules/academia/admin/formulario-accion";
 import { exigirArea } from "../../../../modules/areas/areas";
-import { configurarTienda, crearProducto } from "../../../../modules/tienda/acciones";
+import { archivarCategoria, guardarCategoria, configurarTienda, crearProducto } from "../../../../modules/tienda/acciones";
 import { diasReserva, disponibles, listarCategorias, listarProductos } from "../../../../modules/tienda/datos";
 import { CamposProducto } from "../../../../modules/tienda/ui/campos-producto";
 import { FotoProducto } from "../../../../modules/tienda/ui/marcador";
@@ -135,6 +135,27 @@ export default async function TiendaAdminPage({ searchParams }: PageProps<"/admi
             <FormularioAccion accion={crearProducto} boton="Crear producto" enviando="Creando…" etiqueta="Nuevo producto">
               <CamposProducto categorias={categorias} />
               <p className="field-help">Después agregas variantes con SKU, precio y existencias.</p>
+            </FormularioAccion>
+          </section>
+          <section className="admin-card" aria-labelledby="categorias-titulo">
+            <h2 id="categorias-titulo">Categorías</h2>
+            {categorias.map((c) => (
+              <details key={c.id} className="admin-details">
+                <summary>{c.nombre}</summary>
+                <FormularioAccion accion={guardarCategoria.bind(null, c.id)} boton="Guardar" enviando="Guardando…" etiqueta={`Editar ${c.nombre}`}>
+                  <div className="field">
+                    <label htmlFor={`cat-${c.id}`}>Nombre</label>
+                    <input id={`cat-${c.id}`} name="nombre" maxLength={60} required defaultValue={c.nombre} />
+                  </div>
+                </FormularioAccion>
+                <FormularioAccion accion={archivarCategoria.bind(null, c.id)} boton="Archivar" enviando="Archivando…" variante="secundario" etiqueta={`Archivar ${c.nombre}`} />
+              </details>
+            ))}
+            <FormularioAccion accion={guardarCategoria.bind(null, null)} boton="Agregar categoría" enviando="Agregando…" variante="secundario" etiqueta="Nueva categoría" limpiarAlGuardar>
+              <div className="field">
+                <label htmlFor="cat-nueva">Nueva categoría</label>
+                <input id="cat-nueva" name="nombre" maxLength={60} required />
+              </div>
             </FormularioAccion>
           </section>
           <section className="admin-card" aria-labelledby="reserva-titulo">

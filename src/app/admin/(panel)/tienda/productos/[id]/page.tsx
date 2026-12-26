@@ -8,8 +8,7 @@ import { formatearFecha } from "../../../../../../modules/academia/admin/vigenci
 import { exigirArea } from "../../../../../../modules/areas/areas";
 import { tiposFotoAceptados } from "../../../../../../modules/fotos/reglas";
 import { centavosATexto } from "../../../../../../modules/finanzas/cobros/validacion";
-import {
-  ajustarExistencias,
+import { fijarMinimo, ajustarExistencias,
   archivarProducto,
   archivarVariante,
   crearVariante,
@@ -147,6 +146,15 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
                     variante="secundario"
                     etiqueta={variantArchivada ? `Restaurar ${v.nombre}` : `Archivar ${v.nombre}`}
                   />
+                </details>
+                <details className="admin-details">
+                  <summary>Aviso de inventario bajo</summary>
+                  <FormularioAccion accion={fijarMinimo.bind(null, v.id, producto.id)} boton="Guardar mínimo" enviando="Guardando…" variante="secundario" etiqueta={`Mínimo de ${v.nombre}`}>
+                    <div className="field">
+                      <label htmlFor={`minimo-${v.id}`}>Avisar cuando queden</label>
+                      <input id={`minimo-${v.id}`} name="minimo" type="number" min={0} max={1000} required defaultValue={v.minimo} />
+                    </div>
+                  </FormularioAccion>
                 </details>
                 <details className="admin-details">
                   <summary>Ajustar existencias</summary>

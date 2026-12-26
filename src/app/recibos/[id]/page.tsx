@@ -101,7 +101,7 @@ export default async function ReciboPage({ params }: PageProps<"/recibos/[id]">)
       {aplicados.length === 0 ? (
         <p className="empty-note">{anulado ? "Sin aplicaciones vigentes: se compensaron al anular." : "Todavía no se aplicó a ningún cargo."}</p>
       ) : (
-        <ul className="filas" aria-label="Aplicación">
+        <ul className="renglones" aria-label="Aplicación">
           {aplicados.map((c) => (
             <li key={c.cargoId}>
               <div>
@@ -115,7 +115,7 @@ export default async function ReciboPage({ params }: PageProps<"/recibos/[id]">)
       {devueltas.length > 0 ? (
         <>
           <h2 className="section-title">Dinero devuelto</h2>
-          <ul className="filas" aria-label="Devoluciones">
+          <ul className="renglones" aria-label="Devoluciones">
             {devueltas.map((d) => (
               <li key={d.id}>
                 <div>

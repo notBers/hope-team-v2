@@ -172,7 +172,7 @@ export default async function MiPlanPage() {
         {porPagar.length === 0 ? (
           <p className="empty-note">No hay mensualidades por pagar.</p>
         ) : (
-          <ul className="filas">
+          <ul className="renglones">
             {porPagar.map((c) => (
               <li key={c.id}>
                 <Link href={`/portal/pagos/enviar?area=${c.area_id}&cargo=${c.id}`}>
@@ -198,7 +198,7 @@ export default async function MiPlanPage() {
         {solicitudes.data.length === 0 ? (
           <p className="empty-note">Todavía no has pedido servicios sueltos.</p>
         ) : (
-          <ul className="filas">
+          <ul className="renglones">
             {solicitudes.data.map((s) => (
               <li key={s.id}>
                 <div>

@@ -20,7 +20,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/tienda/i
     headers: {
       "Content-Type": "image/jpeg",
       "Content-Disposition": "inline",
-      "Cache-Control": "private, no-store",
+      "Cache-Control": "private, max-age=600",
       "X-Content-Type-Options": "nosniff",
       "Cross-Origin-Resource-Policy": "same-origin",
     },

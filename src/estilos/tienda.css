@@ -87,7 +87,7 @@
 /* Portada: una sola pieza a lo ancho. La foto se funde con el fondo por la izquierda. */
 .tnd-portada { position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: end; min-height: 340px; margin-bottom: 24px; background: #0a0806; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%); }
 .tnd-portada .tnd-foto { position: absolute; z-index: -1; inset: 0 0 0 40%; width: 60%; height: 100%; aspect-ratio: auto; background: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%); mask-image: linear-gradient(90deg, transparent, #000 40%); }
-.tnd-portada .tnd-foto img { object-position: 50% 38%; }
+.tnd-portada .tnd-foto img { object-position: 50% 22%; }
 .tnd-portada-texto { display: grid; gap: 8px; max-width: 460px; padding: 32px; }
 .tnd-portada-texto strong { font-size: clamp(32px, 4.2vw, 54px); line-height: 1; font-weight: 760; font-stretch: 116%; letter-spacing: -0.02em; text-wrap: balance; }
 .tnd-portada-texto > span { color: #cfd5d5; }

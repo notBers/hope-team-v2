@@ -1030,23 +1030,6 @@ summary:focus-visible {
   color: var(--tenue);
 }
 
-.status-tag.pago-en_revision {
-  background: var(--s3);
-  color: var(--texto);
-}
-
-.status-tag.pago-observado {
-  background: var(--oro);
-}
-
-.status-tag.pago-validado {
-  background: var(--ok-fondo);
-}
-
-.status-tag.pago-anulado {
-  background: var(--s3);
-}
-
 h1 .status-tag {
   margin-left: 12px;
   vertical-align: middle;

@@ -236,3 +236,11 @@
   .tll-columna .tll-concepto-tipo { display: grid; gap: 0; }
   .tll-columna .tll-concepto-subtotal { text-align: end; align-self: end; line-height: 42px; }
 }
+
+/* Pedir un servicio es la acción de la tarjeta: se lee como botón. */
+.tll-catalogo li > details { margin-top: 4px; }
+.tll-catalogo li > details > summary { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding-inline: 16px; border: 1px solid var(--linea-fuerte); font-weight: 600; }
+.tll-catalogo li > details[open] > summary { margin-bottom: 14px; border-color: var(--oro); }
+.tll-catalogo h3 { font-size: 18px; line-height: 24px; font-stretch: 110%; }
+.tll-catalogo h3 + p { margin: 0; }
+.admin-page > .tll-bloque + .tll-bloque { margin-top: 52px; }
