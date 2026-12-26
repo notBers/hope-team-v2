@@ -3,6 +3,8 @@
 -- historial de la administración y al de la familia. Todo se deshace al final.
 begin;
 create extension if not exists pgtap with schema extensions;
+-- El escenario compra en la tienda con cargos atrasados a propósito: aquí no aplica el bloqueo por adeudo (lo prueba servicios.test.sql).
+update public.areas_financieras set bloquea_vencidos = false where id = '0a000000-0000-4000-8000-000000000002';
 select no_plan();
 
 create function pg_temp.como(p_user text) returns void language sql as $$
@@ -21,7 +23,7 @@ $$;
 create function pg_temp.pendiente(p_cargo text) returns integer language sql stable security definer as $$
   select importe_centavos - privado.aplicado_a_cargo(id) from public.cargos where id = pg_temp.id(p_cargo)
 $$;
-create function pg_temp.credito(p_familia text) returns integer language sql stable security definer as $$ select privado.saldo_libre(pg_temp.id(p_familia), '0a000000-0000-4000-8000-000000000001') $$;
+create function pg_temp.credito(p_familia text) returns integer language sql stable security definer as $$ select privado.saldo_libre(pg_temp.id(p_familia), '0a000000-0000-4000-8000-000000000002') $$;
 create function pg_temp.huella(p text) returns text language sql immutable as $$ select md5(p) || md5(p || 'x') $$;
 -- Sube un archivo ficticio y lo envía como lo hace el servidor.
 create function pg_temp.enviar(p_nombre text, p_importe int, p_modo text, p_credito int, p_lineas jsonb, p_familia text default 'fam',
@@ -31,7 +33,7 @@ declare v record; v_ruta text := pg_temp.id(p_familia) || '/' || gen_random_uuid
 begin
   insert into storage.objects (bucket_id, name, metadata) values ('comprobantes-pagos', v_ruta, '{"mimetype":"application/pdf","size":2048}');
   select * into v from public.familia_enviar_comprobante(p_usuario, pg_temp.id(p_familia), v_ruta, p_nombre || '.pdf', p_importe, '2024-03-02',
-    'T27-' || p_nombre, pg_temp.huella(coalesce(p_archivo, p_nombre)), p_modo, p_credito, p_lineas, p_sustituye, coalesce(p_clave, gen_random_uuid()));
+    'T27-' || p_nombre, pg_temp.huella(coalesce(p_archivo, p_nombre)), p_modo, p_credito, p_lineas, p_sustituye, coalesce(p_clave, gen_random_uuid()), '0a000000-0000-4000-8000-000000000002');
   perform pg_temp.guardar(p_nombre, v.pago_id::text);
   return v.pago_id;
 end $$;
@@ -77,13 +79,13 @@ insert into public.familia_alumnos (familia_id, alumno_id, vigente_desde) values
 insert into public.matriculas (id, alumno_id)
 select ('97270000-0000-4000-8000-0000000000e' || k)::uuid, pg_temp.id(n)
 from (values (1, 'ana'), (2, 'luis'), (3, 'caro'), (4, 'beto')) v (k, n);
-insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('97270000-0000-4000-8000-0000000000b1', 'Plan T27', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
+insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('97270000-0000-4000-8000-0000000000b1', 'Plan T27', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000002');
 insert into public.tarifas (plan_id, importe_centavos, vigente_desde) values ('97270000-0000-4000-8000-0000000000b1', 6000, '2024-01-01');
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
 select ('97270000-0000-4000-8000-0000000000c' || k)::uuid, ('97270000-0000-4000-8000-0000000000e' || k)::uuid, '97270000-0000-4000-8000-0000000000b1', '2024-01-01' from generate_series(1, 4) k;
 
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 create function pg_temp.emitir(p_nombre text, p_k int, p_mes date, p_importe int default null) returns text language sql as $$
   select pg_temp.guardar(p_nombre, public.admin_emitir_cargo(('97270000-0000-4000-8000-0000000000c' || p_k)::uuid, p_mes,
     (p_mes + interval '1 month - 1 day')::date, p_mes + 4, p_importe, case when p_importe is not null then 'Importe de prueba' end, gen_random_uuid())::text)
@@ -111,7 +113,7 @@ select pg_temp.enviar('de_otra', 3000, 'cargos', 0, pg_temp.lineas('c_caro:3000'
 select pg_temp.enviar('propio', 2500, 'cargos', 0, pg_temp.lineas('c_ana:2500'));
 set local role authenticated;
 select pg_temp.como('97270000-0000-4000-8000-000000000001');
-create temp table vista_fam as select public.familia_destinos_pago(pg_temp.id('fam')) v;
+create temp table vista_fam as select public.familia_destinos_pago(pg_temp.id('fam'), '0a000000-0000-4000-8000-000000000002') v;
 grant select on vista_fam to authenticated;
 select is((select jsonb_array_length(v -> 'cargos') from vista_fam), 4, 'la familia ve sus tres mensualidades y su pedido');
 select is((select (e ->> 'en_revision_propio_centavos')::int from vista_fam, jsonb_array_elements(v -> 'cargos') e where e ->> 'cargo_id' = pg_temp.id('c_ana')::text),
@@ -122,16 +124,16 @@ select is((select (v ->> 'en_revision_centavos')::int from vista_fam), 2500, 'so
 select ok(not exists (select 1 from vista_fam, jsonb_array_elements(v -> 'cargos') e where e ->> 'cargo_id' = pg_temp.id('c_beto')::text),
   'no ve cargos de alumnos de otra familia');
 select is((select v -> 'familia' ->> 'nombre' from vista_fam), 'Familia T27', 'devuelve el nombre de su cuenta');
-select throws_ok($$select public.familia_destinos_pago(pg_temp.id('otra'))$$, '42501', 'No puedes enviar pagos para esa familia.', 'no lee la cuenta de otra familia');
-select throws_ok($$select public.familia_destinos_pago(null)$$, '42501', 'No puedes enviar pagos para esa familia.', 'sin cuenta no lee nada');
+select throws_ok($$select public.familia_destinos_pago(pg_temp.id('otra'), '0a000000-0000-4000-8000-000000000002')$$, '42501', 'No puedes enviar pagos para esa familia.', 'no lee la cuenta de otra familia');
+select throws_ok($$select public.familia_destinos_pago(null, '0a000000-0000-4000-8000-000000000002')$$, '42501', 'No puedes enviar pagos para esa familia.', 'sin cuenta no lee nada');
 select pg_temp.como('e1000000-0000-4000-8000-000000000001');
-select throws_ok($$select public.familia_destinos_pago(pg_temp.id('fam'))$$, '42501', 'No puedes enviar pagos para esa familia.', 'un entrenador no lee la cuenta');
+select throws_ok($$select public.familia_destinos_pago(pg_temp.id('fam'), '0a000000-0000-4000-8000-000000000002')$$, '42501', 'No puedes enviar pagos para esa familia.', 'un entrenador no lee la cuenta');
 reset role;
-select ok(not has_function_privilege('anon', 'public.familia_destinos_pago(uuid)', 'execute'), 'una visita no puede llamarla');
+select ok(not has_function_privilege('anon', 'public.familia_destinos_pago(uuid, uuid)', 'execute'), 'una visita no puede llamarla');
 
 -- ─── Vinculados en los historiales ─────────────────────────────────────────
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select pg_temp.guardar('oficina', (public.admin_cobrar(pg_temp.id('fam'), 'transferencia', '2024-03-02', 'OF-T27', 2500, 0, pg_temp.lineas('c_ana:2500:6000:2500'),
   pg_temp.id('banco'), '2024-03-02', null, null, null, 'Es otra transferencia', gen_random_uuid()) ->> 'pago_id'));
 create temp table cola as select public.admin_historial_pagos('en_revision', null, pg_temp.id('fam')) v;

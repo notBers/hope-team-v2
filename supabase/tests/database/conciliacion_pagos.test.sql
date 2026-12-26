@@ -201,7 +201,7 @@ select throws_ok(
 reset role;
 set local role authenticated;
 select pg_temp.como('d0000000-0000-4000-8000-000000000001');
-select throws_ok($$select privado.coincidencias_pago(null, null, null, null, null, null, null)$$, '42501', null,
+select throws_ok($$select privado.coincidencias_pago(null, null, null, null, null, null, null, null)$$, '42501', null,
   'ni la administración llama directamente a las funciones internas');
 reset role;
 

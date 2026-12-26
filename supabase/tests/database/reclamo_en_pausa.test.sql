@@ -67,7 +67,7 @@ begin
   insert into storage.objects (bucket_id, name, metadata) values ('comprobantes-pagos', v_ruta, '{"mimetype":"application/pdf","size":2048}');
   select pago_id into v from public.familia_enviar_comprobante('a0000000-0000-4000-8000-000000000001', '9e270000-0000-4000-8000-0000000000f1',
     v_ruta, 'pausa' || p_n || '.pdf', 6000, '2026-06-10', 'PAUSA-' || p_n, md5(p_n::text) || md5(p_n::text || 'x'),
-    p_modo, 0, p_lineas, null, gen_random_uuid());
+    p_modo, 0, p_lineas, null, gen_random_uuid(), '0a000000-0000-4000-8000-000000000001');
   return v;
 end $$;
 
@@ -84,7 +84,7 @@ select is(pg_temp.en_pausa('9e270000-0000-4000-8000-0000000000e2'), false, 'paus
 select is(pg_temp.motivo('9e270000-0000-4000-8000-000000000101'), 'esperar', 'pausar: el recordatorio del cargo en revisión espera en la cola');
 select is(pg_temp.motivo('9e270000-0000-4000-8000-000000000102'), null, 'pausar: el de fecha sale porque queda Lucía por pagar');
 select is(pg_temp.vista(), 6000, 'pausar: el recordatorio del portal reclama solo los MXN 60 de Lucía');
-select ok(pg_temp.texto() like '%MXN 60.00%', 'pausar: y su texto también');
+select ok(pg_temp.texto() like '%$60.00%', 'pausar: y su texto también');
 
 -- Configuración alternativa de D037: recordar aunque haya revisión.
 update privado.politicas_cobro set pausar_reclamos = false;

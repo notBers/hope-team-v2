@@ -21,7 +21,7 @@ grant execute on function pg_temp.como(text) to authenticated, anon;
 insert into auth.users (id, aud, role, email) values ('97100000-0000-4000-8000-0000000000c1', 'authenticated', 'authenticated', 'tienda.prueba@ejemplo.test');
 insert into public.familias (id, nombre) values ('97100000-0000-4000-8000-0000000000f1', 'Familia Tienda');
 insert into public.familia_miembros (familia_id, user_id) values ('97100000-0000-4000-8000-0000000000f1', '97100000-0000-4000-8000-0000000000c1');
-insert into public.cuentas_financieras (id, nombre, tipo, area_id) values ('97100000-0000-4000-8000-0000000000d1', 'Banco tienda', 'banco', '0a000000-0000-4000-8000-000000000001');
+insert into public.cuentas_financieras (id, nombre, tipo, area_id) values ('97100000-0000-4000-8000-0000000000d1', 'Banco tienda', 'banco', '0a000000-0000-4000-8000-000000000002');
 
 -- Atajos.
 create function pg_temp.lineas(variadic p text[]) returns jsonb language sql as $$
@@ -39,14 +39,14 @@ grant execute on function pg_temp.lineas(text[]), pg_temp.resumen(uuid), pg_temp
 select set_config('t.hoy', privado.hoy()::text, false);
 -- ─── Catálogo ──────────────────────────────────────────────────────────────
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select set_config('t.producto', public.admin_guardar_producto(null, 'Camiseta oficial', 'Camiseta de juego, roja.')::text, true);
 select set_config('t.m', public.admin_guardar_variante(null, current_setting('t.producto')::uuid, 'Talla M', 2500, 3)::text, true);
 select set_config('t.s', public.admin_guardar_variante(null, current_setting('t.producto')::uuid, 'Talla S', 1000, 10)::text, true);
 select set_config('t.gorra', public.admin_guardar_producto(null, 'Gorra', null)::text, true);
 select set_config('t.g', public.admin_guardar_variante(null, current_setting('t.gorra')::uuid, 'Única', 1200, 1)::text, true);
 select throws_ok(format($$select public.admin_guardar_variante(null, %L, 'Talla M', 100, 1)$$, current_setting('t.producto')),
-  'P0001', 'El producto ya tiene una variante con ese nombre.', 'variante repetida');
+  'P0001', 'El producto ya tiene esa variante, o el SKU está en uso.', 'variante repetida');
 select is((select count(*)::int from public.inventario_movimientos where variante_id = current_setting('t.m')::uuid and tipo = 'alta'), 1, 'el alta queda en inventario');
 
 -- ─── Permisos ──────────────────────────────────────────────────────────────
@@ -91,7 +91,7 @@ select results_eq(format($$select producto_nombre, variante_nombre, precio_centa
 -- El precio cambia: el pedido confirmado conserva su copia y la vista vieja no confirma.
 reset role;
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select public.admin_guardar_variante(current_setting('t.s')::uuid, null, 'Talla S', 1100, null);
 select pg_temp.como('97100000-0000-4000-8000-0000000000c1');
 select throws_ok(format($$select public.familia_confirmar_pedido('97100000-0000-4000-8000-0000000000f1', pg_temp.lineas(%L), 1000, gen_random_uuid())$$,
@@ -99,7 +99,7 @@ select throws_ok(format($$select public.familia_confirmar_pedido('97100000-0000-
 select is((select total_centavos from public.pedidos where id = current_setting('t.p1')::uuid), 4500, 'el pedido conserva su total');
 
 -- ─── 2. Transferencia del resto ────────────────────────────────────────────
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select set_config('t.pago1', public.admin_registrar_pago('97100000-0000-4000-8000-0000000000f1', 4500, current_setting('t.hoy')::date, 'transferencia', 'TIENDA-1', gen_random_uuid())::text, true);
 select public.admin_registrar_pago_en_cuenta(current_setting('t.pago1')::uuid, '97100000-0000-4000-8000-0000000000d1', current_setting('t.hoy')::date, gen_random_uuid());
 select throws_ok(format($$select public.admin_entregar_pedido(%L, gen_random_uuid())$$, current_setting('t.p1')),
@@ -131,7 +131,7 @@ select is((public.familia_cancelar_pedido(current_setting('t.p2')::uuid, current
 select throws_ok(format($$select public.familia_cancelar_pedido(%L, gen_random_uuid())$$, current_setting('t.p2')), 'P0001', 'El pedido ya está cancelado.', 'no se cancela dos veces');
 select is(pg_temp.saldo(), 1500, 'el crédito vuelve a quedar a favor');
 select is((pg_temp.resumen(current_setting('t.p2')::uuid)).pago, 'anulado', 'el cargo queda anulado');
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select is((select count(*)::int from public.inventario_movimientos where pedido_id = current_setting('t.p2')::uuid and tipo = 'liberacion'), 1, 'la reserva se libera una vez');
 select pg_temp.como('97100000-0000-4000-8000-0000000000c1');
 select is(pg_temp.disponible(current_setting('t.m')::uuid), 2, 'la unidad vuelve a estar disponible');
@@ -141,7 +141,7 @@ select is((select origen from public.aplicaciones_pago where cargo_id = (pg_temp
 -- ─── 4. Saldo total y anulación por error ──────────────────────────────────
 select set_config('t.p3', (public.familia_confirmar_pedido('97100000-0000-4000-8000-0000000000f1', pg_temp.lineas(current_setting('t.s') || ':1'), 1100, gen_random_uuid()) ->> 'pedido_id'), true);
 select is((pg_temp.resumen(current_setting('t.p3')::uuid)).pago, 'pagado', 'el saldo cubre todo y el pedido queda pagado');
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select public.admin_anular_pago(current_setting('t.pago2')::uuid, 'El efectivo no llegó a caja', gen_random_uuid());
 select is((pg_temp.resumen(current_setting('t.p3')::uuid)).pago, 'pendiente', 'anular el pago reabre el cargo del pedido');
 select is((pg_temp.resumen(current_setting('t.p3')::uuid)).revision, 'El pago que lo cubría se anuló: confirma la transferencia antes de entregar.', 'queda para revisión');
@@ -160,7 +160,7 @@ select throws_ok(format($$select public.familia_confirmar_pedido('97100000-0000-
 reset role;
 update public.pedidos set reserva_vence_en = now() - interval '1 minute' where id = current_setting('t.p5')::uuid;
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select is(pg_temp.disponible(current_setting('t.g')::uuid), 1, 'una reserva vencida no compromete la unidad');
 select set_config('t.tardio', public.admin_registrar_pago('97100000-0000-4000-8000-0000000000f1', 1200, current_setting('t.hoy')::date, 'transferencia', 'TARDIA', gen_random_uuid())::text, true);
 select throws_ok(format($$select public.admin_aplicar_pago(%L, %L, 1200, gen_random_uuid())$$, current_setting('t.tardio'), (pg_temp.resumen(current_setting('t.p5')::uuid)).cargo_id),
@@ -173,7 +173,7 @@ select is((select count(*)::int from public.inventario_movimientos where pedido_
 reset role;
 update public.pagos set revisado_en = now() + interval '1 second' where id = current_setting('t.tardio')::uuid;
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select alike((pg_temp.resumen(current_setting('t.p5')::uuid)).revision, 'Llegó una transferencia después de liberar la reserva%', 'la transferencia tardía pasa a revisión');
 select is(pg_temp.saldo(), 1200, 'y queda como saldo a favor');
 select is((pg_temp.resumen(current_setting('t.p2')::uuid)).revision, null, 'un pedido que la familia canceló no se marca por la transferencia');
@@ -198,7 +198,7 @@ select throws_ok($$select public.servicio_vencer_reservas()$$, '42501', null, 'u
 
 -- El programador (service_role) libera vencidas con su actor propio: un
 -- pedido que el saldo cubre solo en parte vence y devuelve lo aplicado.
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select set_config('t.cara', public.admin_guardar_variante(null, current_setting('t.gorra')::uuid, 'Edición especial', 5000, 1)::text, true);
 select pg_temp.como('97100000-0000-4000-8000-0000000000c1');
 select set_config('t.p6', (public.familia_confirmar_pedido('97100000-0000-4000-8000-0000000000f1',

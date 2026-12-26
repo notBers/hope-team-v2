@@ -148,7 +148,9 @@ reset role;
 select is((select count(*)::int from public.lotes_emision), 0, 'en pausa no crea lotes');
 set local role authenticated;
 select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000004');
 select public.admin_pausar_programador(false, 25);
+select pg_temp.como('d0000000-0000-4000-8000-000000000001');
 reset role;
 
 -- ─── Vista previa de enero ─────────────────────────────────────────────────

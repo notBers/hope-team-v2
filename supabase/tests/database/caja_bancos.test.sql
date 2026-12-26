@@ -191,7 +191,7 @@ select throws_ok($$select public.admin_corregir_movimiento(pg_temp.id('gasto'), 
 -- El pago B se corrige al 10 de enero: sigue contando una sola vez.
 select throws_ok($$select public.admin_corregir_movimiento(pg_temp.id('mov_b'), 'Fecha de acreditación', true, pg_temp.id('banco'), 'ingreso',
   '2025-01-10', null, null, 14000, gen_random_uuid())$$,
-  'P0001', 'El importe de un pago es el validado (MXN 150.00). Para otro importe hace falta revisar el pago.', 'el reemplazo de un pago conserva su importe');
+  'P0001', 'El importe de un pago es el validado ($150.00). Para otro importe hace falta revisar el pago.', 'el reemplazo de un pago conserva su importe');
 select throws_ok($$select public.admin_corregir_movimiento(pg_temp.id('mov_b'), 'A caja', true, pg_temp.id('caja'), null,
   '2025-01-10', null, null, null, gen_random_uuid())$$,
   'P0001', 'Una transferencia se registra en una cuenta bancaria.', 'el reemplazo de un pago respeta su medio');
@@ -348,7 +348,7 @@ select throws_ok($$select public.admin_reporte_financiero((now() at time zone 'A
 -- ─── Archivo de cuentas ────────────────────────────────────────────────────
 
 select throws_ok($$select public.admin_archivar_cuenta_financiera(pg_temp.id('caja'))$$, 'P0001',
-  'La cuenta tiene un saldo de MXN 62.00. Solo se archiva con saldo cero.', 'una cuenta con saldo no se archiva');
+  'La cuenta tiene un saldo de $62.00. Solo se archiva con saldo cero.', 'una cuenta con saldo no se archiva');
 select pg_temp.guardar('vacia', public.admin_crear_cuenta_financiera('Caja chica T011', 'caja')::text);
 select pg_temp.guardar('mov_vacia', public.admin_registrar_movimiento(pg_temp.id('vacia'), 'ingreso', '2025-03-01', 'Fondo inicial', null, 1000, gen_random_uuid())::text);
 select public.admin_corregir_movimiento(pg_temp.id('mov_vacia'), 'Fondo cancelado', false, null, null, null, null, null, null, gen_random_uuid());

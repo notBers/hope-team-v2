@@ -32,9 +32,9 @@ insert into public.envio_intentos (envio_id, numero, iniciado_por, iniciado_en, 
 select '98200000-0000-4000-8000-00000000000a', i, 'd0000000-0000-4000-8000-000000000001',
   timestamptz '2026-02-02 10:00:00+00' + i * interval '1 minute', timestamptz '2026-02-02 10:00:00+00' + i * interval '1 minute', 'fallido', 'Fallo simulado del canal.'
 from generate_series(1, 3) i;
--- Bordes de día en Quito: 04:59 UTC del 1 de marzo es el 28 de febrero.
-update public.envios set creado_en = timestamptz '2026-03-01 04:59:00+00' where id = '98200000-0000-4000-8000-000000000001';
-update public.envios set creado_en = timestamptz '2026-03-01 05:00:00+00' where id = '98200000-0000-4000-8000-000000000003';
+-- Bordes de día en Ciudad de México: 05:59 UTC del 1 de marzo es el 28 de febrero.
+update public.envios set creado_en = timestamptz '2026-03-01 05:59:00+00' where id = '98200000-0000-4000-8000-000000000001';
+update public.envios set creado_en = timestamptz '2026-03-01 06:00:00+00' where id = '98200000-0000-4000-8000-000000000003';
 
 set local role authenticated;
 select pg_temp.como('d0000000-0000-4000-8000-000000000001');
@@ -69,11 +69,11 @@ select ok(not exists (
   where (b.creado_en, b.id) > (a.creado_en, a.id)), 'en orden por hora e id, del más reciente al más antiguo');
 select is(jsonb_array_length(pg_temp.h(null, 'cola', null, null, 100, 1300) -> 'filas'), 0, 'una página fuera de rango viene vacía');
 
--- Días de Quito.
+-- Días de Ciudad de México.
 select ok(not exists (select 1 from jsonb_array_elements(pg_temp.h(null, 'cola', '2026-03-01', '2026-03-01', 100, 0) -> 'filas') f
-  where f ->> 'id' = '98200000-0000-4000-8000-000000000001'), 'las 23:59 de Quito del 28 de febrero no entran en marzo');
+  where f ->> 'id' = '98200000-0000-4000-8000-000000000001'), 'las 23:59 de Ciudad de México del 28 de febrero no entran en marzo');
 select ok(exists (select 1 from jsonb_array_elements(pg_temp.h(null, 'cola', '2026-03-01', '2026-03-01', 100, 0) -> 'filas') f
-  where f ->> 'id' = '98200000-0000-4000-8000-000000000003'), 'la medianoche de Quito del 1 de marzo sí');
+  where f ->> 'id' = '98200000-0000-4000-8000-000000000003'), 'la medianoche de Ciudad de México del 1 de marzo sí');
 
 -- Intentos de cada envío, en orden.
 select is((select f -> 'historial' from jsonb_array_elements(pg_temp.h('fallido', 'nandu', null, null, 100, 0) -> 'filas') f

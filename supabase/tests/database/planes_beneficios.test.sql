@@ -13,7 +13,7 @@ insert into ids values
   ('tomas', 'b0000000-0000-4000-8000-0000000000a1'),
   ('beca_lucia', 'f2000000-0000-4000-8000-000000000001'),
   ('plan_mateo', 'f1000000-0000-4000-8000-000000000001'),
-  ('grupo_12b', 'e0000000-0000-4000-8000-000000000003');
+  ('categoria_b', 'e0000000-0000-4000-8000-000000000003');
 insert into ids select 'm1012', id from public.planes where nombre = 'Mensualidad Infantil y Juvenil';
 insert into ids select 'm1317', id from public.planes where nombre = 'Mensualidad Elite';
 insert into ids select 'bus', id from public.planes where nombre = 'Transporte';
@@ -33,10 +33,10 @@ select results_eq(
     from public.planes p join public.tarifas t on t.plan_id = p.id
     where p.nombre in ('Mensualidad Infantil y Juvenil', 'Mensualidad Elite', 'Transporte')
     order by p.nombre$$,
-  $$values ('Transporte'::text, 'servicio'::text, 'sin_confirmar'::text, 2000),
+  $$values ('Mensualidad Elite'::text, 'mensualidad'::text, 'mensual'::text, 9000),
     ('Mensualidad Infantil y Juvenil', 'mensualidad', 'mensual', 6000),
-    ('Mensualidad Elite', 'mensualidad', 'mensual', 9000)$$,
-  'la migración crea los planes iniciales con importes en centavos y el bus sin periodicidad confirmada'
+    ('Transporte', 'servicio', 'sin_confirmar', 2000)$$,
+  'la semilla crea los planes del equipo con importes en centavos y el bus sin periodicidad confirmada'
 );
 select is(
   (select count(*)::int from public.reglas_cobro where porcentaje is null and opcion is null), 3,
@@ -154,7 +154,7 @@ select is(
   3, 'la administración lee los planes'
 );
 select throws_ok(
-  $$select public.admin_guardar_plan(null, 'bus', 'servicio', 'mensual')$$,
+  $$select public.admin_guardar_plan(null, 'transporte', 'servicio', 'mensual')$$,
   'P0001', 'Ya existe un plan con ese nombre.', 'evita planes duplicados'
 );
 select throws_ok(
@@ -283,9 +283,12 @@ select throws_ok(
   'P0001', 'La fecha de fin no puede ser anterior al inicio.', 'valida el orden de las fechas'
 );
 insert into ids select 'sin_matricula', public.admin_crear_alumno('Sin', 'Matrícula', (select valor from ids where clave = 'sub12m'));
+reset role;
+delete from public.matriculas where alumno_id = (select valor from ids where clave = 'sin_matricula');
+set local role authenticated;
 select throws_ok(
   $$select public.admin_asignar_plan((select valor from ids where clave = 'sin_matricula'), (select valor from ids where clave = 'bus'), (select d from hoy))$$,
-  'P0001', 'El alumno no tiene matrícula abierta. Asígnale un grupo primero.', 'exige matrícula abierta'
+  'P0001', 'El alumno está dado de baja. Reactívalo primero.', 'exige matrícula abierta'
 );
 insert into ids select 'bus_mateo', public.admin_asignar_plan((select valor from ids where clave = 'mateo'), (select valor from ids where clave = 'bus'), (select d from hoy));
 select results_eq(
@@ -432,16 +435,16 @@ select throws_ok(
 );
 select lives_ok($$select public.admin_archivar_alumno((select valor from ids where clave = 'lucia'), false)$$, 'restaura a Lucía');
 
--- Cambiar de grupo no modifica plan ni beneficios de la matrícula.
-create temporary table antes_grupo on commit drop as
+-- Cambiar de categoría no modifica plan ni beneficios de la matrícula.
+create temporary table antes_categoria on commit drop as
 select 'plan' as tipo, id, matricula_id, plan_id, vigente_desde, vigente_hasta, anulado_en from public.matricula_planes
 where matricula_id = 'f0000000-0000-4000-8000-000000000001'
 union all
 select 'beneficio', id, matricula_id, plan_id, vigente_desde, vigente_hasta, anulado_en from public.beneficios
 where matricula_id = 'f0000000-0000-4000-8000-000000000001';
 select lives_ok(
-  $$select public.admin_asignar_grupo((select valor from ids where clave = 'mateo'), (select valor from ids where clave = 'grupo_12b'))$$,
-  'Mateo cambia de grupo'
+  $$select public.admin_corregir_alumno((select valor from ids where clave = 'mateo'), 'Mateo', 'Andrade', (select valor from ids where clave = 'categoria_b'))$$,
+  'Mateo cambia de categoría'
 );
 select set_eq(
   $$select 'plan' as tipo, id, matricula_id, plan_id, vigente_desde, vigente_hasta, anulado_en from public.matricula_planes
@@ -449,10 +452,10 @@ select set_eq(
     union all
     select 'beneficio', id, matricula_id, plan_id, vigente_desde, vigente_hasta, anulado_en from public.beneficios
     where matricula_id = 'f0000000-0000-4000-8000-000000000001'$$,
-  'select * from antes_grupo',
-  'el cambio de grupo conserva planes y beneficios de la matrícula'
+  'select * from antes_categoria',
+  'el cambio de categoría conserva planes y beneficios de la matrícula'
 );
-select ok((select count(*) from antes_grupo) >= 5, 'la comparación incluye planes y beneficios');
+select ok((select count(*) from antes_categoria) >= 5, 'la comparación incluye planes y beneficios');
 
 select results_eq(
   $$select accion from public.registro_cambios

@@ -40,7 +40,7 @@ begin
       ('documentos-familias', 'a0000000-0000-4000-8000-0000000000a1/99000000-0000-4000-8000-0000000f0002.pdf', 'a0000000-0000-4000-8000-000000000001', '{"mimetype":"application/pdf","size":20}');
     insert into public.documentos (id, alumno_id, tipo_id)
     select '99000000-0000-4000-8000-0000000d0c01', 'a0000000-0000-4000-8000-0000000000a1', id
-    from public.tipos_documento where nombre = 'Documento de identidad';
+    from public.tipos_documento where nombre = 'Identificación oficial';
     insert into public.documento_versiones (id, documento_id, numero, ruta, nombre_original, tipo_mime, tamano_bytes, subido_por)
     values ('99000000-0000-4000-8000-0000000e0001', '99000000-0000-4000-8000-0000000d0c01', 1,
       'a0000000-0000-4000-8000-0000000000a1/99000000-0000-4000-8000-0000000f0001.pdf', 'v1.pdf', 'application/pdf', 10,

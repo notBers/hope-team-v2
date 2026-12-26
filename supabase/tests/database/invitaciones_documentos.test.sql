@@ -193,7 +193,7 @@ select throws_ok(
 );
 reset role;
 select ok((select not public from storage.buckets where id = 'documentos-familias'), 'el bucket de documentos es privado');
-select is((select count(*)::int from public.tipos_documento), 3, 'hay tres tipos de documento iniciales');
+select is((select count(*)::int from public.tipos_documento), 5, 'hay cinco tipos de documento iniciales');
 
 -- Andrade sube un documento para Lucía.
 set local role authenticated;
@@ -217,7 +217,7 @@ select throws_ok(
     ('documentos-familias', 'a0000000-0000-4000-8000-0000000000a2/../b0000000-0000-4000-8000-0000000000a1/x.pdf', 'a0000000-0000-4000-8000-000000000001', '{}')$$,
   '42501', null, 'una ruta fuera del formato se rechaza'
 );
-select set_config('prueba.tipo', (select id::text from public.tipos_documento where nombre = 'Certificado médico'), true);
+select set_config('prueba.tipo', (select id::text from public.tipos_documento where nombre = 'Expediente clínico'), true);
 select set_config('prueba.version1', pg_temp.registrar(
   'a0000000-0000-4000-8000-0000000000a2', current_setting('prueba.tipo')::uuid, current_setting('prueba.v1'), 'certificado.pdf')::text, true);
 select results_eq(

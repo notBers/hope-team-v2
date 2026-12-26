@@ -11,7 +11,7 @@ select ok(not has_function_privilege(r, 'public.admin_registrar_pago(uuid, integ
 from unnest(array['anon', 'authenticated', 'service_role']) r;
 select ok(has_function_privilege('authenticated', f, 'execute'), f || ' sigue disponible')
 from unnest(array['public.admin_cerrar_comprobante(uuid, integer, integer, jsonb, uuid, date, text, text, text, text, uuid)',
-  'public.admin_cobrar(uuid, text, date, text, integer, integer, jsonb, uuid, date, text, text, text, text, uuid)']) f;
+  'public.admin_cobrar(uuid, text, date, text, integer, integer, jsonb, uuid, date, text, text, text, text, uuid, uuid)']) f;
 
 -- Un administrador real tampoco puede llamarlas directamente; el cobro de
 -- oficina, que las compone, registra el pago con su recibo.

@@ -142,7 +142,7 @@ select pg_sleep(0.3);
 select is(extensions.dblink_is_busy('b'), 1, 'la aplicación al segundo cargo espera a la primera');
 select extensions.dblink_exec('a', 'commit');
 select is_empty($$select * from extensions.dblink_get_result('b', false) as r (x uuid)$$, 'la segunda aplicación no termina con éxito');
-select matches(extensions.dblink_error_message('b'), 'El pago solo tiene $40.00 disponibles', 'la segunda aplicación ve los MXN 40 restantes');
+select matches(extensions.dblink_error_message('b'), 'El pago solo tiene \$40\.00 disponibles', 'la segunda aplicación ve los MXN 40 restantes');
 select * from extensions.dblink_get_result('b', false) as r (x uuid);
 select extensions.dblink_exec('b', 'commit');
 select is(pg_temp.sobreaplicado(), 0, 'el crédito no se aplica dos veces');

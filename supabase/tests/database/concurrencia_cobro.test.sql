@@ -49,6 +49,7 @@ begin
     delete from storage.objects where bucket_id = 'comprobantes-pagos' and name like '98270000-%';
     delete from auth.users where id::text like '98270000-%';
     set session_replication_role = origin;
+    update public.areas_financieras set bloquea_vencidos = true where id = '0a000000-0000-4000-8000-000000000002';
   $sql$);
 end $$;
 
@@ -57,7 +58,7 @@ create function pg_temp.cargo(p text) returns uuid language sql stable as $$ sel
 create function pg_temp.pago(p text) returns uuid language sql stable as $$ select id from public.pagos where nombre_original = p || '.pdf' and familia_id::text like '98270000-%' $$;
 create function pg_temp.pendiente(p_cargo uuid) returns integer language sql volatile as $$
   select importe_centavos - privado.aplicado_a_cargo(id) from public.cargos where id = p_cargo $$;
-create function pg_temp.credito(p text) returns integer language sql volatile as $$ select privado.saldo_libre(pg_temp.id(p), '0a000000-0000-4000-8000-000000000001') $$;
+create function pg_temp.credito(p text) returns integer language sql volatile as $$ select privado.saldo_libre(pg_temp.id(p), '0a000000-0000-4000-8000-000000000002') $$;
 create function pg_temp.lineas(variadic p text[] default '{}') returns text language sql volatile as $$
   select quote_literal(coalesce(jsonb_agg(jsonb_build_object('cargo_id', pg_temp.cargo(split_part(x, ':', 1)), 'importe_centavos', split_part(x, ':', 2)::int,
     'pendiente_centavos', pg_temp.pendiente(pg_temp.cargo(split_part(x, ':', 1))), 'en_revision_otros_centavos', coalesce(nullif(split_part(x, ':', 3), '')::int, 0))), '[]')::text) || '::jsonb'
@@ -65,9 +66,9 @@ create function pg_temp.lineas(variadic p text[] default '{}') returns text lang
 
 create function pg_temp.enviar(p_nombre text, p_importe int, p_modo text, p_credito int, p_lineas text, p_familia text default 'f1', p_archivo text default null)
 returns text language sql volatile as $$
-  select format('select (public.familia_enviar_comprobante(%L, %L, %L, %L, %s, %L, %L, %L, %L, %s, %s, null, %L)).pago_id::text',
+  select format('select (public.familia_enviar_comprobante(%L, %L, %L, %L, %s, %L, %L, %L, %L, %s, %s, null, %L, %L)).pago_id::text',
     pg_temp.id(case p_familia when 'f1' then '01' else '02' end), pg_temp.id(p_familia), pg_temp.id(p_familia) || '/' || md5(p_nombre)::uuid || '.pdf', p_nombre || '.pdf',
-    p_importe, '2026-02-01', 'C-' || p_nombre, md5(coalesce(p_archivo, p_nombre)) || md5('x'), p_modo, p_credito, p_lineas, md5('clave' || p_nombre)::uuid) $$;
+    p_importe, '2026-02-01', 'C-' || p_nombre, md5(coalesce(p_archivo, p_nombre)) || md5('x'), p_modo, p_credito, p_lineas, md5('clave' || p_nombre)::uuid, '0a000000-0000-4000-8000-000000000002') $$;
 create function pg_temp.archivo(p_nombre text, p_familia text default 'f1') returns void language sql as $$
   select extensions.dblink_exec('base', format($s$insert into storage.objects (bucket_id, name, metadata) values ('comprobantes-pagos', %L, '{"mimetype":"application/pdf","size":2048}')$s$,
     pg_temp.id(p_familia) || '/' || md5(p_nombre)::uuid || '.pdf')) $$;
@@ -143,7 +144,7 @@ begin
   perform extensions.dblink_connect(p_con, format('host=%s port=%s dbname=postgres user=postgres password=postgres application_name=t27%s',
     host(inet_server_addr()), inet_server_port(), p_con));
   if p_con not in ('base', 'srv') then
-    perform extensions.dblink_exec(p_con, $s$set role authenticated; set request.jwt.claims = '{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}'$s$);
+    perform extensions.dblink_exec(p_con, $s$set role authenticated; set request.jwt.claims = '{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated"}'$s$);
   end if;
 end $$;
 select pg_temp.conectar(c) from unnest(array['base', 'srv', 'a', 'b', 'c', 'd', 'e', 'f']) c;
@@ -154,6 +155,8 @@ create function pg_temp.preparar() returns void language plpgsql as $$
 begin
   perform pg_temp.limpiar();
   perform extensions.dblink_exec('base', $sql$
+    -- Se compra en la tienda con cargos atrasados a propósito (el bloqueo se prueba en servicios.test.sql).
+    update public.areas_financieras set bloquea_vencidos = false where id = '0a000000-0000-4000-8000-000000000002';
     insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
       select '00000000-0000-0000-0000-000000000000', ('98270000-0000-4000-8000-00000000000' || n)::uuid, 'authenticated', 'authenticated', 't27.conc' || n || '@ejemplo.test', now(), now() from generate_series(1, 2) n;
     insert into public.familias (id, nombre) values ('98270000-0000-4000-8000-0000000000f1', 'Familia Cobro Uno'), ('98270000-0000-4000-8000-0000000000f2', 'Familia Cobro Dos');
@@ -165,12 +168,12 @@ begin
       ('98270000-0000-4000-8000-0000000000f2', '98270000-0000-4000-8000-0000000000a2', '2026-01-01'), ('98270000-0000-4000-8000-0000000000f2', '98270000-0000-4000-8000-0000000000a3', '2026-01-01');
     insert into public.matriculas (id, alumno_id)
       select ('98270000-0000-4000-8000-0000000000e' || n)::uuid, ('98270000-0000-4000-8000-0000000000a' || n)::uuid from generate_series(1, 3) n;
-    insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('98270000-0000-4000-8000-0000000000b1', 'Plan concurrencia cobro', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
+    insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('98270000-0000-4000-8000-0000000000b1', 'Plan concurrencia cobro', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000002');
     insert into public.tarifas (plan_id, importe_centavos, vigente_desde) values ('98270000-0000-4000-8000-0000000000b1', 6000, '2026-01-01');
     insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
       select ('98270000-0000-4000-8000-0000000000c' || n)::uuid, ('98270000-0000-4000-8000-0000000000e' || n)::uuid, '98270000-0000-4000-8000-0000000000b1', '2026-01-01' from generate_series(1, 3) n;
-    insert into public.cuentas_financieras (id, nombre, tipo, area_id) values ('98270000-0000-4000-8000-0000000000d1', 'Banco concurrencia cobro', 'banco', '0a000000-0000-4000-8000-000000000001');
-    insert into public.productos (id, nombre, creado_por) values ('98270000-0000-4000-8000-0000000000b2', 'Gorra concurrencia cobro', 'd0000000-0000-4000-8000-000000000001');
+    insert into public.cuentas_financieras (id, nombre, tipo, area_id) values ('98270000-0000-4000-8000-0000000000d1', 'Banco concurrencia cobro', 'banco', '0a000000-0000-4000-8000-000000000002');
+    insert into public.productos (id, nombre, creado_por) values ('98270000-0000-4000-8000-0000000000b2', 'Gorra concurrencia cobro', 'd0000000-0000-4000-8000-000000000002');
     insert into public.variantes (id, producto_id, nombre, precio_centavos, existencias) values ('98270000-0000-4000-8000-0000000000b3', '98270000-0000-4000-8000-0000000000b2', 'Única', 1000, 1000);
   $sql$);
   perform pg_temp.hacer('a', format('select public.admin_emitir_cargo(%L, ''2026-01-01'', ''2026-01-31'', ''2026-01-05'', null, null, %L)::text', pg_temp.id('c' || n), pg_temp.id('3' || n))) from generate_series(1, 3) n;
@@ -187,7 +190,7 @@ declare v text;
 begin
   perform extensions.dblink_exec('f', format('set request.jwt.claims = %L', '{"sub":"98270000-0000-4000-8000-000000000001","role":"authenticated"}'));
   v := pg_temp.hacer('f', format($s$select public.familia_confirmar_pedido(%L, '[{"variante":"98270000-0000-4000-8000-0000000000b3","cantidad":1}]', 1000, gen_random_uuid()) ->> 'pedido_id'$s$, pg_temp.id('f1')));
-  perform extensions.dblink_exec('f', format('set request.jwt.claims = %L', '{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}'));
+  perform extensions.dblink_exec('f', format('set request.jwt.claims = %L', '{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated"}'));
   return v;
 end $$;
 
@@ -327,14 +330,14 @@ begin
   -- Hasta tres destinos en orden aleatorio: así se cruzan los cargos.
   select coalesce(jsonb_agg(jsonb_build_object('cargo_id', x.cargo_id, 'importe_centavos', least(700, x.pendiente_centavos), 'pendiente_centavos', x.pendiente_centavos,
       'en_revision_otros_centavos', x.en_revision_otros_centavos)), '[]'), coalesce(sum(least(700, x.pendiente_centavos)), 0) into v_lin, v_total
-  from (select * from privado.estado_destinos(pg_temp.id(v_f), null, null) e where e.estado = 'vigente' order by random() limit 3) x;
+  from (select * from privado.estado_destinos(pg_temp.id(v_f), '0a000000-0000-4000-8000-000000000002', null, null) e where e.estado = 'vigente' order by random() limit 3) x;
   v_lineas := quote_literal(v_lin::text) || '::jsonb';
-  v_cred := privado.saldo_libre(pg_temp.id(v_f), '0a000000-0000-4000-8000-000000000001');
+  v_cred := privado.saldo_libre(pg_temp.id(v_f), '0a000000-0000-4000-8000-000000000002');
   if v_op <= 2 then
     select id into v_pago from public.pagos where familia_id = pg_temp.id(v_f) and estado = 'en_revision' order by random() limit 1;
     select coalesce(jsonb_agg(jsonb_build_object('cargo_id', x.cargo_id, 'importe_centavos', least(700, x.pendiente_centavos), 'pendiente_centavos', x.pendiente_centavos,
         'en_revision_otros_centavos', x.en_revision_otros_centavos)), '[]'), coalesce(sum(least(700, x.pendiente_centavos)), 0) into v_lin, v_total
-    from (select * from privado.estado_destinos(pg_temp.id(v_f), null, v_pago) e where e.estado = 'vigente' order by random() limit 3) x;
+    from (select * from privado.estado_destinos(pg_temp.id(v_f), '0a000000-0000-4000-8000-000000000002', null, v_pago) e where e.estado = 'vigente' order by random() limit 3) x;
     return query select 'cerrar'::text, format('select public.admin_cerrar_comprobante(%L, %s, 300, %L, %L, ''2026-02-02'', null, ''azar'', null, ''azar'', gen_random_uuid())::text', v_pago, v_total + 300, v_lin, pg_temp.id('d1'));
   elsif v_op = 3 then
     return query select 'cobrar'::text, format('select public.admin_cobrar(%L, ''transferencia'', ''2026-02-01'', %L, %s, 500, %s, %L, ''2026-02-01'', null, null, null, ''azar'', gen_random_uuid())::text', pg_temp.id(v_f), 'AZ-' || p_n, v_total + 500, v_lineas, pg_temp.id('d1'));
@@ -371,7 +374,7 @@ begin
     end if;
     v_f := case when r % 3 = 0 then 'f2' else 'f1' end;
     select coalesce(jsonb_agg(jsonb_build_object('cargo_id', x.cargo_id, 'importe_centavos', least(700, x.pendiente_centavos))), '[]'), coalesce(sum(least(700, x.pendiente_centavos)), 0) into v_lin, v_total
-    from (select * from privado.estado_destinos(pg_temp.id(v_f), null, null) e where e.estado = 'vigente' order by random() limit 3) x;
+    from (select * from privado.estado_destinos(pg_temp.id(v_f), '0a000000-0000-4000-8000-000000000002', null, null) e where e.estado = 'vigente' order by random() limit 3) x;
     insert into azar values ('enviar', pg_temp.mandar('az' || r, v_total + 300, case when v_total = 0 then 'anticipo' else 'cargos' end, 300, quote_literal(v_lin::text) || '::jsonb', v_f));
     v_ops := '{}';
     foreach c in array v_con loop

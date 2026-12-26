@@ -173,10 +173,10 @@ insert into public.wa_contactos (id, familia_id, user_id, telefono)
 values ('97280000-0000-4000-8000-000000000c01', pg_temp.id('uno'), '97280000-0000-4000-8000-000000000001', '+598970002801');
 insert into public.wa_consentimientos (contacto_id, finalidad, otorgado, origen, actor, texto_version)
 values ('97280000-0000-4000-8000-000000000c01', 'consultas', true, 'portal', '97280000-0000-4000-8000-000000000001', 'C1');
-select is((public.servicio_wa_bot_consulta('+598970002801', 'saldo', null, now()) -> 'datos' ->> 'pendiente')::bigint,
+select is((select sum((x ->> 'pendiente')::bigint)::bigint from jsonb_array_elements(public.servicio_wa_bot_consulta('+598970002801', 'saldo', null, now()) -> 'datos') x),
   pg_temp.dato(current_setting('t27c.uno_deuda')::jsonb, 'pendiente_centavos'), 'WhatsApp: el pendiente coincide con la cuenta');
-select is((public.servicio_wa_bot_consulta('+598970002801', 'saldo', null, now()) -> 'datos' ->> 'a_favor')::bigint, 700::bigint, 'WhatsApp: el saldo a favor coincide');
-select is((public.servicio_wa_bot_consulta('+598970002801', 'saldo', null, now()) -> 'datos' ->> 'vencidos')::bigint,
+select is((select sum((x ->> 'a_favor')::bigint)::bigint from jsonb_array_elements(public.servicio_wa_bot_consulta('+598970002801', 'saldo', null, now()) -> 'datos') x), 700::bigint, 'WhatsApp: el saldo a favor coincide');
+select is((select sum((x ->> 'vencidos')::bigint)::bigint from jsonb_array_elements(public.servicio_wa_bot_consulta('+598970002801', 'saldo', null, now()) -> 'datos') x),
   pg_temp.dato(public.admin_cobros(p_familia := pg_temp.id('uno'), p_vencidos := true), 'total'), 'WhatsApp: los vencidos coinciden');
 set local role authenticated;
 select pg_temp.como('d0000000-0000-4000-8000-000000000004');

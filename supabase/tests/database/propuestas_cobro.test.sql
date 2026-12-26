@@ -7,6 +7,8 @@ begin;
 -- que se deshace con la transacción.
 grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated;
 create extension if not exists pgtap with schema extensions;
+-- El escenario compra en la tienda con cargos atrasados a propósito: aquí no aplica el bloqueo por adeudo (lo prueba servicios.test.sql).
+update public.areas_financieras set bloquea_vencidos = false where id = '0a000000-0000-4000-8000-000000000002';
 select no_plan();
 
 create function pg_temp.como(p_user text) returns void language sql as $$
@@ -25,7 +27,7 @@ $$;
 create function pg_temp.pendiente(p_cargo text) returns integer language sql stable security definer as $$
   select importe_centavos - privado.aplicado_a_cargo(id) from public.cargos where id = pg_temp.id(p_cargo)
 $$;
-create function pg_temp.credito(p_familia text) returns integer language sql stable security definer as $$ select privado.saldo_libre(pg_temp.id(p_familia), '0a000000-0000-4000-8000-000000000001') $$;
+create function pg_temp.credito(p_familia text) returns integer language sql stable security definer as $$ select privado.saldo_libre(pg_temp.id(p_familia), '0a000000-0000-4000-8000-000000000002') $$;
 create function pg_temp.huella(p text) returns text language sql immutable as $$ select md5(p) || md5(p || 'x') $$;
 -- Sube un archivo ficticio y lo envía como lo hace el servidor.
 create function pg_temp.enviar(p_nombre text, p_importe int, p_modo text, p_credito int, p_lineas jsonb, p_familia text default 'fam',
@@ -35,7 +37,7 @@ declare v record; v_ruta text := pg_temp.id(p_familia) || '/' || gen_random_uuid
 begin
   insert into storage.objects (bucket_id, name, metadata) values ('comprobantes-pagos', v_ruta, '{"mimetype":"application/pdf","size":2048}');
   select * into v from public.familia_enviar_comprobante(p_usuario, pg_temp.id(p_familia), v_ruta, p_nombre || '.pdf', p_importe, '2024-03-02',
-    'T27-' || p_nombre, pg_temp.huella(coalesce(p_archivo, p_nombre)), p_modo, p_credito, p_lineas, p_sustituye, coalesce(p_clave, gen_random_uuid()));
+    'T27-' || p_nombre, pg_temp.huella(coalesce(p_archivo, p_nombre)), p_modo, p_credito, p_lineas, p_sustituye, coalesce(p_clave, gen_random_uuid()), '0a000000-0000-4000-8000-000000000002');
   perform pg_temp.guardar(p_nombre, v.pago_id::text);
   return v.pago_id;
 end $$;
@@ -81,13 +83,13 @@ insert into public.familia_alumnos (familia_id, alumno_id, vigente_desde) values
 insert into public.matriculas (id, alumno_id)
 select ('97270000-0000-4000-8000-0000000000e' || k)::uuid, pg_temp.id(n)
 from (values (1, 'ana'), (2, 'luis'), (3, 'caro'), (4, 'beto')) v (k, n);
-insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('97270000-0000-4000-8000-0000000000b1', 'Plan T27', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
+insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('97270000-0000-4000-8000-0000000000b1', 'Plan T27', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000002');
 insert into public.tarifas (plan_id, importe_centavos, vigente_desde) values ('97270000-0000-4000-8000-0000000000b1', 6000, '2024-01-01');
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
 select ('97270000-0000-4000-8000-0000000000c' || k)::uuid, ('97270000-0000-4000-8000-0000000000e' || k)::uuid, '97270000-0000-4000-8000-0000000000b1', '2024-01-01' from generate_series(1, 4) k;
 
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 create function pg_temp.emitir(p_nombre text, p_k int, p_mes date, p_importe int default null) returns text language sql as $$
   select pg_temp.guardar(p_nombre, public.admin_emitir_cargo(('97270000-0000-4000-8000-0000000000c' || p_k)::uuid, p_mes,
     (p_mes + interval '1 month - 1 day')::date, p_mes + 4, p_importe, case when p_importe is not null then 'Importe de prueba' end, gen_random_uuid())::text)
@@ -110,7 +112,7 @@ select pg_temp.pedir('c_ped');
 
 -- ─── Permisos ──────────────────────────────────────────────────────────────
 reset role;
-select ok(not has_function_privilege(r, 'public.familia_enviar_comprobante(uuid, uuid, text, text, integer, date, text, text, text, integer, jsonb, uuid, uuid)', 'execute'),
+select ok(not has_function_privilege(r, 'public.familia_enviar_comprobante(uuid, uuid, text, text, integer, date, text, text, text, integer, jsonb, uuid, uuid, uuid)', 'execute'),
   r || ' no envía comprobantes sin pasar por el servidor') from unnest(array['anon', 'authenticated']) r;
 select ok(not has_function_privilege(r, 'public.servicio_comprobantes_huerfanos(integer)', 'execute'), r || ' no lista archivos huérfanos') from unnest(array['anon', 'authenticated']) r;
 create temp table llamadas (sql text);
@@ -138,8 +140,8 @@ reset role;
 -- ─── Propuesta: reglas y rechazos ───────────────────────────────────────────
 select pg_temp.guardar('foto', pg_temp.foto());
 select throws_ok(format('select pg_temp.enviar(%L, %s, %L, %s, %s)', 'mal', i, m, c, l), 'P0001', e, d) from (values
-  (10000, 'cargos', 0, $$pg_temp.lineas('c_ana:6000')$$, 'La distribución suma MXN 60.00 y transferiste MXN 100.00. Ajusta los importes o marca el resto como saldo a favor.', 'un excedente sin marcar se rechaza'),
-  (5000, 'cargos', 0, $$pg_temp.lineas('c_ana:6000')$$, 'La distribución suma MXN 60.00 y transferiste MXN 50.00. Ajusta los importes o marca el resto como saldo a favor.', 'no se reparte más de lo transferido'),
+  (10000, 'cargos', 0, $$pg_temp.lineas('c_ana:6000')$$, 'La distribución suma $60.00 y transferiste $100.00. Ajusta los importes o marca el resto como saldo a favor.', 'un excedente sin marcar se rechaza'),
+  (5000, 'cargos', 0, $$pg_temp.lineas('c_ana:6000')$$, 'La distribución suma $60.00 y transferiste $50.00. Ajusta los importes o marca el resto como saldo a favor.', 'no se reparte más de lo transferido'),
   (6000, 'cargos', 6000, $$'[]'$$, 'Elige al menos un cargo.', 'cargos sin destinos'),
   (6000, 'anticipo', 6000, $$pg_temp.lineas('c_ana:6000')$$, 'Un anticipo o una ayuda no llevan cargos elegidos.', 'un anticipo no lleva cargos'),
   (6000, 'ayuda', 6000, $$'[]'$$, 'Al pedir ayuda, el importe queda por asignar.', 'la ayuda no se vuelve crédito'),
@@ -180,7 +182,7 @@ select is(privado.reclamo_en_pausa(pg_temp.id('fam'), pg_temp.id('c_caro')), fal
 
 -- Una versión anterior de la aplicación no puede validar saltándose el reparto.
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select throws_ok($q$do $x$ begin perform public.admin_validar_pago(pg_temp.id('p1'), 10000); set constraints all immediate; end $x$$q$,
   'P0001', 'Este comprobante tiene una distribución propuesta. Revísala y confirma todo junto.', 'la validación antigua no salta la propuesta');
 set constraints all deferred;
@@ -196,7 +198,7 @@ select pg_temp.como('e1000000-0000-4000-8000-000000000001');
 select is((select count(*)::int from public.propuestas_pago) + (select count(*)::int from public.propuesta_lineas), 0, 'un entrenador no lee propuestas');
 
 -- Vista previa administrativa.
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select pg_temp.guardar('vista', public.admin_vista_cobro(null, pg_temp.id('p1'))::text);
 select results_eq($$select c ->> 'cargo_id', (c ->> 'propuesto_centavos')::int, (c ->> 'pendiente_centavos')::int, c ->> 'estado'
     from jsonb_array_elements(current_setting('t27.vista')::jsonb -> 'cargos') c where c ->> 'propuesto_centavos' is not null order by 2$$,
@@ -208,7 +210,7 @@ select is((current_setting('t27.vista')::jsonb ->> 'en_revision_centavos')::int,
 -- ─── Cierre ────────────────────────────────────────────────────────────────
 select pg_temp.guardar('foto', pg_temp.foto());
 select throws_ok(format('select pg_temp.cerrar(%L, %s, %s, %s, %s)', 'p1', r, c, l, x), 'P0001', e, d) from (values
-  (10000, '0', $$pg_temp.lineas('c_ana:6000', 'c_luis:2500', 'c_ped:1000')$$, 'null', 'La distribución suma MXN 95.00 y se recibieron MXN 100.00. Ajusta los importes o el saldo a favor.', 'no hay remanente implícito'),
+  (10000, '0', $$pg_temp.lineas('c_ana:6000', 'c_luis:2500', 'c_ped:1000')$$, 'null', 'La distribución suma $95.00 y se recibieron $100.00. Ajusta los importes o el saldo a favor.', 'no hay remanente implícito'),
   (10000, 'null', $$pg_temp.lineas('c_ana:6000', 'c_luis:2500', 'c_ped:1000')$$, 'null', 'Indica cuánto queda como saldo a favor, aunque sea cero.', 'el saldo a favor se escribe'),
   (9000, '0', $$pg_temp.lineas('c_ana:6000', 'c_luis:2000', 'c_ped:1000')$$, 'null', 'Lo aprobado es distinto de lo que pidió la familia. Explícale el cambio.', 'otro importe exige explicación'),
   (10000, '0', $$pg_temp.lineas('c_ana:6000', 'c_luis:3000', 'c_ped:1000')$$, 'null', 'Lo aprobado es distinto de lo que pidió la familia. Explícale el cambio.', 'otro reparto exige explicación'),
@@ -232,7 +234,7 @@ create function pg_temp.probar_corte(p_tabla text, p_cuando text) returns text l
 declare v text;
 begin
   execute format('create trigger corte before insert on public.%I for each row %s execute function pg_temp.romper()', p_tabla, p_cuando);
-  perform pg_temp.como('d0000000-0000-4000-8000-000000000004');
+  perform pg_temp.como('d0000000-0000-4000-8000-000000000002');
   begin
     perform pg_temp.cerrar('p1', 10000, 500, pg_temp.lineas('c_ana:6000', 'c_luis:2500', 'c_ped:1000'));
     v := 'sin fallo';
@@ -249,7 +251,7 @@ select is(pg_temp.probar_corte(t, w), 'corte simulado', 'corte en ' || d) from (
 select is(pg_temp.foto(), current_setting('t27.foto'), 'un fallo intermedio no deja una distribución incompleta');
 
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select pg_temp.guardar('validados', pg_temp.reporte('pagos_validados')::text), pg_temp.guardar('ingresos', pg_temp.reporte('ingresos_pagos')::text);
 select pg_temp.guardar('k_c1', gen_random_uuid()::text);
 select pg_temp.guardar('r1', pg_temp.cerrar('p1', 10000, 500, pg_temp.lineas('c_ana:6000', 'c_luis:2500', 'c_ped:1000'), p_clave => pg_temp.id('k_c1'))::text);
@@ -279,7 +281,7 @@ set local role authenticated;
 select pg_temp.como('97270000-0000-4000-8000-000000000001');
 select is((select count(*)::int from public.pagos where familia_id = pg_temp.id('otra')) + (select count(*)::int from public.propuesta_lineas l
   join public.propuestas_pago p on p.id = l.propuesta_id where p.pago_id = pg_temp.id('q1')), 0, 'el cargo compartido no revela el comprobante de la otra familia');
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 create function pg_temp.detalle(p_sql text) returns jsonb language plpgsql as $$
 declare v text; begin execute p_sql; return null; exception when sqlstate 'HTM02' then get stacked diagnostics v = pg_exception_detail; return v; end $$;
 select is(pg_temp.detalle($$select pg_temp.cerrar('p2', 7500, 0, pg_temp.lineas('c_luis:1500', 'c_caro:6000'))$$) -> 0 ->> 'motivo', 'otro_comprobante',
@@ -307,7 +309,7 @@ select public.admin_reasignar_pago(pg_temp.id('of'), array[pg_temp.id('a_luis2')
 select is(pg_temp.credito('fam'), 1000, 'liberar una aplicación devuelve saldo');
 select pg_temp.enviar('ant', 700, 'anticipo', 700, '[]') from (select set_config('role', 'postgres', true)) x;
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select pg_temp.cerrar('ant', 700, 700, '[]');
 select is(pg_temp.credito('fam'), 1700, 'el anticipo aprobado se suma al saldo');
 select pg_temp.guardar('ingresos', pg_temp.reporte('ingresos_pagos')::text), pg_temp.guardar('recibos', (select count(*)::text from public.pagos where recibo_numero is not null)),
@@ -342,10 +344,10 @@ select throws_ok($$select public.admin_cobrar(pg_temp.id('otra'), 'transferencia
 reset role;
 select pg_temp.enviar('ev', 7000, 'cargos', 2000, pg_temp.lineas('c_beto2:5000'), 'otra', '97270000-0000-4000-8000-000000000002');
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select pg_temp.guardar('ingresos', pg_temp.reporte('ingresos_pagos')::text), pg_temp.guardar('recibos', (select count(*)::text from public.pagos where recibo_numero is not null));
 select throws_ok($$select public.admin_vincular_comprobante(pg_temp.id('ev'), pg_temp.id('of'), null, null, gen_random_uuid())$$, 'P0001',
-  'Elige un pago vigente que la administración registró para esta misma familia.', 'no se vincula al pago de otra familia');
+  'Elige un pago vigente que la administración registró para esta misma cuenta y área.', 'no se vincula al pago de otra familia');
 select throws_ok($$select public.admin_vincular_comprobante(pg_temp.id('ev'), pg_temp.id('q1'), null, null, gen_random_uuid())$$, 'P0001', null, 'ni al pago que ya trae su comprobante');
 select pg_temp.guardar('k_ev', gen_random_uuid()::text);
 select is(public.admin_vincular_comprobante(pg_temp.id('ev'), pg_temp.id('of2'), null, null, pg_temp.id('k_ev')) ->> 'tipo', 'evidencia', 'el comprobante queda como evidencia');
@@ -358,7 +360,7 @@ select throws_ok($$select pg_temp.enviar('ev2', 7000, 'anticipo', 7000, '[]', 'o
 -- El mismo archivo desde otra familia: ella no se entera; la administración sí.
 select lives_ok($$select pg_temp.enviar('ev3', 7000, 'anticipo', 7000, '[]', p_archivo => 'ev')$$, 'otra familia puede enviar el mismo archivo sin recibir pistas');
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select is(public.admin_vista_cobro(null, pg_temp.id('ev3')) #>> '{coincidencias,0,otra_familia}', 'true', 'la revisión avisa que ese dinero ya está en otra cuenta');
 select throws_ok($$select pg_temp.cerrar('ev3', 7000, 7000, '[]')$$, 'HTM01', null, 'una transferencia no genera dos ingresos sin una decisión motivada');
 select public.admin_observar_pago(pg_temp.id('ev3'), 'Es el comprobante de otro pago.');
@@ -375,7 +377,7 @@ reset role;
 select pg_temp.enviar('obs', 900, 'anticipo', 900, '[]');
 select is(privado.reclamo_en_pausa(pg_temp.id('fam'), pg_temp.id('c_luis2')), false, 'un anticipo no pausa reclamos');
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select public.admin_observar_pago(pg_temp.id('obs'), 'La imagen está cortada.');
 reset role;
 select throws_ok($$select pg_temp.enviar('obs2', 900, 'ayuda', 0, '[]', p_sustituye => pg_temp.id('p1'))$$, 'P0001', 'El comprobante que corriges no está esperando corrección.', 'no se corrige un pago ya validado');
@@ -386,7 +388,7 @@ select results_eq($$select estado, nombre_original from public.pagos where id = 
 select is(privado.reclamo_en_pausa(pg_temp.id('fam'), pg_temp.id('c_luis2')), true, 'pedir ayuda pausa los reclamos de la cuenta');
 select is(privado.reclamo_en_pausa(pg_temp.id('otra'), pg_temp.id('c_beto')), false, 'no los de otra cuenta');
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select lives_ok($$select pg_temp.cerrar('obs2', 900, 0, pg_temp.lineas('c_luis2:900'))$$, 'la ayuda se resuelve eligiendo destinos, sin explicación obligatoria');
 
 -- ─── Asiento pendiente ─────────────────────────────────────────────────────
@@ -394,15 +396,15 @@ reset role;
 select pg_temp.enviar('sin', 800, 'anticipo', 800, '[]');
 update privado.politicas_cobro set asiento_pendiente = false;
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select throws_ok($$select pg_temp.cerrar('sin', 800, 800, '[]', p_sin_asiento => 'Falta identificar el banco')$$, 'P0001', 'Elige la cuenta donde entró el dinero.', 'con la política estricta no se cierra sin cuenta');
 reset role;
 update privado.politicas_cobro set asiento_pendiente = true;
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select is((pg_temp.cerrar('sin', 800, 800, '[]', p_sin_asiento => 'Falta identificar el banco') ->> 'asiento_pendiente')::boolean, true, 'con la excepción queda pendiente');
 select results_eq($$select f ->> 'motivo_pendiente', f ->> 'responsable' from jsonb_array_elements(public.admin_pagos_por_registrar(100) -> 'filas') f where f ->> 'id' = pg_temp.id('sin')::text$$,
-  $$values ('Falta identificar el banco'::text, 'administracion@ejemplo.test'::text)$$, 'Caja y bancos muestra la tarea con motivo y responsable');
+  $$values ('Falta identificar el banco'::text, 'ursu.comercial@ejemplo.test'::text)$$, 'Caja y bancos muestra la tarea con motivo y responsable');
 select public.admin_registrar_pago_en_cuenta(pg_temp.id('sin'), pg_temp.id('banco'), '2024-05-01', gen_random_uuid());
 select is((select count(*)::int from jsonb_array_elements(public.admin_pagos_por_registrar(100) -> 'filas') f where f ->> 'id' = pg_temp.id('sin')::text), 0, 'al registrarlo, la tarea desaparece');
 
@@ -417,7 +419,7 @@ select pg_temp.enviar('mix', 3000, 'cargos', 0, pg_temp.lineas('c_ana3:1000', 'c
 select is((select count(*)::int from public.pedidos where id in (pg_temp.id('ped_c_ped2'), pg_temp.id('ped_c_ped3')) and reserva_vence_en > now() + interval '4 days'), 0, 'la propuesta no prorroga la reserva');
 update public.pedidos set reserva_vence_en = now() - interval '1 minute', confirmado_en = now() - interval '4 days' where id = pg_temp.id('ped_c_ped2');
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select is(pg_temp.detalle($$select pg_temp.cerrar('mix', 3000, 0, pg_temp.lineas('c_ana3:1000', 'c_ped2:1000', 'c_ped3:1000'))$$) -> 0 ->> 'motivo', 'reserva_vencida',
   'un pedido vencido se detecta aunque nadie lo haya liberado');
 select public.admin_cancelar_pedido(pg_temp.id('ped_c_ped2'), 'Venció', gen_random_uuid());
@@ -476,15 +478,15 @@ select throws_ok($q$do $x$ begin
   set constraints all immediate; end $x$$q$, 'P0001', 'La distribución propuesta no coincide con el comprobante.', 'la base rechaza una propuesta que no suma');
 set constraints all deferred;
 select throws_ok($q$do $x$ begin
-  insert into public.operaciones_cobro (clave_operacion, huella, tipo, familia_id, aplicado_centavos, resultado, creado_por)
-  values (gen_random_uuid(), md5('x'), 'credito', pg_temp.id('fam'), 100, '{}', 'd0000000-0000-4000-8000-000000000004');
+  insert into public.operaciones_cobro (area_id, clave_operacion, huella, tipo, familia_id, aplicado_centavos, resultado, creado_por)
+  values ('0a000000-0000-4000-8000-000000000002', gen_random_uuid(), md5('x'), 'credito', pg_temp.id('fam'), 100, '{}', 'd0000000-0000-4000-8000-000000000002');
   set constraints all immediate; end $x$$q$, 'P0001', 'La operación no coincide con sus aplicaciones.', 'y una operación que no coincide con sus aplicaciones');
 set constraints all deferred;
 select is_empty($$select p.id from public.pagos p where p.estado = 'validado' and privado.aplicado_de_pago(p.id) not between 0 and p.importe_centavos
   union all select c.id from public.cargos c where privado.aplicado_a_cargo(c.id) not between 0 and c.importe_centavos
   union all select p.id from public.pagos p where p.estado <> 'validado' and privado.aplicado_de_pago(p.id) <> 0$$, 'ningún pago ni cargo queda fuera de sus límites');
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000004');
+select pg_temp.como('d0000000-0000-4000-8000-000000000002');
 select is(pg_temp.reporte('pagos_validados'), pg_temp.reporte('pagos_aplicado') + pg_temp.reporte('saldo_a_favor'), 'el reporte cuadra: validado = aplicado + a favor');
 select is(pg_temp.reporte('pagos_descuadrados'), 0::bigint, 'cada pago está en caja una vez o ninguna');
 select lives_ok('set constraints all immediate', 'las garantías diferidas se cumplen');

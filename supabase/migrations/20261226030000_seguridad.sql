@@ -85,7 +85,7 @@ CREATE POLICY "administración lee beneficios" ON public.beneficios FOR SELECT T
 CREATE POLICY "administración lee ubicaciones" ON public.ubicaciones FOR SELECT TO authenticated USING ((select privado.es_administrador()));
 CREATE POLICY "administración lee cargos" ON public.cargos FOR SELECT TO authenticated USING (area_id in (select privado.areas_visibles()));
 CREATE POLICY "administración lee configuraciones de emisión" ON public.configuraciones_emision FOR SELECT TO authenticated USING (plan_id in (select id from public.planes));
-CREATE POLICY "administración lee confirmaciones" ON public.pagos_confirmaciones FOR SELECT TO authenticated USING (pago_id in (select id from public.pagos));
+CREATE POLICY "administración lee confirmaciones" ON public.pagos_confirmaciones FOR SELECT TO authenticated USING (pago_id in (select p.id from public.pagos p where p.area_id in (select privado.areas_visibles())));
 CREATE POLICY "administración lee cuentas" ON public.cuentas_financieras FOR SELECT TO authenticated USING (area_id in (select privado.areas_visibles()));
 CREATE POLICY "administración lee destinatarios" ON public.aviso_destinatarios FOR SELECT TO authenticated USING ((select privado.administra_modulo('academia')));
 CREATE POLICY "administración lee destinatarios de álbumes" ON public.album_destinatarios FOR SELECT TO authenticated USING ((select privado.administra_modulo('academia')));

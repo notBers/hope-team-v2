@@ -146,7 +146,7 @@ select is(public.servicio_wa_bot_identidad('+598980000021') ->> 'estado', 'sin_c
 select is(public.servicio_wa_bot_identidad('+598980009999') ->> 'estado', 'desconocido', 'un número sin vínculo es desconocido');
 select is(public.servicio_wa_bot_identidad('+598980000001') ->> 'estado', 'ok', 'un número vinculado y autorizado se identifica');
 select is(jsonb_array_length(public.servicio_wa_bot_identidad('+598980000001') -> 'alumnos'), 2, 'con los alumnos de su cuenta');
-select is(public.servicio_wa_bot_consulta('+598980000001', 'saldo', null, now()) -> 'datos' ->> 'pendiente', '9000', 'saldo de su cuenta: dos cargos');
+select is(public.servicio_wa_bot_consulta('+598980000001', 'saldo', null, now()) -> 'datos' -> 0 ->> 'pendiente', '9000', 'saldo de su cuenta: dos cargos');
 select is(public.servicio_wa_bot_consulta('+598980000001', 'asistencia', '9e000000-0000-4000-8000-0000000000a3', now()) ->> 'estado', 'alumno_ajeno',
   'no consulta un alumno de otra familia');
 select is(public.servicio_wa_entrada('wamid.sql.1', '+598980000001', 'text', 'hola', null, now()), true, 'una entrada nueva se registra');

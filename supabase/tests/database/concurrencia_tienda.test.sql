@@ -60,11 +60,11 @@ begin
     insert into public.familia_alumnos (familia_id, alumno_id) values ('97200000-0000-4000-8000-0000000000f1', '97200000-0000-4000-8000-0000000000a1');
     insert into public.matriculas (id, alumno_id)
     select '97200000-0000-4000-8000-0000000000e1', '97200000-0000-4000-8000-0000000000a1';
-    insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('97200000-0000-4000-8000-0000000000d1', 'Plan de concurrencia de tienda', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
+    insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('97200000-0000-4000-8000-0000000000d1', 'Plan de concurrencia de tienda', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000002');
     insert into public.tarifas (plan_id, importe_centavos, vigente_desde) values ('97200000-0000-4000-8000-0000000000d1', 6000, '2026-01-01');
     insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde) values
       ('97200000-0000-4000-8000-0000000000e2', '97200000-0000-4000-8000-0000000000e1', '97200000-0000-4000-8000-0000000000d1', '2026-01-01');
-    insert into public.productos (id, nombre, creado_por) values ('97200000-0000-4000-8000-0000000000b1', 'Gorra de concurrencia', 'd0000000-0000-4000-8000-000000000001');
+    insert into public.productos (id, nombre, creado_por) values ('97200000-0000-4000-8000-0000000000b1', 'Gorra de concurrencia', 'd0000000-0000-4000-8000-000000000002');
     insert into public.variantes (id, producto_id, nombre, precio_centavos, existencias)
     values ('97200000-0000-4000-8000-0000000000b2', '97200000-0000-4000-8000-0000000000b1', 'Única', 6000, 1);
   $sql$);
@@ -97,7 +97,7 @@ from unnest(array['limpieza', 'admin', 'a', 'b']) as c;
 -- Desde T027 D estas dos funciones son internas. Las sesiones de la prueba
 -- las llaman directamente: se concede el permiso confirmado y se retira al final.
 select extensions.dblink_exec('limpieza', $sql$grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated$sql$);
-select extensions.dblink_exec('admin', $sql$set role authenticated; set request.jwt.claims = '{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}'$sql$);
+select extensions.dblink_exec('admin', $sql$set role authenticated; set request.jwt.claims = '{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated"}'$sql$);
 select extensions.dblink_exec(c, 'set role authenticated') from unnest(array['a', 'b']) as c;
 
 -- Escenario 1: dos familias compran la última unidad a la vez.
