@@ -26,6 +26,9 @@ export default async function TiendaFamiliaPage({ searchParams }: PageProps<"/po
   const conProductos = categorias.filter((c) => catalogo.some((x) => x.categoriaId === c.id));
   const ruta = (categoria: string | null) =>
     construirRuta("/portal/tienda", { categoria, q: filtro.q, marca: filtro.marca, orden: filtro.orden === "novedades" ? null : filtro.orden });
+  // La portada destaca la prenda del equipo con existencias; si no hay, lo primero con foto.
+  const conFoto = catalogo.filter((x) => x.conFoto && x.existencia !== "agotado");
+  const portada = conFoto.find((x) => x.marca === "Hope Team" && x.categoria === "Ropa") ?? conFoto[0];
   const filtrando = !!(filtro.q || filtro.categoria || filtro.marca);
 
   return (
@@ -47,6 +50,19 @@ export default async function TiendaFamiliaPage({ searchParams }: PageProps<"/po
         </div>
       ) : (
         <>
+          {portada && !filtrando ? (
+            <Link className="tnd-portada" href={`/portal/tienda/producto/${portada.id}`}>
+              <FotoProducto id={portada.id} nombre={portada.nombre} categoria={portada.categoria} conFoto grande />
+              <span className="tnd-portada-texto">
+                <strong>{portada.nombre}</strong>
+                <span>{portada.descripcion}</span>
+                <span className="cifra">
+                  {portada.variosPrecios ? "Desde " : ""}
+                  {formatMxn(portada.desde)}
+                </span>
+              </span>
+            </Link>
+          ) : null}
           <nav className="admin-tabs" aria-label="Categorías">
             <Link href={ruta(null)} aria-current={!filtro.categoria ? "page" : undefined}>
               Todo

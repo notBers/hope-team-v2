@@ -84,7 +84,7 @@ export type PlanFamilia = {
 const columnasCargo =
   "id, area_id, voucher_id, origen, alumno_id, familia_id, pedido_id, asignacion_id, plan_nombre, periodo_desde, periodo_hasta, vence_el, tarifa_centavos, beneficios, modo, motivo_importe, importe_centavos, emitido_en, anulado_en, motivo_anulacion, aplicaciones_pago(importe_centavos)";
 const columnasPago =
-  "id, area_id, familia_id, origen, medio, importe_declarado_centavos, importe_centavos, fecha_pago, referencia, estado, observacion, nombre_original, registrado_en, revisado_en, recibo_numero, anulado_en, motivo_anulacion, familia:familias(nombre), aplicaciones_pago(importe_centavos), devoluciones(importe_centavos, anulada_en)";
+  "id, area_id, familia_id, origen, medio, importe_declarado_centavos, importe_centavos, fecha_pago, referencia, estado, observacion, nombre_original, registrado_en, revisado_en, recibo_numero, anulado_en, motivo_anulacion, familia:familias!pagos_familia_id_fkey(nombre), aplicaciones_pago(importe_centavos), devoluciones(importe_centavos, anulada_en)";
 
 type CargoFila = Omit<Cargo, "aplicado"> & { aplicaciones_pago: { importe_centavos: number }[] };
 type PagoFila = Omit<Pago, "aplicado" | "familia" | "devuelto"> & {
@@ -136,7 +136,7 @@ export async function obtenerPago(supabase: SupabaseClient, id: string): Promise
   const { data, error } = await supabase
     .from("pagos")
     .select(
-      `${columnasPago}, movimientos:aplicaciones_pago(id, cargo_id, importe_centavos, corrige_id, motivo, origen, creado_en, cargo:cargos(origen, plan_nombre, periodo_desde, periodo_hasta, alumno:alumnos(nombres, apellidos)))`,
+      `${columnasPago}, movimientos:aplicaciones_pago(id, cargo_id, importe_centavos, corrige_id, motivo, origen, creado_en, cargo:cargos(origen, plan_nombre, periodo_desde, periodo_hasta, alumno:alumnos!cargos_alumno_id_fkey(nombres, apellidos)))`,
     )
     .eq("id", id)
     .maybeSingle()

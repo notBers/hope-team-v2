@@ -20,6 +20,8 @@ h3, .admin-card h3, .document-heading h3 { font-family: var(--familia); font-siz
 
 /* ===== Marco ===== */
 .shell { width: min(100% - 64px, var(--ancho)); margin-inline: auto; }
+.admin-page > h1 + :is(section, h2) { margin-top: 20px; }
+.admin-page > section > h2:first-child { margin-bottom: 10px; }
 .admin-page, .dashboard { padding-block: 32px 64px; }
 .admin-page > .back-link, .back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; color: var(--tenue); font-size: 14px; text-decoration: none; }
 .back-link::before { content: "←"; }
@@ -168,14 +170,14 @@ h3, .admin-card h3, .document-heading h3 { font-family: var(--familia); font-siz
 .admin-table tbody tr:hover { background: var(--s1); }
 .admin-table tbody th { color: var(--texto); font-size: 14px; font-weight: 600; }
 .admin-table .importe { text-align: end; white-space: nowrap; }
-.admin-tabs { display: flex; gap: 4px 22px; margin-bottom: 20px; border-bottom: 1px solid var(--linea); overflow-x: auto; scrollbar-width: none; }
+.admin-tabs { display: flex; flex-wrap: nowrap; gap: 4px 22px; margin-bottom: 20px; border-bottom: 1px solid var(--linea); overflow-x: auto; scrollbar-width: none; }
 .admin-tabs a { min-height: 42px; display: inline-flex; align-items: center; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--tenue); font-size: 14px; font-weight: 560; white-space: nowrap; }
 .admin-tabs a:hover { color: var(--texto); background: none; }
 .admin-tabs a[aria-current="page"] { border-color: var(--oro); background: none; color: var(--texto); font-weight: 640; }
 .pagination { padding-top: 16px; }
 
 /* ===== Estados: texto claro con una marca de color; el color no va solo. ===== */
-.estado-tag, .status-tag { display: inline-flex; align-items: center; gap: 7px; width: fit-content; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--texto); font-size: 13px; line-height: 20px; font-weight: 580; white-space: nowrap; }
+.estado-tag, .status-tag { display: inline-flex; align-items: center; gap: 7px; width: fit-content; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--texto); font-size: 13px; line-height: 20px; font-weight: 580; }
 :is(.estado-tag, .status-tag)::before { content: ""; width: 7px; height: 7px; flex: none; background: var(--tono, var(--tenue)); clip-path: polygon(3px 0, 100% 0, 100% 100%, 0 100%, 0 3px); }
 [data-tono="ok"], .is-aprobada, .pago-validado .estado-tag, .tarifa-vigente .estado-tag, .aviso-publicado, .album-publicado, .pedido-entregado, .pedido-pago-pagado, .emision-emitido, .emision-emitir, .cargo-pagado { --tono: var(--ok); }
 [data-tono="alerta"], .is-pendiente, .is-falta, .cargo-parcial, .pedido-pago-parcial, .pedido-pago-pendiente, .emision-revision, .posible-repetido, .marca-ayuda, .is-cambiada { --tono: var(--alerta); }

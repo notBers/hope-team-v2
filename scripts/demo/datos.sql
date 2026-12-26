@@ -250,10 +250,8 @@ begin
     for l in select value from jsonb_array_elements(r.vars) loop
       perform public.admin_guardar_variante(null, v, l ->> 0, (l ->> 1)::integer, (l ->> 2)::integer, l ->> 3);
     end loop;
-    if r.k = 'bar' then
-      perform demo.archivo('tienda', v || '/' || demo.k('img:' || r.k) || '.jpg');
-      update public.productos set imagen_ruta = v || '/' || demo.k('img:' || r.k) || '.jpg' where id = v;
-    end if;
+    perform demo.archivo('tienda', v || '/' || demo.k('img:' || r.k) || '.jpg');
+    update public.productos set imagen_ruta = v || '/' || demo.k('img:' || r.k) || '.jpg' where id = v;
   end loop;
   i := 0;
   for r in select * from (values ('ximena', 'PRO-GUA-S', 1, 'CON-SEL-125', 2, 'entregar'), ('familia', 'ROP-JER-M', 1, 'ROP-JER-J', 1, 'pagar'), ('oscar', 'COM-LLA-29T', 1, null, 0, 'abierto'), ('daniela', 'COM-PED-NEG', 1, 'COM-PUN-ARE', 1, 'entregar'),
@@ -336,7 +334,7 @@ begin
       i := i + 1; d := demo.mes(n) + 3 + (i * 5) % 22;
       v := demo.k('hist:' || i);
       perform public.admin_cargo_manual(r.id, c, (array['Afinación general', 'Purga de frenos', 'Refacciones de transmisión', 'Llanta y sellador', 'Servicio de suspensión'])[1 + i % 5], (array[98000, 54000, 137000, 144000, 186000])[1 + i % 5], demo.hoy(), 'Trabajo anterior a la demostración', v);
-      perform demo.cobrar('hist' || i, r.id, c, null, d, case when i % 3 = 0 then 'efectivo' else 'transferencia' end);
+      perform demo.cobrar('hist' || i, r.id, c, (array[98000, 54000, 137000, 144000, 186000])[1 + i % 5], d, case when i % 3 = 0 then 'efectivo' else 'transferencia' end);
     end loop;
   end loop;
   -- Gastos y venta de mostrador del área comercial.

@@ -142,7 +142,7 @@ export async function obtenerReporte(supabase: SupabaseClient, corte: string, ar
     todas<DevolucionFila>((desde, hasta) =>
       supabase
         .from("devoluciones")
-        .select("id, fecha, motivo, importe_centavos, pago:pagos!inner(estado, fecha_pago, recibo_numero, familia:familias(nombre))")
+        .select("id, fecha, motivo, importe_centavos, pago:pagos!inner(estado, fecha_pago, recibo_numero, familia:familias!pagos_familia_id_fkey(nombre))")
         .eq("area_id", areaId)
         .is("anulada_en", null)
         .lte("fecha", corte)
@@ -155,7 +155,7 @@ export async function obtenerReporte(supabase: SupabaseClient, corte: string, ar
     todas<NotaFila>((desde, hasta) =>
       supabase
         .from("pagos")
-        .select("id, fecha_pago, referencia, importe_centavos, recibo_numero, familia:familias(nombre)")
+        .select("id, fecha_pago, referencia, importe_centavos, recibo_numero, familia:familias!pagos_familia_id_fkey(nombre)")
         .eq("area_id", areaId)
         .eq("medio", "nota_credito")
         .eq("estado", "validado")

@@ -154,7 +154,7 @@ export type Contacto = {
 export async function listarContactos(supabase: SupabaseClient, texto: string, pagina: number, tamano: number) {
   let q = supabase
     .from("wa_contactos")
-    .select("id, telefono, estado, verificado_en, baja_en, baja_origen, familia:familias!inner(nombre)", { count: "exact" })
+    .select("id, telefono, estado, verificado_en, baja_en, baja_origen, familia:familias!wa_contactos_familia_id_fkey!inner(nombre)", { count: "exact" })
     .order("verificado_en", { ascending: false })
     .range((pagina - 1) * tamano, pagina * tamano - 1);
   if (texto) q = /^[+\d\s]+$/.test(texto) ? q.like("telefono", `%${texto.replace(/\s/g, "")}%`) : q.ilike("familia.nombre", `%${texto}%`);

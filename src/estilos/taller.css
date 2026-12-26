@@ -1,6 +1,6 @@
 /* Taller y servicios. La pieza propia es el tramo: el recorrido del trabajo como perfil de elevación. */
 
-.tll-angosto { max-width: 760px; }
+.tll-angosto > * { max-width: 760px; }
 .tll-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; }
 .tll-peligro button[type="submit"] { border-color: var(--peligro); color: var(--peligro); }
 .tll-peligro button[type="submit"]:hover { background: var(--peligro-fondo); }

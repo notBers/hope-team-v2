@@ -24,14 +24,14 @@
 .bloque-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
 .bloque-titulo > :last-child:not(h2) { font-size: 13px; }
 
-.filas { border-top: 1px solid var(--linea); }
-.filas li { border-bottom: 1px solid var(--linea); }
-.filas li > :is(a, div) { display: flex; align-items: center; gap: 16px; min-height: 48px; padding: 8px 6px; font-size: 14px; line-height: 19px; transition: background var(--rapido); }
-.filas li > a:hover { background: var(--s2); }
-.filas li > :is(a, div) > :first-child { flex: 1 1 0; min-width: 0; font-weight: 560; }
-.filas li > :is(a, div) > :last-child { flex: none; text-align: end; }
-.filas small { display: block; color: var(--tenue); font-size: 13px; font-weight: 420; line-height: 17px; }
-.filas .tenue { font-size: 13px; }
+.renglones { border-top: 1px solid var(--linea); }
+.renglones li { border-bottom: 1px solid var(--linea); }
+.renglones li > :is(a, div) { display: flex; align-items: center; gap: 16px; min-height: 48px; padding: 8px 6px; font-size: 14px; line-height: 19px; transition: background var(--rapido); }
+.renglones li > a:hover { background: var(--s2); }
+.renglones li > :is(a, div) > :first-child { flex: 1 1 0; min-width: 0; font-weight: 560; }
+.renglones li > :is(a, div) > :last-child { flex: none; text-align: end; }
+.renglones small { display: block; color: var(--tenue); font-size: 13px; font-weight: 420; line-height: 17px; }
+.renglones .tenue { font-size: 13px; }
 
 .medidas { display: grid; gap: 10px; }
 .medidas li { display: grid; grid-template-columns: minmax(90px, 0.8fr) 1fr 28px; align-items: center; gap: 12px; font-size: 14px; }
@@ -59,6 +59,16 @@
 .grafica [data-serie="gastado"] { --serie: var(--acero); }
 .grafica rect { fill: var(--serie); }
 .grafica rect:hover { filter: brightness(1.2); }
+
+/* Consolidado: cifras de operación en una sola línea de lectura, sin cajas. */
+.balance-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0; margin: 4px 0 18px; padding-block: 14px; border-block: 1px solid var(--linea); }
+.balance-summary > div { padding: 0 16px; border: 0; border-inline-start: 1px solid var(--linea); border-radius: 0; background: none; }
+.balance-summary > div:first-child { padding-inline-start: 0; border: 0; }
+.balance-summary dd { overflow-wrap: anywhere; }
+.balance-summary dt { color: var(--tenue); font-size: 13px; line-height: 17px; }
+.balance-summary.cobros-totales dd { font-size: 19px; }
+@media (max-width: 640px) { .balance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 0; } .balance-summary > div:nth-child(odd) { padding-inline-start: 0; border: 0; } }
+.balance-summary dd { font-size: 24px; line-height: 30px; font-weight: 640; }
 
 @media (max-width: 1100px) { .tablero-rejilla { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {

@@ -48,7 +48,7 @@ export default async function AlumnosEntrenadorPage() {
                           {a.matricula}
                           {a.emergencia_nombre ? ` · ${a.emergencia_nombre}${a.emergencia_parentesco ? ` (${a.emergencia_parentesco})` : ""}` : ""}
                         </span>
-                        {a.tiene_alertas ? <span className="estado-tag" data-tono="alerta">Tiene alertas médicas: pide el detalle a la administración</span> : null}
+                        {a.tiene_alertas ? <span className="estado-tag" data-tono="alerta">Alerta médica: consulta a la administración</span> : null}
                         {a.estado === "suspendido" ? <span className="estado-tag" data-tono="peligro">Suspendido</span> : null}
                       </div>
                       {a.emergencia_telefono ? (

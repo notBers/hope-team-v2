@@ -37,7 +37,9 @@ export const textoPeriodicidad = (periodicidad: string) => (periodicidad === "me
 // Fotos de marca según el nombre del servicio.
 export function imagenServicio(nombre: string): string {
   const n = nombre.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  if (/pension|resguardo|hospedaje/.test(n)) return "/marca/pension.jpg";
+  if (/pension|resguardo|hospedaje/.test(n)) return "/marca/resguardo.jpg";
+  if (/campamento|camp/.test(n)) return "/marca/campamento.jpg";
+  if (/entrenamiento|clase|personalizad/.test(n)) return "/marca/entrenamiento.jpg";
   if (/transporte|traslado|shuttle|viaje/.test(n)) return "/marca/transporte.jpg";
   if (/barrita|snack|hidrata|suplement/.test(n)) return "/marca/barrita.jpg";
   if (/comida|aliment|desayuno|lunch|nutri/.test(n)) return "/marca/comida.jpg";

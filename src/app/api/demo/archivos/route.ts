@@ -23,14 +23,14 @@ export async function POST(peticion: Request) {
     supabase.from("pagos").select("ruta").not("ruta", "is", null),
     supabase.from("voucher_fotos").select("ruta"),
     supabase.from("galeria_fotos").select("ruta, ruta_miniatura").order("ruta"),
-    supabase.from("productos").select("imagen_ruta").not("imagen_ruta", "is", null),
+    supabase.from("productos").select("imagen_ruta, variantes(sku)").not("imagen_ruta", "is", null),
     supabase.from("documento_versiones").select("ruta"),
   ]);
   const tareas: { cubo: string; ruta: string; muestra: string }[] = [
     ...(pagos.data ?? []).map((p, i) => ({ cubo: "comprobantes-pagos", ruta: p.ruta as string, muestra: comprobantes[i % comprobantes.length] })),
     ...(fotos.data ?? []).map((p, i) => ({ cubo: "taller", ruta: p.ruta as string, muestra: taller[i % taller.length] })),
     ...(imagenes.data ?? []).flatMap((p, i) => [p.ruta, p.ruta_miniatura].map((ruta) => ({ cubo: "galeria", ruta: ruta as string, muestra: galeria[i % galeria.length] }))),
-    ...(productos.data ?? []).map((p) => ({ cubo: "tienda", ruta: p.imagen_ruta as string, muestra: "barrita.jpg" })),
+    ...(productos.data ?? []).map((p) => ({ cubo: "tienda", ruta: p.imagen_ruta as string, muestra: `productos/${(p.variantes[0]?.sku ?? "").split("-")[1]?.toLowerCase()}.jpg` })),
     ...(documentos.data ?? []).map((p) => ({ cubo: "documentos-familias", ruta: p.ruta as string, muestra: "pdf" })),
   ];
 

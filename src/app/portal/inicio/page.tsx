@@ -3,6 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { avisosFamiliares } from "../../../modules/comunicacion/avisos/datos";
 import { exigirSesionFamiliar } from "../../../modules/cuenta/sesion";
+import { listarPlanesFamilia } from "../../../modules/finanzas/cobros/datos";
+import { textoEstado, type Estado } from "../../../modules/taller/estados";
+import { TramoMini } from "../../../modules/taller/tramo";
 import { diaCorto, diaDe, horaMx, hoyMexico, sumarDias } from "../../../modules/tablero/datos";
 import { formatMxn } from "../../../shared/format-mxn";
 import { Icono } from "../../../shared/iconos";
@@ -12,12 +15,10 @@ export const metadata: Metadata = { title: "Inicio" };
 
 type Sesion = { id: string; tipo: string; titulo: string | null; inicio: string; estado: string; categorias: string[]; ubicacion: string | null; punto_encuentro: string | null };
 type Cuenta = { area_id: string; clave: string; nombre: string; responsable: string; a_favor_centavos: number; pendiente_centavos: number; vencido_centavos: number; proximo_vencimiento: string | null; en_revision_centavos: number };
-type Trabajo = { id: string; numero: number; titulo: string; estado: string; prometido_para: string | null; bicicletas: { marca: string; modelo: string } | null; voucher_presupuestos: { estado: string; total_centavos: number }[] };
-type Rider = { id: string; nombres: string; apellidos: string; estado: string; matriculas: { matricula_planes: { vigente_desde: string; vigente_hasta: string | null; planes: { nombre: string } | null }[] }[] };
+type Trabajo = { id: string; numero: number; titulo: string; estado: Estado; prometido_para: string | null; bicicletas: { marca: string; modelo: string } | null; voucher_presupuestos: { estado: string; total_centavos: number }[] };
+type Rider = { id: string; nombres: string; apellidos: string; estado: string };
 
 const competitivas = new Set(["carrera", "competencia", "campamento"]);
-const pasos = ["solicitado", "en_revision", "cotizado", "aprobado", "en_proceso", "listo"];
-const textoEstado: Record<string, string> = { solicitado: "Recibido", en_revision: "En revisión", cotizado: "Presupuesto listo", aprobado: "Autorizado", en_proceso: "En proceso", listo: "Lista para recoger" };
 
 const diaLargo = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Mexico_City" });
 function cuando(inicio: string, hoy: string) {
@@ -32,12 +33,13 @@ const diasPara = (iso: string, hoy: string) => Math.round((Date.parse(diaDe(iso)
 export default async function InicioPage() {
   const { supabase } = await exigirSesionFamiliar("/portal/inicio");
   const hoy = hoyMexico();
-  const [familia, riders, agenda, trabajos, avisos] = await Promise.all([
+  const [familia, riders, agenda, trabajos, avisos, planes] = await Promise.all([
     supabase.from("familias").select("id, nombre").order("creado_en").limit(1).maybeSingle(),
-    supabase.from("alumnos").select("id, nombres, apellidos, estado, matriculas(matricula_planes(vigente_desde, vigente_hasta, planes(nombre)))").order("nombres"),
+    supabase.from("alumnos").select("id, nombres, apellidos, estado").order("nombres"),
     supabase.rpc("calendario_visible", { p_desde: hoy, p_hasta: sumarDias(hoy, 60) }),
     supabase.from("vouchers").select("id, numero, titulo, estado, prometido_para, bicicletas(marca, modelo), voucher_presupuestos(estado, total_centavos)").not("estado", "in", "(entregado,cancelado)").order("creado_en", { ascending: false }).limit(4),
     avisosFamiliares(supabase),
+    listarPlanesFamilia(supabase),
   ]);
   for (const r of [familia, riders, agenda, trabajos]) if (r.error) throw new Error(`No se pudo leer el inicio: ${r.error.message}`);
   const cuentas = familia.data ? ((await supabase.rpc("cuentas_por_area", { p_familia: familia.data.id })).data as Cuenta[] | null) ?? [] : [];
@@ -139,7 +141,7 @@ export default async function InicioPage() {
             {sesiones.length < 2 ? (
               <p className="empty-note">No hay más fechas publicadas.</p>
             ) : (
-              <ul className="filas">
+              <ul className="renglones">
                 {sesiones.slice(1, 6).map((s) => (
                   <li key={s.id}>
                     <Link href={`/portal/calendario?dia=${diaDe(s.inicio)}`}>
@@ -174,7 +176,6 @@ export default async function InicioPage() {
             ) : (
               <ul className="trabajos">
                 {abiertos.map((t) => {
-                  const paso = pasos.indexOf(t.estado);
                   return (
                     <li key={t.id}>
                       <Link href={`/portal/taller/${t.id}`}>
@@ -183,11 +184,7 @@ export default async function InicioPage() {
                           {textoEstado[t.estado]}
                           {t.prometido_para && t.estado !== "listo" ? `, para el ${diaCorto(t.prometido_para)}` : ""}
                         </span>
-                        <span className="trabajos-avance" aria-hidden="true">
-                          {pasos.map((p, i) => (
-                            <i key={p} data-hecho={i <= paso ? "" : undefined} />
-                          ))}
-                        </span>
+                        <TramoMini estado={t.estado} />
                       </Link>
                     </li>
                   );
@@ -203,18 +200,15 @@ export default async function InicioPage() {
                 Mi plan
               </Link>
             </div>
-            <ul className="filas">
+            <ul className="renglones">
               {lista.map((r) => {
-                const planes = r.matriculas
-                  .flatMap((m) => m.matricula_planes)
-                  .filter((p) => p.vigente_desde <= hoy && (!p.vigente_hasta || p.vigente_hasta >= hoy))
-                  .map((p) => p.planes?.nombre);
+                const suyos = planes.filter((p) => p.alumno_id === r.id && p.vigente_desde <= hoy && (!p.vigente_hasta || p.vigente_hasta >= hoy)).map((p) => p.plan);
                 return (
                   <li key={r.id}>
                     <Link href={`/portal/alumnos/${r.id}`}>
                       <span>
                         {r.nombres} {r.apellidos}
-                        <small>{planes.filter(Boolean).join(", ") || "Sin plan activo"}</small>
+                        <small>{suyos.join(", ") || "Sin plan activo"}</small>
                       </span>
                       <span className="estado-tag" data-tono={r.estado === "activo" ? "ok" : "alerta"}>
                         {r.estado === "activo" ? "Activo" : r.estado === "suspendido" ? "Suspendido" : "Baja"}
@@ -236,7 +230,7 @@ export default async function InicioPage() {
             {avisos.length === 0 ? (
               <p className="empty-note">Sin avisos por ahora.</p>
             ) : (
-              <ul className="filas">
+              <ul className="renglones">
                 {avisos.slice(0, 3).map((a) => (
                   <li key={a.id}>
                     <Link href={`/portal/avisos/${a.id}`}>

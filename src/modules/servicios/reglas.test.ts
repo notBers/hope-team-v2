@@ -19,10 +19,10 @@ describe("servicios", () => {
   });
 
   it("elige la foto de marca y la bandeja", () => {
-    expect(imagenServicio("Pensión de bicicleta")).toBe("/marca/pension.jpg");
+    expect(imagenServicio("Pensión de bicicleta")).toBe("/marca/resguardo.jpg");
     expect(imagenServicio("Alimentación en rodada")).toBe("/marca/comida.jpg");
     expect(imagenServicio("Barrita energética")).toBe("/marca/barrita.jpg");
-    expect(imagenServicio("Campamento")).toBe("/marca/servicio.jpg");
+    expect(imagenServicio("Campamento")).toBe("/marca/campamento.jpg");
     expect(leerBandeja(undefined)).toBe("pendientes");
     expect(leerBandeja("aprobadas")).toBe("aprobadas");
   });

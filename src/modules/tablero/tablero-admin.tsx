@@ -80,7 +80,7 @@ function Comprobantes({ f }: { f: Finanzas }) {
       {f.comprobantes.length === 0 ? (
         <p className="empty-note">Todo revisado.</p>
       ) : (
-        <ul className="filas">
+        <ul className="renglones">
           {f.comprobantes.map((c) => (
             <li key={c.id}>
               <Link href={`/admin/pagos/${c.id}`}>
@@ -178,7 +178,7 @@ export function TableroDeComercio({ d }: { d: TableroComercial }) {
             {d.proximas_entregas.length === 0 ? (
               <p className="empty-note">Sin trabajos en curso.</p>
             ) : (
-              <ul className="filas">
+              <ul className="renglones">
                 {d.proximas_entregas.map((v) => (
                   <li key={v.id}>
                     <Link href={`/admin/taller/${v.id}`}>
@@ -219,7 +219,7 @@ export function TableroDeComercio({ d }: { d: TableroComercial }) {
             {d.inventario_bajo.length === 0 ? (
               <p className="empty-note">Existencias por encima del mínimo.</p>
             ) : (
-              <ul className="filas">
+              <ul className="renglones">
                 {d.inventario_bajo.map((p) => (
                   <li key={p.producto_id + p.variante}>
                     <Link href={`/admin/tienda/productos/${p.producto_id}`}>
@@ -239,7 +239,7 @@ export function TableroDeComercio({ d }: { d: TableroComercial }) {
           {d.mas_vendidos.length > 0 ? (
             <section aria-labelledby="t-vendidos">
               <h2 id="t-vendidos">Más vendido en 90 días</h2>
-              <ul className="filas">
+              <ul className="renglones">
                 {d.mas_vendidos.map((p) => (
                   <li key={p.producto}>
                     <div>

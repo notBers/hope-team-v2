@@ -67,15 +67,14 @@ export default async function ResumenPage() {
           {sesiones.length === 0 ? (
             <p className="empty-note">Sin actividades en dos semanas.</p>
           ) : (
-            <ul className="filas">
+            <ul className="renglones">
               {sesiones.map((s) => (
                 <li key={s.id}>
                   <Link href={`/admin/calendario/sesiones/${s.id}`}>
                     <span>
                       {s.titulo ?? "Entrenamiento"}
-                      <small>{s.categorias.length ? s.categorias.join(", ") : "Todo el equipo"}</small>
+                      <small>{[s.categorias.length ? s.categorias.join(" y ") : "Todo el equipo", s.punto_encuentro ?? s.ubicacion].filter(Boolean).join(", ")}</small>
                     </span>
-                    <span className="tenue">{s.punto_encuentro ?? s.ubicacion}</span>
                     <span className="cifra">{s.estado === "cancelada" ? "Cancelada" : `${diaCorto(diaDe(s.inicio))} ${horaMx(s.inicio)}`}</span>
                   </Link>
                 </li>

@@ -40,7 +40,7 @@ export function gruposAdministracion(area: Area | null, general: boolean, p: Pen
     grupos.push({
       titulo: "Dinero",
       enlaces: [
-        { href: "/admin/pagos", texto: "Cobros y comprobantes", icono: "tarjeta", cuenta: p.comprobantes },
+        { href: "/admin/pagos", texto: "Cobros", icono: "tarjeta", cuenta: p.comprobantes },
         { href: "/admin/planes", texto: academia ? "Planes y servicios" : "Servicios", icono: "lista" },
         { href: "/admin/servicios", texto: "Solicitudes", icono: "servicio", cuenta: p.solicitudes },
         ...(academia ? [{ href: "/admin/emision", texto: "Cobro automático", icono: "repetir" } as const] : []),
