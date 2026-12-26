@@ -1,0 +1,74 @@
+/* Tableros: lectura de instrumento. Primero lo que espera acción, luego el dinero, luego el detalle. */
+.tareas { display: flex; flex-wrap: wrap; border: 1px solid var(--linea); margin-bottom: 28px; }
+.tareas li { flex: 1 1 170px; }
+.tareas li + li { border-inline-start: 1px solid var(--linea); }
+.tareas a { position: relative; display: flex; align-items: baseline; gap: 10px; height: 100%; padding: 14px 16px 14px 20px; font-size: 14px; line-height: 19px; transition: background var(--rapido); }
+.tareas a::before { content: ""; position: absolute; inset: 14px auto 14px 0; width: 3px; background: var(--tono); }
+.tareas a:hover { background: var(--s2); }
+.tareas strong { font-size: 26px; line-height: 28px; font-weight: 660; }
+.tareas span { color: var(--tenue); }
+
+.telemetria { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; margin-bottom: 32px; padding-block: 18px; border-block: 1px solid var(--linea); }
+.telemetria > div { padding-inline: 20px; border-inline-start: 1px solid var(--linea); }
+.telemetria > div:first-child { padding-inline-start: 0; border: 0; }
+.telemetria dt { color: var(--tenue); font-size: 13px; line-height: 18px; }
+.telemetria dd.cifra { margin-top: 4px; font-size: 24px; line-height: 30px; font-weight: 640; }
+.telemetria-principal dd.cifra { color: var(--oro-claro); font-size: 38px; line-height: 42px; font-stretch: 100%; letter-spacing: -0.02em; }
+.telemetria-nota { color: var(--tenue); font-size: 13px; line-height: 18px; }
+.telemetria-nota[data-tono="peligro"] { color: var(--peligro); }
+.telemetria-nota a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.tablero-rejilla { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); gap: 40px 48px; align-items: start; }
+.tablero-rejilla > div { display: grid; gap: 36px; min-width: 0; }
+.tablero-rejilla section > h2 { margin-bottom: 10px; }
+.bloque-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+.bloque-titulo > :last-child:not(h2) { font-size: 13px; }
+
+.filas { border-top: 1px solid var(--linea); }
+.filas li { border-bottom: 1px solid var(--linea); }
+.filas li > :is(a, div) { display: flex; align-items: center; gap: 16px; min-height: 48px; padding: 8px 6px; font-size: 14px; line-height: 19px; transition: background var(--rapido); }
+.filas li > a:hover { background: var(--s2); }
+.filas li > :is(a, div) > :first-child { flex: 1 1 0; min-width: 0; font-weight: 560; }
+.filas li > :is(a, div) > :last-child { flex: none; text-align: end; }
+.filas small { display: block; color: var(--tenue); font-size: 13px; font-weight: 420; line-height: 17px; }
+.filas .tenue { font-size: 13px; }
+
+.medidas { display: grid; gap: 10px; }
+.medidas li { display: grid; grid-template-columns: minmax(90px, 0.8fr) 1fr 28px; align-items: center; gap: 12px; font-size: 14px; }
+.medidas strong { text-align: end; }
+.medida { height: 8px; background: var(--s3); }
+.medida i { display: block; height: 100%; min-width: 2px; background: var(--texto); }
+
+.flujo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin-bottom: 28px; }
+.flujo > div { display: grid; gap: 2px; padding: 12px 10px 12px 24px; background: var(--s2); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%); }
+.flujo > div:first-child { padding-inline-start: 14px; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); }
+.flujo strong { font-size: 24px; line-height: 28px; font-weight: 660; }
+.flujo span { color: var(--tenue); font-size: 13px; line-height: 17px; }
+.flujo > div[data-vacia] strong { color: var(--tenue); font-weight: 480; }
+
+.grafica { margin: 0; min-width: 0; }
+.grafica figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin-bottom: 12px; }
+.grafica svg { display: block; width: 100%; height: auto; }
+.grafica text { fill: var(--tenue); font-size: 12px; font-variant-numeric: tabular-nums; }
+.grafica-guia { stroke: var(--linea); }
+.grafica-base { stroke: var(--linea-fuerte); }
+.grafica-leyenda { display: flex; gap: 16px; color: var(--tenue); font-size: 13px; }
+.grafica-leyenda li::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-inline-end: 6px; background: var(--serie); }
+.grafica [data-serie="emitido"] { --serie: #58656a; }
+.grafica [data-serie="cobrado"] { --serie: var(--oro); }
+.grafica [data-serie="gastado"] { --serie: var(--acero); }
+.grafica rect { fill: var(--serie); }
+.grafica rect:hover { filter: brightness(1.2); }
+
+@media (max-width: 1100px) { .tablero-rejilla { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .telemetria { grid-template-columns: 1fr 1fr; gap: 18px 0; }
+  .telemetria-principal { grid-column: 1 / -1; }
+  .telemetria > div:nth-child(2) { padding-inline-start: 0; border: 0; }
+  .telemetria > div:nth-child(4) { grid-column: 1 / -1; padding-inline-start: 0; border: 0; }
+  .tareas { display: grid; }
+  .tareas li + li { border-inline-start: 0; border-top: 1px solid var(--linea); }
+  .flujo { grid-template-columns: repeat(3, 1fr); }
+  .flujo > div, .flujo > div:first-child { padding: 10px 12px; clip-path: none; }
+  .grafica text { font-size: 17px; }
+}
