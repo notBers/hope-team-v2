@@ -21,7 +21,7 @@ export default async function LoteEmisionPage({ params, searchParams }: PageProp
   const { id } = await params;
   if (!esUuid(id)) notFound();
   const ruta = `/admin/emision/lotes/${id}`;
-  const { supabase, areas } = await exigirArea(ruta);
+  const { supabase, areas } = await exigirArea(ruta, "academia");
   const parametros = await searchParams;
   const pedido = valor(parametros, "estado");
   const estado = estadosEmision.find((e) => e === pedido) ?? null;

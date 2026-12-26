@@ -19,7 +19,7 @@ import {
 import { maximoConcepto, maximoReferenciaMovimiento } from "../../../../../../modules/finanzas/caja/validacion";
 import { centavosATexto } from "../../../../../../modules/finanzas/cobros/validacion";
 import { maximoMotivo } from "../../../../../../modules/finanzas/planes/validacion";
-import { formatearDia, hoyEnQuito } from "../../../../../../modules/finanzas/planes/vigencia";
+import { formatearDia, hoyEnMexicoIso } from "../../../../../../modules/finanzas/planes/vigencia";
 import { formatMxn } from "../../../../../../shared/format-mxn";
 
 export const metadata: Metadata = { title: "Movimiento" };
@@ -42,7 +42,7 @@ export default async function MovimientoPage({ params, searchParams }: PageProps
   const corregible = area.nivel === "gestion" && (estado === "vigente" || estado === "reemplazo");
   const cuentaArchivada = cuentas.some((c) => c.id === m.cuenta_id && c.archivado_en !== null);
   const esPago = m.pago_id !== null;
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
   const destinos = cuentas.filter((c) => c.archivado_en === null);
   const importe = Math.abs(m.importe_centavos);
 

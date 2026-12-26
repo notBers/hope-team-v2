@@ -8,7 +8,7 @@ import { leerArchivo } from "../../documentos/archivo";
 import { createPrivilegedSupabaseClient } from "../../../shared/supabase/privileged";
 import { createSupabaseServerClient } from "../../../shared/supabase/server";
 import { leerDia } from "../planes/validacion";
-import { hoyEnQuito } from "../planes/vigencia";
+import { hoyEnMexicoIso } from "../planes/vigencia";
 import { codigoCoincidencia, leerCoincidencias, type CoincidenciaPago } from "./coincidencias";
 import { bucketComprobantes } from "./comprobantes";
 import { enviarPropuesta } from "./envio-propuesta";
@@ -83,7 +83,7 @@ function centavosOcultos(valor: FormDataEntryValue | null, que: string): { datos
 // Envía el comprobante con su propuesta. El archivo se sube con el cliente
 // privilegiado solo después de comprobar la sesión y el permiso, como en T006.
 export async function enviarPago(_previo: EstadoCobro, form: FormData): Promise<EstadoCobro> {
-  const comprobante = leerComprobante(form, hoyEnQuito());
+  const comprobante = leerComprobante(form, hoyEnMexicoIso());
   if ("error" in comprobante) return fallo(comprobante.error, comprobante.campo);
   const d = comprobante.datos;
   const modo = leerModo(form.get("modo"));
@@ -198,7 +198,7 @@ function leerReparto(form: FormData, { conAsiento }: { conAsiento: boolean }): {
       if (!esUuid(c)) return { error: "Elige la cuenta donde entró el dinero.", campo: "cuenta" };
       const f = leerDia(form.get("fecha_ingreso"), "la fecha de ingreso");
       if ("error" in f) return { ...f, campo: "fecha_ingreso" };
-      if (f.datos > hoyEnQuito()) return { error: "La fecha de ingreso no puede ser futura.", campo: "fecha_ingreso" };
+      if (f.datos > hoyEnMexicoIso()) return { error: "La fecha de ingreso no puede ser futura.", campo: "fecha_ingreso" };
       cuenta = c;
       fechaIngreso = f.datos;
     }
@@ -262,7 +262,7 @@ export async function cobrarEnOficina(familiaId: string, _previo: EstadoCobro, f
   if (typeof medio !== "string" || !(medios as readonly string[]).includes(medio)) return fallo("Elige cómo se pagó.", "medio");
   const fecha = leerDia(form.get("fecha"), "la fecha del pago");
   if ("error" in fecha) return fallo(fecha.error, "fecha");
-  if (fecha.datos > hoyEnQuito()) return fallo("La fecha del pago no puede ser futura.", "fecha");
+  if (fecha.datos > hoyEnMexicoIso()) return fallo("La fecha del pago no puede ser futura.", "fecha");
   const referencia = textoOpcional(form.get("referencia"), "la referencia");
   if ("error" in referencia) return fallo(referencia.error, "referencia");
   const leido = leerReparto(form, { conAsiento: true });

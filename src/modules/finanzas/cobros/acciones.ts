@@ -7,7 +7,7 @@ import { mensajeDeError, type Resultado } from "../../academia/admin/validacion"
 import { codigoCoincidencia, leerCoincidencias } from "./coincidencias";
 import { createSupabaseServerClient } from "../../../shared/supabase/server";
 import { leerMotivo } from "../planes/validacion";
-import { hoyEnQuito } from "../planes/vigencia";
+import { hoyEnMexicoIso } from "../planes/vigencia";
 import { mensajeSaldo, type OperacionSaldoBreve } from "./saldos";
 import {
   leerAnulacion,
@@ -185,7 +185,7 @@ export async function crearNotaCredito(cargoId: string, _previo: EstadoFormulari
 
 export async function devolverDinero(pagoId: string, _previo: EstadoFormulario, form: FormData) {
   return ejecutar(
-    leerDevolucion(form, hoyEnQuito()),
+    leerDevolucion(form, hoyEnMexicoIso()),
     "admin_devolver_saldo",
     (d) => ({ p_pago: pagoId, p_importe_centavos: d.centavos, p_cuenta: d.cuentaId, p_fecha: d.fecha, p_motivo: d.motivo, p_clave: d.clave }),
     "Devolución registrada.",

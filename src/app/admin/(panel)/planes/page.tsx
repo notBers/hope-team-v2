@@ -13,7 +13,7 @@ import { maximoDescripcion, maximoMotivo, modosSolicitud, periodicidades, tiposP
 import {
   estadoTarifa,
   formatearDia,
-  hoyEnQuito,
+  hoyEnMexicoIso,
   tarifaEn,
   textoEstadoTarifa,
   textoPeriodicidad,
@@ -372,7 +372,7 @@ export default async function PlanesPage() {
     listarConfiguraciones(supabase),
   ]);
   const planes = datosArea.conAlumnos ? todos : todos.filter((p) => p.tipo === "servicio");
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
   const orden: Regla["clave"][] = ["descuento_segundo_hermano", "descuento_tercer_hermano", "acumulacion_beneficios"];
 
   return (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estadoPeriodo, estadoTarifa, hoyEnQuito, importeReferencia, sumarDias, tarifaEn } from "./vigencia";
+import { estadoPeriodo, estadoTarifa, hoyEnMexicoIso, importeReferencia, sumarDias, tarifaEn } from "./vigencia";
 
 const tarifas = [
   { id: "t1", importe_centavos: 6000, vigente_desde: "2026-01-01", anulada_en: null },
@@ -34,8 +34,8 @@ describe("vigencia de planes y beneficios", () => {
   });
 
   it("calcula el día en la Ciudad de México, no en UTC", () => {
-    expect(hoyEnQuito(new Date("2026-12-10T05:59:00Z"))).toBe("2026-12-09");
-    expect(hoyEnQuito(new Date("2026-12-10T06:00:00Z"))).toBe("2026-12-10");
+    expect(hoyEnMexicoIso(new Date("2026-12-10T05:59:00Z"))).toBe("2026-12-09");
+    expect(hoyEnMexicoIso(new Date("2026-12-10T06:00:00Z"))).toBe("2026-12-10");
     expect(sumarDias("2026-12-31", 1)).toBe("2027-01-01");
   });
 });

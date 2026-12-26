@@ -5,7 +5,7 @@ import { exigirSesionFamiliar } from "../../../../modules/cuenta/sesion";
 import { ElegirBici } from "../../../../modules/taller/campos";
 import { listarBicicletas, listarCuentasPropias, listarRiders } from "../../../../modules/taller/datos";
 import { SolicitudDeServicio } from "../../../../modules/taller/solicitud";
-import { hoyEnQuito } from "../../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../../modules/finanzas/planes/vigencia";
 import { valor } from "../../../../shared/listados";
 
 export const metadata: Metadata = { title: "Pedir servicio" };
@@ -65,7 +65,7 @@ export default async function NuevoTrabajoPage({ searchParams }: PageProps<"/por
             </div>
             <div className="field">
               <label htmlFor="fecha">¿Para cuándo la necesitas? (opcional)</label>
-              <input id="fecha" name="fecha" type="date" min={hoyEnQuito()} />
+              <input id="fecha" name="fecha" type="date" min={hoyEnMexicoIso()} />
             </div>
           </SolicitudDeServicio>
         </>

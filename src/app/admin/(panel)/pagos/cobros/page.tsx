@@ -5,7 +5,7 @@ import { exigirArea } from "../../../../../modules/areas/areas";
 import { FormularioCargoManual } from "../../../../../modules/finanzas/cobros/cargo-manual";
 import { textoOrigenCargo } from "../../../../../modules/finanzas/cobros/saldos";
 import { Encabezado } from "../../../../../modules/finanzas/encabezado";
-import { hoyEnQuito } from "../../../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../../../modules/finanzas/planes/vigencia";
 import { listarCobros } from "../../../../../modules/finanzas/cobros/datos";
 import { filtrandoCobros, leerFiltrosCobros, rutaCobros, type FiltrosCobros } from "../../../../../modules/finanzas/cobros/listado-cobros";
 import { PestanasPagos } from "../../../../../modules/finanzas/cobros/pestanas-pagos";
@@ -37,7 +37,7 @@ export default async function CobrosPage({ searchParams }: PageProps<"/admin/pag
     <main className="shell admin-page">
       <Encabezado titulo="Pagos" area={area} />
       <PestanasPagos actual="cobros" />
-      {puedeGestionar ? <FormularioCargoManual areaId={area.id} hoy={hoyEnQuito()} cuentas={cuentas.filter((c) => c.archivado_en === null)} /> : null}
+      {puedeGestionar ? <FormularioCargoManual areaId={area.id} hoy={hoyEnMexicoIso()} cuentas={cuentas.filter((c) => c.archivado_en === null)} /> : null}
       <FormularioBusqueda
         key={actual}
         ruta="/admin/pagos/cobros"

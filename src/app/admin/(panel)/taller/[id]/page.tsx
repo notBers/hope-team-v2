@@ -28,7 +28,7 @@ import { Historial } from "../../../../../modules/taller/historial";
 import { CambioDePresupuesto, Desglose } from "../../../../../modules/taller/presupuesto";
 import { SubirFotos } from "../../../../../modules/taller/subir-fotos";
 import { Tramo } from "../../../../../modules/taller/tramo";
-import { hoyEnQuito } from "../../../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../../../modules/finanzas/planes/vigencia";
 import { formatMxn } from "../../../../../shared/format-mxn";
 
 export const metadata: Metadata = { title: "Voucher" };
@@ -40,7 +40,7 @@ export default async function FichaPage({ params }: PageProps<"/admin/taller/[id
   if (!v || v.acceso !== "admin") notFound();
   const mecanicos = await listarMecanicos(supabase);
 
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
   const paso = siguientePaso(v, "admin");
   const enviado = presupuestoEnviado(v.presupuestos);
   const aprobado = presupuestoAprobado(v.presupuestos);

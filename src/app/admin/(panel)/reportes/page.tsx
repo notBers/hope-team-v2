@@ -5,7 +5,7 @@ import { EtiquetaArea } from "../../../../modules/areas/selector-area";
 import { areasDelReporte, obtenerReporte, textoTipoCuenta, totalesConsolidados, type ReporteFinanciero } from "../../../../modules/finanzas/caja/datos";
 import { leerCorte } from "../../../../modules/finanzas/caja/validacion";
 import { numeroRecibo, textoMedio } from "../../../../modules/finanzas/cobros/saldos";
-import { formatearDia, hoyEnQuito } from "../../../../modules/finanzas/planes/vigencia";
+import { formatearDia, hoyEnMexicoIso } from "../../../../modules/finanzas/planes/vigencia";
 import { formatMxn } from "../../../../shared/format-mxn";
 import { notFound } from "next/navigation";
 
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Reportes" };
 export default async function ReportesPage({ searchParams }: PageProps<"/admin/reportes">) {
   const { supabase, area, areas } = await exigirArea("/admin/reportes");
   const parametros = await searchParams;
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
   const leido = leerCorte(parametros.corte, hoy);
   const corte = "datos" in leido ? leido.datos : hoy;
   const pedida = typeof parametros.area === "string" ? parametros.area : undefined;

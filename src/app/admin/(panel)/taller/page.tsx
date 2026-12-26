@@ -5,7 +5,7 @@ import { exigirArea } from "../../../../modules/areas/areas";
 import { listarMecanicos, listarVouchers } from "../../../../modules/taller/datos";
 import { atrasado, contarGrupo, formatearDiaCorto, grupos, leerGrupo, nombreBici, numeroVoucher, textoEstado, tonoEstado } from "../../../../modules/taller/estados";
 import { TramoMini } from "../../../../modules/taller/tramo";
-import { hoyEnQuito } from "../../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../../modules/finanzas/planes/vigencia";
 import { formatMxn } from "../../../../shared/format-mxn";
 import { FormularioBusqueda, Paginacion, ResumenResultados, SelectorFiltro } from "../../../../shared/listado";
 import { construirRuta, leerBusqueda, leerPagina, TAMANO_PAGINA, valor } from "../../../../shared/listados";
@@ -24,7 +24,7 @@ export default async function TallerPage({ searchParams }: PageProps<"/admin/tal
     listarVouchers(supabase, { grupo, texto: q, mecanico, limite: TAMANO_PAGINA, desplazamiento: (pagina - 1) * TAMANO_PAGINA }),
     listarMecanicos(supabase),
   ]);
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
   const ruta = (cambios: Record<string, string | number | null>) =>
     construirRuta("/admin/taller", { ver: grupo === "activos" ? null : grupo, q, mecanico, pagina, ...cambios });
   const filtrado = q !== "" || mecanico !== null;

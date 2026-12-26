@@ -10,7 +10,7 @@ import { ElegirBici } from "../../../../../modules/taller/campos";
 import { listarBicicletas, listarRiders } from "../../../../../modules/taller/datos";
 import { textoTipoTrabajo } from "../../../../../modules/taller/estados";
 import { tiposTrabajo } from "../../../../../modules/taller/validacion";
-import { hoyEnQuito } from "../../../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../../../modules/finanzas/planes/vigencia";
 import { FormularioBusqueda } from "../../../../../shared/listado";
 import { leerBusqueda, valor } from "../../../../../shared/listados";
 
@@ -105,7 +105,7 @@ export default async function RecibirPage({ searchParams }: PageProps<"/admin/ta
           </div>
           <div className="field">
             <label htmlFor="fecha">La quiere para (opcional)</label>
-            <input id="fecha" name="fecha" type="date" min={hoyEnQuito()} />
+            <input id="fecha" name="fecha" type="date" min={hoyEnMexicoIso()} />
           </div>
         </div>
         <p className="field-help">Las fotos de recepción se agregan en la ficha, al abrir el voucher.</p>

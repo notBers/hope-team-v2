@@ -10,7 +10,7 @@ import { aplicarCredito, cobrarEnOficina } from "../../../../../modules/finanzas
 import { vistaCobro } from "../../../../../modules/finanzas/cobros/datos";
 import { formatMxn } from "../../../../../shared/format-mxn";
 import { RevisionCobro } from "../../../../../modules/finanzas/cobros/revision-cobro";
-import { hoyEnQuito } from "../../../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../../../modules/finanzas/planes/vigencia";
 
 export const metadata: Metadata = { title: "Registrar pago" };
 
@@ -23,7 +23,7 @@ export default async function CobrarPage({ searchParams }: PageProps<"/admin/pag
   const [vista, cuentas] = await Promise.all([vistaCobro(supabase, familia, null, area.id), listarCuentas(supabase, area.id)]);
   if (!vista.familia) notFound();
   const abiertas = cuentas.filter((c) => c.archivado_en === null).map((c) => ({ id: c.id, nombre: c.nombre, tipo: c.tipo }));
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
 
   return (
     <main className="shell admin-page">

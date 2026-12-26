@@ -27,7 +27,7 @@ import { Historial } from "../../../../../modules/taller/historial";
 import { Desglose } from "../../../../../modules/taller/presupuesto";
 import { SubirFotos } from "../../../../../modules/taller/subir-fotos";
 import { Tramo } from "../../../../../modules/taller/tramo";
-import { hoyEnQuito } from "../../../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../../../modules/finanzas/planes/vigencia";
 
 export const metadata: Metadata = { title: "Trabajo" };
 
@@ -37,7 +37,7 @@ export default async function TrabajoPage({ params }: PageProps<"/mecanico/vouch
   const v = await detalleVoucher(supabase, id);
   if (!v || v.acceso === "familia") notFound();
 
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
   const paso = siguientePaso(v, "mecanico");
   const base = presupuestoBase(v.presupuestos);
   const enviado = presupuestoEnviado(v.presupuestos);

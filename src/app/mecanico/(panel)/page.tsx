@@ -3,7 +3,7 @@ import { exigirMecanico } from "../../../modules/cuenta/sesion";
 import { listarVouchers } from "../../../modules/taller/datos";
 import { atrasado, ordenarPorUrgencia } from "../../../modules/taller/estados";
 import { FilaMecanico } from "../../../modules/taller/fila-movil";
-import { hoyEnQuito } from "../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../modules/finanzas/planes/vigencia";
 
 export const metadata: Metadata = { title: "Trabajos" };
 
@@ -11,7 +11,7 @@ export default async function TrabajosPage() {
   const { supabase, user } = await exigirMecanico("/mecanico");
   const { data: ficha } = await supabase.from("mecanicos").select("id").eq("user_id", user.id).maybeSingle();
   const lista = await listarVouchers(supabase, { grupo: "activos", mecanico: ficha?.id as string | undefined, limite: 100 });
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
   const filas = ordenarPorUrgencia(lista.filas, hoy);
   const tarde = filas.filter((v) => atrasado(v, hoy)).length;
 

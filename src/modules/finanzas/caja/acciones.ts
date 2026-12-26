@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { EstadoFormulario } from "../../academia/admin/acciones";
 import { esUuid, mensajeDeError, type Resultado } from "../../academia/admin/validacion";
 import { createSupabaseServerClient } from "../../../shared/supabase/server";
-import { hoyEnQuito } from "../planes/vigencia";
+import { hoyEnMexicoIso } from "../planes/vigencia";
 import { leerCorreccionMovimiento, leerCuenta, leerMovimiento, leerPagoEnCuenta } from "./validacion";
 
 // Cada acción valida el formulario y llama a una función de la base con la
@@ -50,7 +50,7 @@ export async function restaurarCuenta(cuentaId: string, _previo: EstadoFormulari
 
 export async function registrarMovimiento(_previo: EstadoFormulario, form: FormData) {
   return ejecutar(
-    leerMovimiento(form, hoyEnQuito()),
+    leerMovimiento(form, hoyEnMexicoIso()),
     "admin_registrar_movimiento",
     (d) => ({
       p_cuenta: d.cuentaId,
@@ -68,7 +68,7 @@ export async function registrarMovimiento(_previo: EstadoFormulario, form: FormD
 
 
 export async function registrarPagoEnCuenta(fechaPago: string, _previo: EstadoFormulario, form: FormData) {
-  const leido = leerPagoEnCuenta(form, hoyEnQuito(), fechaPago);
+  const leido = leerPagoEnCuenta(form, hoyEnMexicoIso(), fechaPago);
   return ejecutar(
     leido,
     "admin_registrar_pago_en_cuenta",
@@ -80,7 +80,7 @@ export async function registrarPagoEnCuenta(fechaPago: string, _previo: EstadoFo
 
 export async function corregirMovimiento(movimientoId: string, esPago: boolean, _previo: EstadoFormulario, form: FormData) {
   return ejecutar(
-    leerCorreccionMovimiento(form, hoyEnQuito(), esPago),
+    leerCorreccionMovimiento(form, hoyEnMexicoIso(), esPago),
     "admin_corregir_movimiento",
     (d) => ({
       p_movimiento: movimientoId,

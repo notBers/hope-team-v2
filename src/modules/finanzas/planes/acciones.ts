@@ -15,7 +15,7 @@ import {
   reglasCobro,
   type ReglaCobro,
 } from "./validacion";
-import { hoyEnQuito } from "./vigencia";
+import { hoyEnMexicoIso } from "./vigencia";
 
 // Cada acción valida el formulario y llama a una función `admin_*` con la
 // sesión de quien la usa. La base comprueba el rol, bloquea filas y registra el
@@ -71,7 +71,7 @@ export async function archivarPlan(planId: string, archivar: boolean, _previo: E
 
 export async function crearTarifa(planId: string, _previo: EstadoFormulario, form: FormData) {
   return ejecutar(
-    leerTarifa(form, hoyEnQuito()),
+    leerTarifa(form, hoyEnMexicoIso()),
     "admin_crear_tarifa",
     (d) => ({ p_plan: planId, p_importe_centavos: d.centavos, p_desde: d.desde }),
     "Tarifa programada.",

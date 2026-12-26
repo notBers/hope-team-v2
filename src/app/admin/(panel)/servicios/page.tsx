@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularioAccion } from "../../../../modules/academia/admin/formulario-accion";
 import { exigirArea } from "../../../../modules/areas/areas";
-import { hoyEnQuito } from "../../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../../modules/finanzas/planes/vigencia";
 import { resolverSolicitud } from "../../../../modules/servicios/acciones";
 import { solicitudesDeArea } from "../../../../modules/servicios/datos";
 import { bandejas, esRecurrente, leerBandeja, textoSolicitud, tonoSolicitud } from "../../../../modules/servicios/reglas";
@@ -81,7 +81,7 @@ export default async function SolicitudesPage({ searchParams }: PageProps<"/admi
                     {esRecurrente(s.periodicidad) ? (
                       <div className="field">
                         <label htmlFor={`desde-${s.id}`}>Empieza el</label>
-                        <input id={`desde-${s.id}`} name="desde" type="date" defaultValue={s.fecha_deseada ?? hoyEnQuito()} />
+                        <input id={`desde-${s.id}`} name="desde" type="date" defaultValue={s.fecha_deseada ?? hoyEnMexicoIso()} />
                       </div>
                     ) : null}
                   </FormularioAccion>

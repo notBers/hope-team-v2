@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FormularioAccion } from "../../../modules/academia/admin/formulario-accion";
 import { exigirSesionFamiliar } from "../../../modules/cuenta/sesion";
-import { hoyEnQuito } from "../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../modules/finanzas/planes/vigencia";
 import { cancelarSolicitud, solicitarServicio } from "../../../modules/servicios/acciones";
 import { catalogo, solicitudesDeCuentas, type Servicio } from "../../../modules/servicios/datos";
 import { esRecurrente, imagenServicio, textoPeriodicidad, textoSolicitud, tonoSolicitud } from "../../../modules/servicios/reglas";
@@ -63,7 +63,7 @@ function Solicitar({ s, cuentas, riders }: { s: Servicio; cuentas: Cuenta[]; rid
             )}
             <div className="field">
               <label htmlFor={`fecha-${s.id}`}>{recurrente ? "Desde cuándo" : "Para qué día"} (opcional)</label>
-              <input id={`fecha-${s.id}`} name="fecha" type="date" min={hoyEnQuito()} />
+              <input id={`fecha-${s.id}`} name="fecha" type="date" min={hoyEnMexicoIso()} />
             </div>
           </div>
           <div className="field">

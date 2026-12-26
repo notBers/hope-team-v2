@@ -4,7 +4,7 @@ import type { Modalidad, Periodicidad, TipoBeneficio, TipoPlan } from "./validac
 // Las vigencias son días de calendario en la hora de México, con final
 // inclusivo, igual que en la base (privado.hoy()).
 
-export function hoyEnQuito(ahora: Date = new Date()): string {
+export function hoyEnMexicoIso(ahora: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora);
 }
 

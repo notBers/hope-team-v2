@@ -11,7 +11,7 @@ import { historialPagos, listarCobros, pedidosCuenta, resumenCuenta, type Pago }
 import { leerFiltrosCuenta, rutaCuentaFamilia, type FiltrosCuenta, type VistaCuenta } from "../../../../../../modules/finanzas/cobros/listado-cobros";
 import { disponiblePago, numeroRecibo, textoEstadoPago, textoMedio } from "../../../../../../modules/finanzas/cobros/saldos";
 import { TablaCobros } from "../../../../../../modules/finanzas/cobros/tabla-cobros";
-import { formatearDia, hoyEnQuito } from "../../../../../../modules/finanzas/planes/vigencia";
+import { formatearDia, hoyEnMexicoIso } from "../../../../../../modules/finanzas/planes/vigencia";
 import { textoEstadoPedido } from "../../../../../../modules/tienda/textos";
 import { formatMxn } from "../../../../../../shared/format-mxn";
 import { Paginacion, ResumenResultados } from "../../../../../../shared/listado";
@@ -97,7 +97,7 @@ export default async function CuentaFamiliaPage({ params, searchParams }: PagePr
           Datos y representantes
         </Link>
       </p>
-      {puedeGestionar ? <FormularioCargoManual areaId={area.id} hoy={hoyEnQuito()} cuentaFija={familiaId} /> : null}
+      {puedeGestionar ? <FormularioCargoManual areaId={area.id} hoy={hoyEnMexicoIso()} cuentaFija={familiaId} /> : null}
 
       {resumen.alumnos.length > 0 ? (
         <p className="admin-fact cuenta-alumnos">

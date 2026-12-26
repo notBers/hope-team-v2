@@ -21,7 +21,7 @@ import {
 import { periodoPorEmitir, textoEstadoPrevisto, textoOrigenLote, type EstadoPrevisto } from "../../../../modules/finanzas/emision/textos";
 import { listarPlanes } from "../../../../modules/finanzas/planes/datos";
 import { leerDia } from "../../../../modules/finanzas/planes/validacion";
-import { formatearDia, hoyEnQuito } from "../../../../modules/finanzas/planes/vigencia";
+import { formatearDia, hoyEnMexicoIso } from "../../../../modules/finanzas/planes/vigencia";
 import { formatMxn } from "../../../../shared/format-mxn";
 import { Paginacion, ResumenResultados } from "../../../../shared/listado";
 import { construirRuta, leerPagina, TAMANO_PAGINA, valor } from "../../../../shared/listados";
@@ -110,10 +110,10 @@ function TablaVista({ filas }: { filas: FilaVista[] }) {
 }
 
 export default async function EmisionPage({ searchParams }: PageProps<"/admin/emision">) {
-  const { supabase, area, puedeGestionar } = await exigirArea("/admin/emision");
+  const { supabase, area, puedeGestionar } = await exigirArea("/admin/emision", "academia");
   const { data: general } = await supabase.rpc("es_general");
   const parametros = await searchParams;
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
 
   // Vista previa pedida por la URL: fecha (hoy o anterior) y, para recuperar
   // un período, plan e inicio del período.

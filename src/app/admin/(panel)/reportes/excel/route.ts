@@ -3,7 +3,7 @@ import { COOKIE_AREA, elegirArea } from "../../../../../modules/areas/tipos";
 import { leerCorte } from "../../../../../modules/finanzas/caja/validacion";
 import { areasDelReporte, obtenerReporte } from "../../../../../modules/finanzas/caja/datos";
 import { construirLibro, nombreArchivo } from "../../../../../modules/finanzas/caja/excel";
-import { hoyEnQuito } from "../../../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../../../modules/finanzas/planes/vigencia";
 import { createSupabaseServerClient } from "../../../../../shared/supabase/server";
 import { cookies } from "next/headers";
 
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   const elegidas = activa ? areasDelReporte(areas, activa, parametros.get("area") ?? undefined) : null;
   if (!elegidas) return noDisponible();
 
-  const corte = leerCorte(parametros.get("corte") ?? undefined, hoyEnQuito());
+  const corte = leerCorte(parametros.get("corte") ?? undefined, hoyEnMexicoIso());
   if ("error" in corte) {
     return new Response(corte.error, { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store" } });
   }

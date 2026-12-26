@@ -21,7 +21,7 @@ import { conceptoDestino, nombreLineaResultado } from "../../../modules/finanzas
 import { disponiblePago, numeroRecibo, textoEstadoPago, textoOrigenCargo } from "../../../modules/finanzas/cobros/saldos";
 import { TablaCargos } from "../../../modules/finanzas/cobros/tabla-cargos";
 import { leerFiltrosCuenta, rutaCuenta, type FiltrosCuenta } from "../../../modules/finanzas/historial";
-import { formatearDia, hoyEnQuito } from "../../../modules/finanzas/planes/vigencia";
+import { formatearDia, hoyEnMexicoIso } from "../../../modules/finanzas/planes/vigencia";
 import { CargarMas } from "../../../shared/cargar-mas";
 import { formatMxn } from "../../../shared/format-mxn";
 import { esConsultaCanonica } from "../../../shared/listados";
@@ -71,7 +71,7 @@ export default async function CuentaPage({ searchParams }: PageProps<"/portal/pa
   const siguiente = (cambio: Partial<FiltrosCuenta>, ancla: string) => `${rutaCuenta({ ...filtros, ...cambio })}#${ancla}`;
   const ultimoPago = historial.filas.at(-1);
   const ultimoCargo = resueltos.filas.at(-1);
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
 
   return (
     <main className="shell admin-page">

@@ -7,7 +7,7 @@ import { tiposAceptados } from "../../../../modules/documentos/archivo";
 import { exigirSesionFamiliar } from "../../../../modules/cuenta/sesion";
 import { destinosFamilia, listarFamiliasPropias } from "../../../../modules/finanzas/cobros/datos";
 import { FormularioEnvio } from "../../../../modules/finanzas/cobros/formulario-envio";
-import { hoyEnQuito } from "../../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../../modules/finanzas/planes/vigencia";
 import { formatMxn } from "../../../../shared/format-mxn";
 
 export const metadata: Metadata = { title: "Enviar comprobante" };
@@ -160,7 +160,7 @@ export default async function EnviarComprobantePage({ searchParams }: PageProps<
         familiaId={familia.id}
         areaId={cuenta.area.id}
         destinos={cuenta.cargos}
-        hoy={hoyEnQuito()}
+        hoy={hoyEnMexicoIso()}
         clave={randomUUID()}
         tiposAceptados={tiposAceptados}
         marcados={marcados}

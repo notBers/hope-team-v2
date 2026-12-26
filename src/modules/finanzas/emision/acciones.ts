@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import type { EstadoFormulario } from "../../academia/admin/acciones";
 import { esUuid, mensajeDeError } from "../../academia/admin/validacion";
 import { createSupabaseServerClient } from "../../../shared/supabase/server";
-import { hoyEnQuito } from "../planes/vigencia";
+import { hoyEnMexicoIso } from "../planes/vigencia";
 import { leerConfiguracion, leerLote, leerReintento, leerTamanoLote } from "./validacion";
 
 // Acciones de la emisión periódica con la sesión de quien las usa. La base
@@ -23,7 +23,7 @@ function ok(mensaje: string): EstadoFormulario {
 
 export async function guardarConfiguracion(planId: string, periodicidad: string, _previo: EstadoFormulario, form: FormData) {
   if (!esUuid(planId)) return error("El plan no es válido.");
-  const leido = leerConfiguracion(form, periodicidad, hoyEnQuito());
+  const leido = leerConfiguracion(form, periodicidad, hoyEnMexicoIso());
   if ("error" in leido) return error(leido.error);
   const d = leido.datos;
   const supabase = await createSupabaseServerClient();
@@ -53,7 +53,7 @@ export async function pausarProgramador(pausar: boolean, _previo: EstadoFormular
 }
 
 export async function crearLote(_previo: EstadoFormulario, form: FormData) {
-  const leido = leerLote(form, hoyEnQuito());
+  const leido = leerLote(form, hoyEnMexicoIso());
   if ("error" in leido) return error(leido.error);
   const d = leido.datos;
   const area = form.get("p_area");

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { exigirMecanico } from "../../../../modules/cuenta/sesion";
 import { listarVouchers } from "../../../../modules/taller/datos";
 import { FilaMecanico } from "../../../../modules/taller/fila-movil";
-import { hoyEnQuito } from "../../../../modules/finanzas/planes/vigencia";
+import { hoyEnMexicoIso } from "../../../../modules/finanzas/planes/vigencia";
 import { Paginacion } from "../../../../shared/listado";
 import { leerPagina, TAMANO_PAGINA, valor } from "../../../../shared/listados";
 
@@ -13,7 +13,7 @@ export default async function HistorialPage({ searchParams }: PageProps<"/mecani
   const pagina = leerPagina(valor(await searchParams, "pagina"));
   const { data: ficha } = await supabase.from("mecanicos").select("id").eq("user_id", user.id).maybeSingle();
   const lista = await listarVouchers(supabase, { grupo: "historial", mecanico: ficha?.id as string | undefined, limite: TAMANO_PAGINA, desplazamiento: (pagina - 1) * TAMANO_PAGINA });
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
 
   return (
     <main className="shell admin-page tll-angosto">

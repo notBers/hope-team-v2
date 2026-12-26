@@ -15,7 +15,7 @@ import { numeroRecibo, textoMedio } from "../../../../modules/finanzas/cobros/sa
 import { archivarCuenta, crearCuenta, registrarMovimiento, registrarPagoEnCuenta, restaurarCuenta } from "../../../../modules/finanzas/caja/acciones";
 import { historialMovimientos, listarCuentas, pagosPorRegistrar, textoEstadoMovimiento, textoTipoCuenta } from "../../../../modules/finanzas/caja/datos";
 import { maximoConcepto, maximoNombreCuenta, maximoReferenciaMovimiento } from "../../../../modules/finanzas/caja/validacion";
-import { formatearDia, hoyEnQuito } from "../../../../modules/finanzas/planes/vigencia";
+import { formatearDia, hoyEnMexicoIso } from "../../../../modules/finanzas/planes/vigencia";
 import { formatMxn } from "../../../../shared/format-mxn";
 
 export const metadata: Metadata = { title: "Caja y bancos" };
@@ -26,7 +26,7 @@ export default async function CajaBancosPage({ searchParams }: PageProps<"/admin
   const { supabase, area, puedeGestionar } = await exigirArea("/admin/caja-bancos");
   const parametros = await searchParams;
   const leidos = leerFiltrosMovimientos(parametros);
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
   const cuentas = await listarCuentas(supabase, area.id);
   // Una cuenta que no existe se descarta y la URL vuelve a su forma canónica.
   const filtros = { ...leidos, cuenta: leidos.cuenta && cuentas.some((c) => c.id === leidos.cuenta) ? leidos.cuenta : null };

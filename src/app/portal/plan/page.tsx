@@ -5,7 +5,7 @@ import { exigirSesionFamiliar } from "../../../modules/cuenta/sesion";
 import { listarPlanesFamilia, type PlanFamilia } from "../../../modules/finanzas/cobros/datos";
 import { describirBeneficio, describirPeriodo, type BeneficioCopia } from "../../../modules/finanzas/cobros/saldos";
 import { siguienteCargo } from "../../../modules/finanzas/planes/siguiente";
-import { formatearDia, hoyEnQuito, textoPeriodicidad } from "../../../modules/finanzas/planes/vigencia";
+import { formatearDia, hoyEnMexicoIso, textoPeriodicidad } from "../../../modules/finanzas/planes/vigencia";
 import { formatMxn } from "../../../shared/format-mxn";
 
 export const metadata: Metadata = { title: "Mi plan" };
@@ -77,7 +77,7 @@ export default async function MiPlanPage() {
   if (cargos.error) throw new Error(`No se pudieron leer los cargos: ${cargos.error.message}`);
   if (solicitudes.error) throw new Error(`No se pudieron leer los servicios: ${solicitudes.error.message}`);
 
-  const hoy = hoyEnQuito();
+  const hoy = hoyEnMexicoIso();
   const nombreArea = new Map((areas.data ?? []).map((a) => [a.id as string, `${a.nombre} · ${a.responsable}`]));
   const nombreAlumno = new Map(alumnos.map((a) => [a.id, `${a.nombres} ${a.apellidos}`]));
   const varios = alumnos.length > 1;

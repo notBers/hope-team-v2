@@ -17,7 +17,7 @@ import { listarCuentas, movimientoDePago } from "../../../../../modules/finanzas
 import { describirPeriodo, disponiblePago, numeroRecibo, saldoCargo, textoEstadoPago, textoMedio, textoOrigenAplicacion } from "../../../../../modules/finanzas/cobros/saldos";
 import { maximoObservacion } from "../../../../../modules/finanzas/cobros/validacion";
 import { maximoMotivo } from "../../../../../modules/finanzas/planes/validacion";
-import { formatearDia, hoyEnQuito } from "../../../../../modules/finanzas/planes/vigencia";
+import { formatearDia, hoyEnMexicoIso } from "../../../../../modules/finanzas/planes/vigencia";
 import { formatMxn } from "../../../../../shared/format-mxn";
 
 export const metadata: Metadata = { title: "Pago" };
@@ -168,7 +168,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
               vista={vista}
               accion={cerrarComprobante.bind(null, pago.id, retorno && typeof volver === "string" ? volver : null)}
               cuentas={destinos.map((c) => ({ id: c.id, nombre: c.nombre, tipo: c.tipo }))}
-              hoy={hoyEnQuito()}
+              hoy={hoyEnMexicoIso()}
               clave={randomUUID()}
             />
             {candidatos.length > 0 ? (
@@ -422,7 +422,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                     </div>
                     <div className="field">
                       <label htmlFor="caja-fecha">Fecha</label>
-                      <input id="caja-fecha" name="fecha" type="date" min={pago.fecha_pago} max={hoyEnQuito()} defaultValue={pago.fecha_pago} required />
+                      <input id="caja-fecha" name="fecha" type="date" min={pago.fecha_pago} max={hoyEnMexicoIso()} defaultValue={pago.fecha_pago} required />
                     </div>
                   </div>
                 </FormularioAccion>
@@ -448,7 +448,7 @@ export default async function PagoAdminPage({ params, searchParams }: PageProps<
                     </div>
                     <div className="field">
                       <label htmlFor="devolver-fecha">Fecha</label>
-                      <input id="devolver-fecha" name="fecha" type="date" min={pago.fecha_pago} max={hoyEnQuito()} defaultValue={hoyEnQuito()} required />
+                      <input id="devolver-fecha" name="fecha" type="date" min={pago.fecha_pago} max={hoyEnMexicoIso()} defaultValue={hoyEnMexicoIso()} required />
                     </div>
                   </div>
                   <div className="field">
