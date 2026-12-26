@@ -23,3 +23,15 @@ Archivos: `base.css` (estructura heredada), `sistema.css` (identidad), y uno por
 
 ## Voz
 Español de México, de tú, breve. «Subir comprobante», no «Gestione sus comprobantes». Un error dice qué pasó y qué hacer. Sin frases de mercadotecnia en pantallas de trabajo.
+
+## Comparación con Leones (revisada con capturas de ambas, 1366 y 390 px)
+Leones se ejecutó desde una copia aparte con su semilla sintética, que trae pocos registros; la comparación es de composición, no de volumen de datos.
+| | Leones | Hope Team V2 |
+|---|---|---|
+| Acceso | Franja negra y formulario sobre gris | Foto de marca a sangre, relieve y logotipo oficial |
+| Inicio | Tarjetas iguales de alumnos con dos botones | La próxima salida como titular, cuenta regresiva, dos cuentas y la bici en el taller |
+| Firma | Escudo y rojo en botones | Curvas de nivel del aro, corte diagonal y el tramo de elevación de cada voucher |
+| Tienda | Lista de texto | Portada editorial, cuadrícula 4:5 e ilustraciones propias |
+| Densidad | Cajas blancas con borde y radio | Líneas finas, cifras tabulares, sin tarjetas dentro de tarjetas |
+| Administración | Una sola, sin portada útil | Un resumen distinto para Tata y para Ursu |
+Capturas de referencia de V2 en `docs/capturas/`.
