@@ -3,10 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FormularioAccion } from "../../../../../modules/academia/admin/formulario-accion";
 import { formatearFecha } from "../../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../modules/areas/areas";
 import { liberarReservasVencidas } from "../../../../../modules/tienda/acciones";
 import { listarPedidos, type BandejaPedidos } from "../../../../../modules/tienda/datos";
 import { bandejasPedidos, textoEstadoPedido, textoPagoPedido } from "../../../../../modules/tienda/textos";
+import { PestanasTienda } from "../../../../../modules/tienda/ui/pestanas-admin";
 import { formatMxn } from "../../../../../shared/format-mxn";
 import { Paginacion, ResumenResultados } from "../../../../../shared/listado";
 import { construirRuta, leerPagina, TAMANO_PAGINA, valor } from "../../../../../shared/listados";
@@ -14,25 +15,21 @@ import { construirRuta, leerPagina, TAMANO_PAGINA, valor } from "../../../../../
 export const metadata: Metadata = { title: "Pedidos de la tienda" };
 
 export default async function PedidosAdminPage({ searchParams }: PageProps<"/admin/tienda/pedidos">) {
-  const { supabase } = await exigirAdministrador("/admin/tienda/pedidos");
+  const { supabase, area, puedeGestionar } = await exigirArea("/admin/tienda/pedidos", "tienda");
   const parametros = await searchParams;
   const pedida = valor(parametros, "bandeja");
   const bandeja = (bandejasPedidos.find((b) => b.valor === pedida) ?? bandejasPedidos[0]).valor as BandejaPedidos;
   const pagina = leerPagina(valor(parametros, "pagina"));
   const ruta = (p: number) => construirRuta("/admin/tienda/pedidos", { bandeja, pagina: p });
-  const { filas, total } = await listarPedidos(supabase, { bandeja, desde: (pagina - 1) * TAMANO_PAGINA, tamano: TAMANO_PAGINA });
+  const { filas, total } = await listarPedidos(supabase, { area: area.id, bandeja, desde: (pagina - 1) * TAMANO_PAGINA, tamano: TAMANO_PAGINA });
   if (pagina > 1 && filas.length === 0 && total > 0) redirect(ruta(Math.ceil(total / TAMANO_PAGINA)));
-  const revision = bandeja === "revision" ? total : (await listarPedidos(supabase, { bandeja: "revision", tamano: 1 })).total;
+  const revision = bandeja === "revision" ? total : (await listarPedidos(supabase, { area: area.id, bandeja: "revision", tamano: 1 })).total;
 
   return (
-    <main className="shell admin-page">
-      <Link className="back-link" href="/admin/tienda">
-        Volver a la tienda
-      </Link>
+    <main className="shell admin-page tnd">
       <h1>Pedidos</h1>
-      <p className="admin-lead">
-        Cuando una familia paga un pedido por transferencia, el comprobante llega a Pagos para que lo revises. Entrega solo los pedidos que figuran como pagados.
-      </p>
+      <PestanasTienda actual="/admin/tienda/pedidos" />
+      <p className="admin-lead">Entrega en el taller solo lo pagado. Al cancelar, lo que se pagó vuelve como saldo a favor.</p>
       <nav className="admin-tabs" aria-label="Estado de los pedidos">
         {bandejasPedidos.map((b) => (
           <Link key={b.valor} href={construirRuta("/admin/tienda/pedidos", { bandeja: b.valor })} aria-current={b.valor === bandeja ? "page" : undefined}>
@@ -41,9 +38,9 @@ export default async function PedidosAdminPage({ searchParams }: PageProps<"/adm
           </Link>
         ))}
       </nav>
-      {bandeja === "por_pagar" ? (
+      {bandeja === "por_pagar" && puedeGestionar ? (
         <FormularioAccion accion={liberarReservasVencidas} boton="Liberar reservas vencidas" enviando="Liberando…" variante="secundario" etiqueta="Liberar reservas vencidas">
-          <p className="field-help">Cancela los pedidos cuya reserva venció sin pagarse completos. Lo que cada familia ya había pagado queda como saldo a favor.</p>
+          <p className="field-help">Cancela los pedidos cuya reserva venció sin pagarse completos. Lo que cada cuenta ya había pagado queda como saldo a favor.</p>
         </FormularioAccion>
       ) : null}
       <ResumenResultados total={total} pagina={pagina} unidad={["pedido", "pedidos"]} />

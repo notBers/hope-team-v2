@@ -1,116 +1,135 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
-import { FormularioAccion } from "../../../modules/academia/admin/formulario-accion";
-import { formatearFecha } from "../../../modules/academia/admin/vigencia";
 import { exigirSesionFamiliar } from "../../../modules/cuenta/sesion";
-import { Paginacion, ResumenResultados } from "../../../shared/listado";
-import { construirRuta, leerPagina, TAMANO_PAGINA, valor } from "../../../shared/listados";
-import { revisarPedido } from "../../../modules/tienda/acciones";
-import { disponibles, listarPedidos, listarProductos } from "../../../modules/tienda/datos";
-import { textoEstadoPedido, textoPagoPedido } from "../../../modules/tienda/textos";
-import { leerCarrito, maximaCantidad } from "../../../modules/tienda/validacion";
+import { filtrarCatalogo, marcasDe, ordenes, textoDisponible } from "../../../modules/tienda/catalogo";
+import { leerCatalogo } from "../../../modules/tienda/lectura-catalogo";
+import { EnlaceCarrito } from "../../../modules/tienda/ui/enlace-carrito";
+import { FotoProducto } from "../../../modules/tienda/ui/marcador";
 import { formatMxn } from "../../../shared/format-mxn";
+import { construirRuta, leerBusqueda, valor } from "../../../shared/listados";
 
 export const metadata: Metadata = { title: "Tienda" };
 
 export default async function TiendaFamiliaPage({ searchParams }: PageProps<"/portal/tienda">) {
-  const { supabase } = await exigirSesionFamiliar("/portal/tienda");
-  const parametros = await searchParams;
-  const pagina = leerPagina(valor(parametros, "pagina"));
-  // Al volver desde la revisión se conservan las cantidades elegidas.
-  const elegidas = new Map((leerCarrito(valor(parametros, "l")) ?? []).map((l) => [l.variante, l.cantidad]));
-  const [productos, pedidos] = await Promise.all([
-    listarProductos(supabase),
-    listarPedidos(supabase, { desde: (pagina - 1) * TAMANO_PAGINA, tamano: TAMANO_PAGINA }),
-  ]);
-  const disponible = await disponibles(
-    supabase,
-    productos.flatMap((p) => p.variantes.filter((v) => v.archivado_en === null).map((v) => v.id)),
-  );
-  const conVenta = productos.filter((p) => p.variantes.some((v) => v.archivado_en === null));
+  const { supabase, user } = await exigirSesionFamiliar("/portal/tienda");
+  const p = await searchParams;
+  const { catalogo, categorias } = await leerCatalogo(supabase);
+  const marcas = marcasDe(catalogo);
+  const filtro = {
+    q: leerBusqueda(valor(p, "q")),
+    categoria: categorias.find((c) => c.id === valor(p, "categoria"))?.id ?? null,
+    marca: marcas.find((m) => m === valor(p, "marca")) ?? null,
+    orden: ordenes.find((o) => o.valor === valor(p, "orden"))?.valor ?? "novedades",
+  };
+  const visibles = filtrarCatalogo(catalogo, filtro);
+  const conProductos = categorias.filter((c) => catalogo.some((x) => x.categoriaId === c.id));
+  const ruta = (categoria: string | null) =>
+    construirRuta("/portal/tienda", { categoria, q: filtro.q, marca: filtro.marca, orden: filtro.orden === "novedades" ? null : filtro.orden });
+  const filtrando = !!(filtro.q || filtro.categoria || filtro.marca);
 
   return (
-    <main className="shell admin-page">
-      <h1>Tienda</h1>
-      <p className="admin-lead">
-        Elige lo que quieres y revisa el pedido antes de confirmarlo. Al confirmarlo te guardamos los productos y usamos primero tu saldo a favor; el resto lo pagas por transferencia desde Pagos.
-      </p>
+    <main className="shell admin-page tnd">
+      <div className="encabezado">
+        <h1>Tienda</h1>
+        <div className="encabezado-acciones">
+          <Link className="secondary-action admin-button" href="/portal/tienda/pedidos">
+            Mis pedidos
+          </Link>
+          <EnlaceCarrito cuenta={user.id} />
+        </div>
+      </div>
 
-      {conVenta.length === 0 ? (
-        <p className="empty-note">La tienda todavía no tiene productos a la venta.</p>
+      {catalogo.length === 0 ? (
+        <div className="vacio">
+          <h2>Aún no hay productos a la venta</h2>
+          <p>Cuando el taller publique productos los verás aquí.</p>
+        </div>
       ) : (
-        <FormularioAccion accion={revisarPedido} boton="Revisar pedido" enviando="Abriendo…" etiqueta="Elegir productos">
-          <ul className="tienda-catalogo" aria-label="Productos">
-            {conVenta.map((p) => (
-              <li key={p.id} className="admin-card tienda-producto">
-                {p.imagen_ruta ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- la imagen privada se sirve tras comprobar el permiso
-                  <img className="tienda-imagen" src={`/tienda/imagen/${p.id}`} alt="" width={160} height={160} loading="lazy" />
-                ) : null}
-                <div className="tienda-producto-texto">
-                  <h2>{p.nombre}</h2>
-                  {p.descripcion ? <p className="admin-fact">{p.descripcion}</p> : null}
-                  <ul className="tienda-variantes" aria-label={`Opciones de ${p.nombre}`}>
-                    {p.variantes
-                      .filter((v) => v.archivado_en === null)
-                      .map((v) => {
-                        const quedan = disponible.get(v.id) ?? 0;
-                        const campo = `cantidad-${v.id}`;
-                        return (
-                          <li key={v.id} className="tienda-opcion">
-                            <label htmlFor={campo}>
-                              <strong>{v.nombre}</strong> {formatMxn(v.precio_centavos)}
-                              <span className="field-help">{quedan === 0 ? "Agotado" : quedan === 1 ? "Queda 1" : `Quedan ${quedan}`}</span>
-                            </label>
-                            <input
-                              id={campo}
-                              name={campo}
-                              type="number"
-                              inputMode="numeric"
-                              min={0}
-                              max={Math.min(quedan, maximaCantidad)}
-                              defaultValue={elegidas.get(v.id) ?? ""}
-                              placeholder="0"
-                              disabled={quedan === 0}
-                              aria-label={`Cantidad de ${p.nombre} ${v.nombre}`}
-                            />
-                          </li>
-                        );
-                      })}
-                  </ul>
-                </div>
-              </li>
+        <>
+          <nav className="admin-tabs" aria-label="Categorías">
+            <Link href={ruta(null)} aria-current={!filtro.categoria ? "page" : undefined}>
+              Todo
+            </Link>
+            {conProductos.map((c) => (
+              <Link key={c.id} href={ruta(c.id)} aria-current={filtro.categoria === c.id ? "page" : undefined}>
+                {c.nombre}
+              </Link>
             ))}
-          </ul>
-        </FormularioAccion>
-      )}
-
-      <section className="admin-block" aria-labelledby="mis-pedidos-titulo">
-        <h2 id="mis-pedidos-titulo" className="section-title">
-          Mis pedidos
-        </h2>
-        {pedidos.total === 0 ? (
-          <p className="empty-note">Todavía no hiciste pedidos.</p>
-        ) : (
-          <>
-            <ResumenResultados total={pedidos.total} pagina={pagina} unidad={["pedido", "pedidos"]} />
-            <ul className="admin-history" aria-label="Mis pedidos">
-              {pedidos.filas.map((p) => (
-                <li key={p.id}>
-                  <Link className="cargo-concepto" href={`/portal/tienda/pedidos/${p.id}`}>
-                    Pedido {p.numero_texto}
+          </nav>
+          <Form className="tnd-filtros" action="/portal/tienda" role="search" key={JSON.stringify(filtro)}>
+            {filtro.categoria ? <input type="hidden" name="categoria" value={filtro.categoria} /> : null}
+            <div className="field tnd-filtro-texto">
+              <label htmlFor="tnd-q">Buscar</label>
+              <input id="tnd-q" name="q" type="search" defaultValue={filtro.q} maxLength={80} autoComplete="off" />
+            </div>
+            {marcas.length > 0 ? (
+              <div className="field">
+                <label htmlFor="tnd-marca">Marca</label>
+                <select id="tnd-marca" name="marca" defaultValue={filtro.marca ?? ""}>
+                  <option value="">Todas</option>
+                  {marcas.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+            <div className="field">
+              <label htmlFor="tnd-orden">Orden</label>
+              <select id="tnd-orden" name="orden" defaultValue={filtro.orden}>
+                {ordenes.map((o) => (
+                  <option key={o.valor} value={o.valor}>
+                    {o.texto}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button type="submit" className="secondary-action admin-button">
+              Aplicar
+            </button>
+          </Form>
+          <p className="list-summary" role="status">
+            {visibles.length} {visibles.length === 1 ? "producto" : "productos"}
+            {filtrando ? (
+              <>
+                {" · "}
+                <Link className="enlace" href="/portal/tienda">
+                  Quitar filtros
+                </Link>
+              </>
+            ) : null}
+          </p>
+          {visibles.length === 0 ? (
+            <div className="vacio">
+              <h2>Nada coincide</h2>
+              <p>Prueba con otra palabra, marca o categoría.</p>
+            </div>
+          ) : (
+            <ul className="tnd-cuadricula" aria-label="Productos">
+              {visibles.map((x) => (
+                <li key={x.id} data-existencia={x.existencia}>
+                  <Link href={`/portal/tienda/producto/${x.id}`}>
+                    <FotoProducto id={x.id} nombre={x.nombre} categoria={x.categoria} conFoto={x.conFoto} />
+                    {x.marca ? <span className="tnd-marca">{x.marca}</span> : null}
+                    <strong className="tnd-nombre">{x.nombre}</strong>
+                    <span className="tnd-precio">
+                      {x.variosPrecios ? "Desde " : ""}
+                      {formatMxn(x.desde)}
+                    </span>
+                    {x.existencia !== "disponible" ? (
+                      <span className="estado-tag" data-tono={x.existencia === "agotado" ? "peligro" : "alerta"}>
+                        {textoDisponible(x.disponible)}
+                      </span>
+                    ) : null}
                   </Link>
-                  <span>
-                    {formatearFecha(p.confirmado_en)} · {formatMxn(p.total_centavos)} · {textoEstadoPedido[p.estado]}
-                    {p.estado === "confirmado" ? ` · ${textoPagoPedido[p.pago]}` : ""}
-                  </span>
                 </li>
               ))}
             </ul>
-            <Paginacion total={pedidos.total} pagina={pagina} enlace={(p) => construirRuta("/portal/tienda", { pagina: p })} etiqueta="Páginas de pedidos" />
-          </>
-        )}
-      </section>
+          )}
+        </>
+      )}
     </main>
   );
 }

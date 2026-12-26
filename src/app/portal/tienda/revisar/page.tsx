@@ -10,17 +10,17 @@ import { confirmarPedido } from "../../../../modules/tienda/acciones";
 import { vistaPedido } from "../../../../modules/tienda/datos";
 import { leerCarrito, textoCarrito } from "../../../../modules/tienda/validacion";
 import { formatMxn } from "../../../../shared/format-mxn";
-import { construirRuta, valor } from "../../../../shared/listados";
+import { valor } from "../../../../shared/listados";
 
 export const metadata: Metadata = { title: "Revisar pedido" };
 
 export default async function RevisarPedidoPage({ searchParams }: PageProps<"/portal/tienda/revisar">) {
-  const { supabase } = await exigirSesionFamiliar("/portal/tienda");
+  const { supabase } = await exigirSesionFamiliar("/portal/tienda/revisar");
   const parametros = await searchParams;
   const lineas = leerCarrito(valor(parametros, "l"));
-  if (!lineas) redirect("/portal/tienda");
+  if (!lineas) redirect("/portal/tienda/carrito");
   const carrito = textoCarrito(lineas);
-  const volver = construirRuta("/portal/tienda", { l: carrito });
+  const volver = "/portal/tienda/carrito";
   const familias = await listarFamiliasPropias(supabase);
   const pedida = valor(parametros, "f");
   const familia = familias.length === 1 ? familias[0] : familias.find((f) => f.id === pedida);
@@ -28,18 +28,18 @@ export default async function RevisarPedidoPage({ searchParams }: PageProps<"/po
   return (
     <main className="shell admin-page">
       <Link className="back-link" href={volver}>
-        Cambiar productos
+        Volver al carrito
       </Link>
       <h1>Revisar pedido</h1>
       {familias.length === 0 ? (
-        <p className="empty-note">Tu cuenta familiar no está activa. Consulta con la administración del club.</p>
+        <p className="empty-note">Tu cuenta no está activa. Consulta con la administración del taller.</p>
       ) : !familia ? (
         <section className="admin-card admin-block" aria-labelledby="cuenta-titulo">
           <h2 id="cuenta-titulo">¿A qué cuenta va el pedido?</h2>
           <form className="admin-form" method="get" action="/portal/tienda/revisar">
             <input type="hidden" name="l" value={carrito} />
             <div className="field">
-              <label htmlFor="revisar-familia">Cuenta familiar</label>
+              <label htmlFor="revisar-familia">Cuenta</label>
               <select id="revisar-familia" name="f" required defaultValue="">
                 <option value="" disabled>
                   Elige la cuenta
@@ -86,7 +86,7 @@ async function Vista({
           {mensajeDeError(resultado.error)}
         </p>
         <p className="admin-fact">
-          <Link href={volver}>Vuelve a la tienda</Link> para cambiar las cantidades.
+          <Link href={volver}>Vuelve al carrito</Link> para cambiar las cantidades.
         </p>
       </>
     );
@@ -128,7 +128,7 @@ async function Vista({
             <dd>{formatMxn(vista.a_aplicar_centavos)}</dd>
           </div>
           <div>
-            <dt>Por pagar por transferencia</dt>
+            <dt>Por pagar</dt>
             <dd>{formatMxn(vista.pendiente_centavos)}</dd>
           </div>
         </dl>
@@ -138,9 +138,10 @@ async function Vista({
         <h2 id="revisar-confirmar-titulo">Confirmar</h2>
         <p className="admin-fact">
           {vista.pendiente_centavos === 0
-            ? "Tu saldo a favor cubre el pedido completo. La administración te avisará cuando esté listo para entregar."
-            : `Reservamos los productos durante ${vista.dias_reserva === 1 ? "1 día" : `${vista.dias_reserva} días`}. Transfiere ${formatMxn(vista.pendiente_centavos)} y envía el comprobante desde Pagos antes de que venza la reserva; si no, el pedido se cancela y lo aplicado vuelve a tu saldo a favor.`}
+            ? "Tu saldo a favor cubre todo. Recoges en el taller cuando esté listo."
+            : `Apartamos las piezas ${vista.dias_reserva === 1 ? "1 día" : `${vista.dias_reserva} días`}. Paga ${formatMxn(vista.pendiente_centavos)} a Tienda y taller y sube el comprobante antes de que venza; si no, el pedido se cancela y lo pagado vuelve a tu saldo a favor.`}
         </p>
+        <p className="field-help">Recoges en el taller.</p>
         <FormularioAccion accion={confirmarPedido} boton="Confirmar pedido" enviando="Confirmando…" etiqueta="Confirmar pedido">
           <input type="hidden" name="clave" value={randomUUID()} />
           <input type="hidden" name="familia" value={familia.id} />

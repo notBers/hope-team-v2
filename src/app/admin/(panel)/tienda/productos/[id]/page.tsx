@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { FormularioAccion } from "../../../../../../modules/academia/admin/formulario-accion";
 import { esUuid } from "../../../../../../modules/academia/admin/validacion";
 import { formatearFecha } from "../../../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../../modules/areas/areas";
 import { tiposFotoAceptados } from "../../../../../../modules/fotos/reglas";
 import { centavosATexto } from "../../../../../../modules/finanzas/cobros/validacion";
 import {
@@ -17,8 +17,10 @@ import {
   editarVariante,
   guardarImagenProducto,
 } from "../../../../../../modules/tienda/acciones";
-import { disponibles, movimientosInventario, obtenerProducto } from "../../../../../../modules/tienda/datos";
+import { disponibles, listarCategorias, movimientosInventario, obtenerProducto } from "../../../../../../modules/tienda/datos";
 import { textoMovimientoInventario } from "../../../../../../modules/tienda/textos";
+import { CamposProducto } from "../../../../../../modules/tienda/ui/campos-producto";
+import { FotoProducto } from "../../../../../../modules/tienda/ui/marcador";
 import { formatMxn } from "../../../../../../shared/format-mxn";
 
 export const metadata: Metadata = { title: "Producto" };
@@ -26,16 +28,16 @@ export const metadata: Metadata = { title: "Producto" };
 export default async function ProductoAdminPage({ params, searchParams }: PageProps<"/admin/tienda/productos/[id]">) {
   const { id } = await params;
   const { creado } = await searchParams;
-  const { supabase } = await exigirAdministrador(`/admin/tienda/productos/${id}`);
+  const { supabase, puedeGestionar } = await exigirArea(`/admin/tienda/productos/${id}`, "tienda");
   if (!esUuid(id)) notFound();
-  const producto = await obtenerProducto(supabase, id);
+  const [producto, categorias] = await Promise.all([obtenerProducto(supabase, id), listarCategorias(supabase)]);
   if (!producto) notFound();
   const ids = producto.variantes.map((v) => v.id);
   const [disponible, movimientos] = await Promise.all([disponibles(supabase, ids), movimientosInventario(supabase, ids)]);
   const archivado = producto.archivado_en !== null;
 
   return (
-    <main className="shell admin-page">
+    <main className="shell admin-page tnd">
       <Link className="back-link" href="/admin/tienda">
         Volver a la tienda
       </Link>
@@ -45,52 +47,56 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
           Producto creado. Agrega sus variantes con precio y existencias.
         </p>
       ) : null}
-      {archivado ? <p className="admin-lead">Archivado: no aparece en la tienda de las familias.</p> : null}
+      {archivado ? <p className="admin-lead">Archivado: no aparece en la tienda.</p> : null}
 
       <div className="admin-sections">
         <section className="admin-card" aria-labelledby="datos-titulo">
           <h2 id="datos-titulo">Datos</h2>
-          {producto.imagen_ruta ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="tienda-imagen tienda-imagen-ficha" src={`/tienda/imagen/${producto.id}`} alt={`Imagen de ${producto.nombre}`} width={240} height={320} />
-          ) : null}
-          <FormularioAccion accion={editarProducto.bind(null, producto.id)} boton="Guardar" enviando="Guardando…" etiqueta="Datos del producto">
-            <div className="field">
-              <label htmlFor="producto-nombre">Nombre</label>
-              <input id="producto-nombre" name="nombre" maxLength={120} required defaultValue={producto.nombre} />
-            </div>
-            <div className="field">
-              <label htmlFor="producto-descripcion">Descripción (opcional)</label>
-              <textarea id="producto-descripcion" name="descripcion" maxLength={600} rows={3} defaultValue={producto.descripcion ?? ""} />
-            </div>
-          </FormularioAccion>
-          <FormularioAccion
-            accion={guardarImagenProducto.bind(null, producto.id)}
-            boton={producto.imagen_ruta ? "Cambiar imagen" : "Subir imagen"}
-            enviando="Subiendo…"
-            variante="secundario"
-            etiqueta="Imagen del producto"
-            className="tienda-bloque"
-          >
-            <div className="field">
-              <label htmlFor="producto-imagen">Imagen (JPG, PNG o WebP, hasta 4 MB)</label>
-              <input id="producto-imagen" name="imagen" type="file" accept={tiposFotoAceptados} required />
-            </div>
-          </FormularioAccion>
-          <FormularioAccion
-            accion={archivarProducto.bind(null, producto.id, !archivado)}
-            boton={archivado ? "Restaurar producto" : "Archivar producto"}
-            enviando="Guardando…"
-            variante="secundario"
-            etiqueta={archivado ? "Restaurar producto" : "Archivar producto"}
-            className="tienda-bloque"
-          />
+          <div className="tnd-foto-admin">
+            <FotoProducto
+              id={producto.id}
+              nombre={producto.nombre}
+              categoria={categorias.find((c) => c.id === producto.categoria_id)?.nombre ?? null}
+              conFoto={producto.imagen_ruta !== null}
+              grande
+            />
+          </div>
+          {puedeGestionar ? (
+            <>
+              <FormularioAccion accion={editarProducto.bind(null, producto.id)} boton="Guardar" enviando="Guardando…" etiqueta="Datos del producto">
+                <CamposProducto categorias={categorias} producto={producto} />
+              </FormularioAccion>
+              <FormularioAccion
+                accion={guardarImagenProducto.bind(null, producto.id)}
+                boton={producto.imagen_ruta ? "Cambiar imagen" : "Subir imagen"}
+                enviando="Subiendo…"
+                variante="secundario"
+                etiqueta="Imagen del producto"
+              >
+                <div className="field">
+                  <label htmlFor="producto-imagen">Imagen (JPG, PNG o WebP, hasta 4 MB)</label>
+                  <input id="producto-imagen" name="imagen" type="file" accept={tiposFotoAceptados} required />
+                </div>
+              </FormularioAccion>
+              <FormularioAccion
+                accion={archivarProducto.bind(null, producto.id, !archivado)}
+                boton={archivado ? "Restaurar producto" : "Archivar producto"}
+                enviando="Guardando…"
+                variante="secundario"
+                etiqueta={archivado ? "Restaurar producto" : "Archivar producto"}
+              />
+            </>
+          ) : (
+            <p className="admin-fact">
+              {[producto.marca, categorias.find((c) => c.id === producto.categoria_id)?.nombre, producto.descripcion].filter(Boolean).join(" · ") || "Sin más datos."}
+            </p>
+          )}
         </section>
 
         <section className="admin-card admin-card-wide" aria-labelledby="variantes-titulo">
           <h2 id="variantes-titulo">Variantes y existencias</h2>
           <p className="admin-fact">
-            Las existencias son las unidades que hay en la oficina; lo disponible es lo que queda sin reservar. Si cambias un precio, los pedidos ya confirmados mantienen el anterior.
+            Existencias: piezas en el taller. Disponible: las que no están apartadas. Un precio nuevo no cambia pedidos ya confirmados.
           </p>
           {producto.variantes.length === 0 ? <p className="empty-note">Sin variantes todavía.</p> : null}
           {producto.variantes.map((v) => {
@@ -102,8 +108,15 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
                   {variantArchivada ? " · archivada" : ""}
                 </h3>
                 <p className="admin-fact">
-                  Existencias <strong>{v.existencias}</strong> · disponible <strong>{disponible.get(v.id) ?? 0}</strong>
+                  SKU {v.sku ?? "sin asignar"} · existencias <strong>{v.existencias}</strong> · disponible <strong>{disponible.get(v.id) ?? 0}</strong> · mínimo {v.minimo}
                 </p>
+                {!variantArchivada && (disponible.get(v.id) ?? 0) <= v.minimo ? (
+                  <p className="estado-tag" data-tono="alerta">
+                    Inventario bajo
+                  </p>
+                ) : null}
+                {puedeGestionar ? (
+                  <>
                 <details className="admin-details">
                   <summary>Editar</summary>
                   <FormularioAccion
@@ -118,8 +131,12 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
                         <input id={`nombre-${v.id}`} name="nombre" maxLength={80} required defaultValue={v.nombre} />
                       </div>
                       <div className="field">
-                        <label htmlFor={`precio-${v.id}`}>Precio en USD</label>
+                        <label htmlFor={`precio-${v.id}`}>Precio en MXN</label>
                         <input id={`precio-${v.id}`} name="precio" inputMode="decimal" required defaultValue={centavosATexto(v.precio_centavos)} />
+                      </div>
+                      <div className="field">
+                        <label htmlFor={`sku-${v.id}`}>SKU</label>
+                        <input id={`sku-${v.id}`} name="sku" maxLength={40} autoComplete="off" defaultValue={v.sku ?? ""} />
                       </div>
                     </div>
                   </FormularioAccion>
@@ -153,6 +170,8 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
                     </div>
                   </FormularioAccion>
                 </details>
+                  </>
+                ) : null}
                 {(movimientos.get(v.id) ?? []).length > 0 ? (
                   <details className="admin-details">
                     <summary>Movimientos recientes</summary>
@@ -171,6 +190,12 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
                                 <Link href={`/admin/tienda/pedidos/${m.pedido_id}`}>ver pedido</Link>
                               </>
                             ) : null}
+                            {m.voucher_id ? (
+                              <>
+                                {" · "}
+                                <Link href={`/admin/taller/${m.voucher_id}`}>ver voucher</Link>
+                              </>
+                            ) : null}
                           </span>
                         </li>
                       ))}
@@ -180,6 +205,8 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
               </article>
             );
           })}
+          {puedeGestionar ? (
+            <>
           <h3>Nueva variante</h3>
           <FormularioAccion accion={crearVariante.bind(null, producto.id)} boton="Agregar variante" enviando="Agregando…" etiqueta="Nueva variante" limpiarAlGuardar>
             <div className="field-pair">
@@ -188,15 +215,21 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
                 <input id="variante-nombre" name="nombre" maxLength={80} required autoComplete="off" />
               </div>
               <div className="field">
-                <label htmlFor="variante-precio">Precio en USD</label>
+                <label htmlFor="variante-precio">Precio en MXN</label>
                 <input id="variante-precio" name="precio" inputMode="decimal" required autoComplete="off" />
               </div>
+            </div>
+            <div className="field">
+              <label htmlFor="variante-sku">SKU (opcional)</label>
+              <input id="variante-sku" name="sku" maxLength={40} autoComplete="off" />
             </div>
             <div className="field">
               <label htmlFor="variante-existencias">Existencias iniciales</label>
               <input id="variante-existencias" name="existencias" type="number" min={0} max={100000} required defaultValue={0} />
             </div>
           </FormularioAccion>
+            </>
+          ) : null}
         </section>
       </div>
     </main>

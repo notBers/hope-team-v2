@@ -8,10 +8,10 @@ import { esUuid, limpiarTexto, mensajeDeError } from "../academia/admin/validaci
 import { procesarFoto } from "../fotos/imagen";
 import { createPrivilegedSupabaseClient } from "../../shared/supabase/privileged";
 import { createSupabaseServerClient } from "../../shared/supabase/server";
-import { bucketTienda, leerAjuste, leerCantidades, leerCarrito, leerClaveTienda, leerDiasReserva, leerProducto, leerVariante, textoCarrito } from "./validacion";
+import { bucketTienda, leerAjuste, leerCarrito, leerClaveTienda, leerDiasReserva, leerProducto, leerVariante } from "./validacion";
 
 // Acciones de la tienda con la sesión de quien las usa. La base comprueba el
-// rol o la cuenta familiar, bloquea filas, registra el cambio y es idempotente
+// rol o la cuenta, bloquea filas, registra el cambio y es idempotente
 // con la clave de cada formulario.
 
 function error(mensaje: string): EstadoFormulario {
@@ -25,7 +25,7 @@ function ok(mensaje: string): EstadoFormulario {
 function revalidarTienda(productoId?: string) {
   revalidatePath("/admin/tienda");
   if (productoId) revalidatePath(`/admin/tienda/productos/${productoId}`);
-  revalidatePath("/portal/tienda");
+  revalidatePath("/portal/tienda", "layout");
 }
 
 // ─── Administración ────────────────────────────────────────────────────────
@@ -34,7 +34,7 @@ export async function crearProducto(_previo: EstadoFormulario, form: FormData): 
   const leido = leerProducto(form);
   if ("error" in leido) return error(leido.error);
   const supabase = await createSupabaseServerClient();
-  const { data, error: fallo } = await supabase.rpc("admin_guardar_producto", { p_id: null, p_nombre: leido.datos.nombre, p_descripcion: leido.datos.descripcion });
+  const { data, error: fallo } = await supabase.rpc("admin_guardar_producto", { p_id: null, p_nombre: leido.datos.nombre, p_descripcion: leido.datos.descripcion, p_marca: leido.datos.marca, p_categoria: leido.datos.categoria });
   if (fallo) return error(mensajeDeError(fallo));
   revalidarTienda();
   redirect(`/admin/tienda/productos/${data as string}?creado=1`);
@@ -45,7 +45,7 @@ export async function editarProducto(productoId: string, _previo: EstadoFormular
   const leido = leerProducto(form);
   if ("error" in leido) return error(leido.error);
   const supabase = await createSupabaseServerClient();
-  const { error: fallo } = await supabase.rpc("admin_guardar_producto", { p_id: productoId, p_nombre: leido.datos.nombre, p_descripcion: leido.datos.descripcion });
+  const { error: fallo } = await supabase.rpc("admin_guardar_producto", { p_id: productoId, p_nombre: leido.datos.nombre, p_descripcion: leido.datos.descripcion, p_marca: leido.datos.marca, p_categoria: leido.datos.categoria });
   if (fallo) return error(mensajeDeError(fallo));
   revalidarTienda(productoId);
   return ok("Producto guardado.");
@@ -93,6 +93,7 @@ export async function crearVariante(productoId: string, _previo: EstadoFormulari
     p_nombre: leido.datos.nombre,
     p_precio_centavos: leido.datos.precio,
     p_existencias: leido.datos.existencias,
+    p_sku: leido.datos.sku,
   });
   if (fallo) return error(mensajeDeError(fallo));
   revalidarTienda(productoId);
@@ -110,6 +111,7 @@ export async function editarVariante(varianteId: string, productoId: string, _pr
     p_nombre: leido.datos.nombre,
     p_precio_centavos: leido.datos.precio,
     p_existencias: null,
+    p_sku: leido.datos.sku,
   });
   if (fallo) return error(mensajeDeError(fallo));
   revalidarTienda(productoId);
@@ -184,23 +186,16 @@ export async function cancelarPedidoAdmin(pedidoId: string, _previo: EstadoFormu
   if (fallo) return error(mensajeDeError(fallo));
   revalidatePath(`/admin/tienda/pedidos/${pedidoId}`);
   revalidatePath("/admin/tienda/pedidos");
-  return ok("Pedido cancelado. El saldo aplicado vuelve a quedar a favor de la familia y la reserva se liberó.");
+  return ok("Pedido cancelado. El saldo aplicado quedó como saldo a favor de la cuenta y la reserva se liberó.");
 }
 
 // ─── Familia ───────────────────────────────────────────────────────────────
-
-// Del catálogo a la revisión: el carrito viaja en la URL.
-export async function revisarPedido(_previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
-  const lineas = leerCantidades(form);
-  if ("error" in lineas) return error(lineas.error);
-  redirect(`/portal/tienda/revisar?l=${encodeURIComponent(textoCarrito(lineas.datos))}`);
-}
 
 export async function confirmarPedido(_previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
   const clave = leerClaveTienda(form);
   if ("error" in clave) return error(clave.error);
   const familia = form.get("familia");
-  if (!esUuid(familia)) return error("Elige la cuenta familiar.");
+  if (!esUuid(familia)) return error("Elige la cuenta.");
   const lineas = leerCarrito(String(form.get("carrito") ?? ""));
   if (!lineas) return error("El pedido no es válido. Vuelve a la tienda.");
   const total = Number(form.get("total"));

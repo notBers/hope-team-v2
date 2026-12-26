@@ -11,12 +11,13 @@ import { obtenerPedido } from "../../../../../modules/tienda/datos";
 import { DetallePedido } from "../../../../../modules/tienda/detalle-pedido";
 import { formatMxn } from "../../../../../shared/format-mxn";
 import { valor } from "../../../../../shared/listados";
+import { VaciarComprado } from "../../../../../modules/tienda/ui/vaciar-comprado";
 
 export const metadata: Metadata = { title: "Pedido" };
 
 export default async function PedidoFamiliaPage({ params, searchParams }: PageProps<"/portal/tienda/pedidos/[id]">) {
   const { id } = await params;
-  const { supabase } = await exigirSesionFamiliar(`/portal/tienda/pedidos/${id}`);
+  const { supabase, user } = await exigirSesionFamiliar(`/portal/tienda/pedidos/${id}`);
   if (!esUuid(id)) notFound();
   // RLS solo devuelve pedidos de las cuentas familiares propias.
   const pedido = await obtenerPedido(supabase, id);
@@ -25,11 +26,12 @@ export default async function PedidoFamiliaPage({ params, searchParams }: PagePr
   const porPagar = pedido.estado === "confirmado" && pedido.reserva_vigente && pedido.pendiente_centavos > 0;
 
   return (
-    <main className="shell admin-page">
-      <Link className="back-link" href="/portal/tienda">
-        Volver a la tienda
+    <main className="shell admin-page tnd">
+      <Link className="back-link" href="/portal/tienda/pedidos">
+        Mis pedidos
       </Link>
       <h1>Pedido {pedido.numero_texto}</h1>
+      {confirmado ? <VaciarComprado cuenta={user.id} pedido={pedido.id} variantes={pedido.lineas.map((l) => l.variante_id)} /> : null}
       <p className="admin-lead">Confirmado el {formatearFecha(pedido.confirmado_en)}.</p>
       {confirmado && pedido.estado === "confirmado" ? (
         <p className="form-ok" role="status">
@@ -46,11 +48,11 @@ export default async function PedidoFamiliaPage({ params, searchParams }: PagePr
           <section className="admin-card" aria-labelledby="pagar-titulo">
             <h2 id="pagar-titulo">Pagar el resto</h2>
             <p className="admin-fact">
-              Transfiere <strong>{formatMxn(pedido.pendiente_centavos)}</strong> y envía el comprobante marcando este pedido. Puedes pagarlo junto con las mensualidades en una sola transferencia.
+              Transfiere <strong>{formatMxn(pedido.pendiente_centavos)}</strong> a Tienda y taller y sube el comprobante.
             </p>
             <p>
-              <Link className="primary-action admin-button" href={`/portal/pagos/enviar?pedido=${pedido.id}`}>
-                Enviar comprobante
+              <Link className="primary-action admin-button" href={`/portal/pagos/enviar?area=${pedido.area_id}&pedido=${pedido.id}`}>
+                Subir comprobante
               </Link>
             </p>
           </section>

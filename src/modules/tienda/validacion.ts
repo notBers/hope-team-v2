@@ -7,12 +7,12 @@ import { leerCentavos } from "../finanzas/planes/validacion";
 export const bucketTienda = "tienda";
 export const maximoLineas = 20;
 export const maximaCantidad = 20;
-export const maximoPrecio = 1_000_000;
+export const maximoPrecio = 50_000_000;
 
 export type Linea = { variante: string; cantidad: number };
 
-export type DatosProducto = { nombre: string; descripcion: string | null };
-export type DatosVariante = { nombre: string; precio: number; existencias: number | null };
+export type DatosProducto = { nombre: string; descripcion: string | null; marca: string | null; categoria: string | null };
+export type DatosVariante = { nombre: string; precio: number; existencias: number | null; sku: string | null };
 export type DatosAjuste = { cantidad: number; motivo: string; clave: string };
 
 function entero(valor: FormDataEntryValue | null): number | null {
@@ -31,7 +31,11 @@ export function leerProducto(form: FormData): Resultado<DatosProducto> {
   if (nombre.length > 120) return { error: "Usa como máximo 120 caracteres en el nombre." };
   const descripcion = String(form.get("descripcion") ?? "").trim();
   if (descripcion.length > 600) return { error: "Usa como máximo 600 caracteres en la descripción." };
-  return { datos: { nombre, descripcion: descripcion === "" ? null : descripcion } };
+  const marca = limpiarTexto(form.get("marca"));
+  if (marca.length > 60) return { error: "Usa como máximo 60 caracteres en la marca." };
+  const categoria = limpiarTexto(form.get("categoria"));
+  if (categoria !== "" && !esUuid(categoria)) return { error: "Elige una categoría de la lista." };
+  return { datos: { nombre, descripcion: descripcion === "" ? null : descripcion, marca: marca || null, categoria: categoria || null } };
 }
 
 export function leerVariante(form: FormData, nueva: boolean): Resultado<DatosVariante> {
@@ -40,11 +44,13 @@ export function leerVariante(form: FormData, nueva: boolean): Resultado<DatosVar
   if (nombre.length > 80) return { error: "Usa como máximo 80 caracteres en la variante." };
   const precio = leerCentavos(form.get("precio"));
   if ("error" in precio) return precio;
-  if (precio.datos > maximoPrecio) return { error: "El precio no puede superar USD 10.000." };
-  if (!nueva) return { datos: { nombre, precio: precio.datos, existencias: null } };
+  if (precio.datos > maximoPrecio) return { error: "El precio no puede superar $500,000." };
+  const sku = limpiarTexto(form.get("sku")).toUpperCase();
+  if (sku !== "" && !/^[A-Z0-9._-]{1,40}$/.test(sku)) return { error: "El SKU usa letras, números, guiones o puntos, hasta 40." };
+  if (!nueva) return { datos: { nombre, precio: precio.datos, existencias: null, sku: sku || null } };
   const existencias = entero(form.get("existencias"));
   if (existencias === null || existencias < 0 || existencias > 100_000) return { error: "Indica las existencias iniciales, de 0 en adelante." };
-  return { datos: { nombre, precio: precio.datos, existencias } };
+  return { datos: { nombre, precio: precio.datos, existencias, sku: sku || null } };
 }
 
 export function leerAjuste(form: FormData): Resultado<DatosAjuste> {
@@ -64,25 +70,6 @@ export function leerDiasReserva(form: FormData): Resultado<number> {
   const dias = entero(form.get("dias"));
   if (dias === null || dias < 1 || dias > 30) return { error: "La reserva dura entre 1 y 30 días." };
   return { datos: dias };
-}
-
-// Cantidades del catálogo: un campo «cantidad-<variante>» por variante. Las
-// vacías o en cero no cuentan.
-export function leerCantidades(form: FormData): Resultado<Linea[]> {
-  const lineas: Linea[] = [];
-  for (const [campo, valor] of form.entries()) {
-    if (!campo.startsWith("cantidad-")) continue;
-    const variante = campo.slice("cantidad-".length);
-    if (!esUuid(variante)) return { error: "El pedido no es válido. Recarga la página." };
-    const texto = limpiarTexto(valor);
-    if (texto === "" || texto === "0") continue;
-    const cantidad = entero(texto);
-    if (cantidad === null || cantidad < 1 || cantidad > maximaCantidad) return { error: `Elige entre 1 y ${maximaCantidad} unidades de cada producto.` };
-    lineas.push({ variante: variante.toLowerCase(), cantidad });
-  }
-  if (lineas.length === 0) return { error: "Elige al menos un producto." };
-  if (lineas.length > maximoLineas) return { error: `Un pedido admite hasta ${maximoLineas} productos distintos.` };
-  return { datos: lineas };
 }
 
 // El carrito viaja en la URL de la revisión: «variante:cantidad,…», ordenado.

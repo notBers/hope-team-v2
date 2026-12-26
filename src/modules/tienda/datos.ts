@@ -11,6 +11,8 @@ export type Variante = {
   precio_centavos: number;
   existencias: number;
   archivado_en: string | null;
+  sku: string | null;
+  minimo: number;
 };
 
 export type Producto = {
@@ -20,7 +22,12 @@ export type Producto = {
   imagen_ruta: string | null;
   archivado_en: string | null;
   variantes: Variante[];
+  marca: string | null;
+  categoria_id: string | null;
+  creado_en: string;
 };
+
+export type Categoria = { id: string; nombre: string; orden: number };
 
 export type EstadoPedido = "confirmado" | "entregado" | "cancelado";
 export type EstadoReserva = "reservada" | "entregada" | "liberada";
@@ -31,6 +38,7 @@ export type PedidoResumen = {
   numero: number;
   numero_texto: string;
   familia_id: string;
+  area_id: string;
   familia: string;
   estado: EstadoPedido;
   reserva: EstadoReserva;
@@ -58,12 +66,15 @@ export type LineaPedido = {
   subtotal_centavos: number;
 };
 
+export type TipoMovimiento = "alta" | "ajuste" | "reserva" | "liberacion" | "entrega" | "taller" | "devolucion_taller";
+
 export type MovimientoInventario = {
   id: string;
-  tipo: "alta" | "ajuste" | "reserva" | "liberacion" | "entrega";
+  tipo: TipoMovimiento;
   cantidad: number;
   existencias_despues: number;
   pedido_id: string | null;
+  voucher_id: string | null;
   motivo: string | null;
   creado_en: string;
 };
@@ -98,12 +109,19 @@ function fallo(que: string, error: { message: string }): never {
   throw new Error(`No se pudo cargar ${que}: ${error.message}`);
 }
 
-const columnasProducto = "id, nombre, descripcion, imagen_ruta, archivado_en, variantes(id, producto_id, nombre, precio_centavos, existencias, archivado_en)";
+const columnasProducto =
+  "id, nombre, descripcion, imagen_ruta, archivado_en, marca, categoria_id, creado_en, variantes(id, producto_id, nombre, precio_centavos, existencias, archivado_en, sku, minimo)";
+
+export async function listarCategorias(supabase: SupabaseClient): Promise<Categoria[]> {
+  const { data, error } = await supabase.from("categorias_producto").select("id, nombre, orden").is("archivada_en", null).order("orden").order("nombre");
+  if (error) fallo("las categorías", error);
+  return data as Categoria[];
+}
 
 export async function listarProductos(supabase: SupabaseClient, { archivados = false } = {}): Promise<Producto[]> {
   let consulta = supabase.from("productos").select(columnasProducto);
   if (!archivados) consulta = consulta.is("archivado_en", null);
-  const { data, error } = await consulta.order("nombre").order("id").limit(200);
+  const { data, error } = await consulta.order("nombre").order("id").limit(500);
   if (error) fallo("los productos", error);
   return (data as Producto[]).map((p) => ({ ...p, variantes: [...p.variantes].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")) }));
 }
@@ -132,7 +150,7 @@ export async function movimientosInventario(supabase: SupabaseClient, variantes:
   if (variantes.length === 0) return new Map();
   const { data, error } = await supabase
     .from("inventario_movimientos")
-    .select("id, variante_id, tipo, cantidad, existencias_despues, pedido_id, motivo, creado_en")
+    .select("id, variante_id, tipo, cantidad, existencias_despues, pedido_id, voucher_id, motivo, creado_en")
     .in("variante_id", variantes)
     .order("creado_en", { ascending: false })
     .order("id", { ascending: false })
@@ -151,10 +169,11 @@ export type BandejaPedidos = "por_pagar" | "por_entregar" | "revision" | "entreg
 
 export async function listarPedidos(
   supabase: SupabaseClient,
-  filtro: { bandeja?: BandejaPedidos; familia?: string; desde?: number; tamano?: number } = {},
+  filtro: { bandeja?: BandejaPedidos; familia?: string; area?: string; desde?: number; tamano?: number } = {},
 ): Promise<{ filas: PedidoResumen[]; total: number }> {
   let consulta = supabase.from("pedidos_resumen").select("*", { count: "exact" });
   if (filtro.familia) consulta = consulta.eq("familia_id", filtro.familia);
+  if (filtro.area) consulta = consulta.eq("area_id", filtro.area);
   switch (filtro.bandeja) {
     case "por_pagar":
       consulta = consulta.eq("estado", "confirmado").neq("pago", "pagado");
@@ -218,4 +237,24 @@ export async function vistaPedido(
   const { data, error } = await supabase.rpc("familia_vista_pedido", { p_familia: familia, p_lineas: lineas });
   if (error) return { error };
   return { vista: data as VistaPedido };
+}
+
+export type MovimientoConProducto = MovimientoInventario & {
+  variante: { nombre: string; sku: string | null; producto: { id: string; nombre: string } };
+};
+
+export async function historialInventario(
+  supabase: SupabaseClient,
+  { tipo, desde = 0, tamano = 25 }: { tipo?: TipoMovimiento | null; desde?: number; tamano?: number },
+): Promise<{ filas: MovimientoConProducto[]; total: number }> {
+  let consulta = supabase
+    .from("inventario_movimientos")
+    .select("id, tipo, cantidad, existencias_despues, pedido_id, voucher_id, motivo, creado_en, variante:variantes!inner(nombre, sku, producto:productos!inner(id, nombre))", { count: "exact" });
+  if (tipo) consulta = consulta.eq("tipo", tipo);
+  const { data, error, count } = await consulta
+    .order("creado_en", { ascending: false })
+    .order("id", { ascending: false })
+    .range(desde, desde + tamano - 1);
+  if (error) fallo("el inventario", error);
+  return { filas: data as unknown as MovimientoConProducto[], total: count ?? 0 };
 }

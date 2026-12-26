@@ -27,6 +27,8 @@ export const textoMovimientoInventario = {
   reserva: "Reserva",
   liberacion: "Liberación",
   entrega: "Entrega",
+  taller: "Usado en taller",
+  devolucion_taller: "Devuelto del taller",
 } as const;
 
 export const bandejasPedidos = [
