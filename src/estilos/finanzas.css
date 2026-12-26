@@ -1,0 +1,57 @@
+/* Finanzas: las dos cuentas, planes, reportes y recibos. */
+.fin-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.fin-nuevo-cargo { margin-bottom: 20px; }
+.fin-ancho { grid-column: 1 / -1; }
+.fin-reporte-area { margin-bottom: 48px; }
+.fin-reporte-titulo { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--linea-fuerte); }
+
+/* Cuenta: dos columnas que comparten la rejilla del inicio. */
+.fin-estado { margin-bottom: 40px; }
+.fin-estado > h2 { margin-bottom: 10px; }
+.fin-cuentas article { min-width: 0; }
+.fin-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 16px; }
+.fin-cifras dt { color: var(--tenue); font-size: 13px; }
+.fin-cifras dd { margin: 0; font-size: 16px; font-weight: 600; }
+.fin-cifras [data-tono="peligro"] dd { color: var(--peligro); }
+.fin-cuentas .empty-note { padding-block: 16px; }
+
+.fin-instrucciones { margin-bottom: 20px; padding-block: 14px; border-block: 1px solid var(--linea); }
+.fin-instrucciones p { max-width: 68ch; margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+.fin-plan { margin-bottom: 36px; }
+.fin-datos { margin: 0 0 24px; border-top: 1px solid var(--linea); }
+.fin-datos > div { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 4px 16px; padding: 10px 6px; border-bottom: 1px solid var(--linea); }
+.fin-datos dt { color: var(--tenue); }
+.fin-datos dd { margin: 0; overflow-wrap: anywhere; }
+
+.receipt { max-width: 760px; }
+.fin-recibo-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 28px; }
+.fin-recibo-cabeza .marca-logo { width: 160px; height: auto; }
+.fin-recibo-cabeza p { display: grid; margin: 0; text-align: end; }
+.receipt .section-title { margin: 24px 0 10px; }
+
+@media (max-width: 520px) {
+  .fin-datos > div { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* El recibo se imprime en blanco y negro, también el logotipo. */
+@media print {
+  :root:has(.receipt) {
+    --fondo: #fff;
+    --s1: #fff;
+    --s2: #fff;
+    --s3: #fff;
+    --linea: #999;
+    --linea-fuerte: #000;
+    --texto: #000;
+    --tenue: #333;
+    --oro: #000;
+    --peligro: #000;
+    color-scheme: light;
+    background: #fff;
+  }
+  .receipt { width: 100%; max-width: none; padding: 0; }
+  .receipt .marca-logo { filter: brightness(0); }
+  .receipt .filas li > div { break-inside: avoid; }
+  .fin-sin-imprimir { display: none; }
+}
