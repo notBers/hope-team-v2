@@ -2018,7 +2018,7 @@ h1 .status-tag {
   height: 112px;
   border-radius: var(--radio);
   object-fit: cover;
-  background: var(--color-leones-background, var(--s2));
+  background: var(--s2);
 }
 
 .tienda-variantes {
