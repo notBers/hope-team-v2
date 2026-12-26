@@ -21,6 +21,7 @@ export type EnvioPropuesta = {
   lineas: LineaPropuesta[];
   sustituye: string | null;
   clave: string;
+  areaId: string;
 };
 
 type FalloArchivo = { message: string; statusCode?: string; error?: string };
@@ -77,6 +78,7 @@ export async function enviarPropuesta(servicio: ServicioEnvio, envio: EnvioPropu
       p_lineas: envio.lineas.map((l) => ({ cargo_id: l.cargoId, importe_centavos: l.centavos })),
       p_sustituye: envio.sustituye,
       p_clave: envio.clave,
+      p_area: envio.areaId,
     });
     if (registro.error) {
       const { code } = registro.error;

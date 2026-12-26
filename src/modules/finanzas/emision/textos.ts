@@ -59,3 +59,29 @@ export function periodoPorEmitir(periodicidad: "mensual" | "semanal", fecha: str
   domingo.setUTCDate(lunes.getUTCDate() + 6);
   return { desde: lunes.toISOString().slice(0, 10), hasta: domingo.toISOString().slice(0, 10) };
 }
+
+export type ProximoCargo = { desde: string; hasta: string; emite: string; vence: string };
+
+// Los siguientes períodos que emitirá el cobro automático de un plan, desde hoy.
+export function proximosCargos(
+  periodicidad: "mensual" | "semanal",
+  hoy: string,
+  c: { inicio: string; dias_anticipacion: number; dias_vencimiento: number },
+  cuantos = 3,
+): ProximoCargo[] {
+  const sumar = (dia: string, n: number) => {
+    const f = new Date(`${dia}T00:00:00Z`);
+    f.setUTCDate(f.getUTCDate() + n);
+    return f.toISOString().slice(0, 10);
+  };
+  let periodo = periodoPorEmitir(periodicidad, c.inicio > hoy ? c.inicio : hoy, 0);
+  if (periodo.desde < c.inicio) periodo = periodoPorEmitir(periodicidad, sumar(periodo.hasta, 1), 0);
+  const lista: ProximoCargo[] = [];
+  while (lista.length < cuantos) {
+    const emite = sumar(periodo.desde, -c.dias_anticipacion);
+    // El período en curso ya se emitió: solo cuentan los que faltan.
+    if (emite >= hoy) lista.push({ ...periodo, emite, vence: sumar(periodo.desde, c.dias_vencimiento) });
+    periodo = periodoPorEmitir(periodicidad, sumar(periodo.hasta, 1), 0);
+  }
+  return lista;
+}

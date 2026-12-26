@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agruparDestinos, centavosDeTexto, cuadrar, leerLineas, leerModo, nombreDestino, nombreLineaResultado, resumenEnvio, textoDolares } from "./reparto";
+import { agruparDestinos, centavosDeTexto, cuadrar, leerLineas, leerModo, nombreDestino, nombreLineaResultado, resumenEnvio, textoImporte } from "./reparto";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -27,8 +27,8 @@ describe("importes escritos", () => {
     expect(centavosDeTexto("1.234")).toBeNull();
   });
   it("escribe centavos como dólares", () => {
-    expect(textoDolares(1250)).toBe("12.50");
-    expect(textoDolares(5)).toBe("0.05");
+    expect(textoImporte(1250)).toBe("12.50");
+    expect(textoImporte(5)).toBe("0.05");
   });
 });
 
@@ -50,7 +50,7 @@ describe("destinos", () => {
 describe("resumen del envío", () => {
   it("dice lo que queda por pagar", () => {
     expect(resumenEnvio({ total: 10000, modo: "cargos", aplicar: 7500, credito: 2500, deudaRestante: 3500 })).toBe(
-      "Transferiste USD 100.00. Pides pagar 75.00 y guardar 25.00 a favor. Si se aprueba, te quedarán USD 35.00 por pagar.",
+      "Transferiste $100.00. Pides pagar $75.00 y guardar $25.00 a favor. Si se aprueba, te quedarán $35.00 por pagar.",
     );
   });
   it("explica el saldo a favor y la ayuda sin jerga", () => {

@@ -56,8 +56,10 @@ export async function crearLote(_previo: EstadoFormulario, form: FormData) {
   const leido = leerLote(form, hoyEnQuito());
   if ("error" in leido) return error(leido.error);
   const d = leido.datos;
+  const area = form.get("p_area");
+  if (!esUuid(area)) return error("Recarga la página y vuelve a intentarlo.");
   const supabase = await createSupabaseServerClient();
-  const { data, error: fallo } = await supabase.rpc("admin_crear_lote_emision", { p_fecha: d.fecha, p_plan: d.plan, p_periodo: d.periodo, p_clave: d.clave });
+  const { data, error: fallo } = await supabase.rpc("admin_crear_lote_emision", { p_fecha: d.fecha, p_plan: d.plan, p_periodo: d.periodo, p_clave: d.clave, p_area: area });
   if (fallo) return error(mensajeDeError(fallo));
   revalidatePath(rutaEmision);
   redirect(`${rutaEmision}/lotes/${data as string}`);

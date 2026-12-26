@@ -33,9 +33,9 @@ describe("vigencia de planes y beneficios", () => {
     expect(estadoPeriodo({ ...periodo, anulado_en: "2026-12-09T10:00:00Z" }, "2027-01-15")).toBe("anulado");
   });
 
-  it("calcula el día en Quito, cinco horas por detrás de UTC", () => {
-    expect(hoyEnQuito(new Date("2026-12-10T04:59:00Z"))).toBe("2026-12-09");
-    expect(hoyEnQuito(new Date("2026-12-10T05:00:00Z"))).toBe("2026-12-10");
+  it("calcula el día en la Ciudad de México, no en UTC", () => {
+    expect(hoyEnQuito(new Date("2026-12-10T05:59:00Z"))).toBe("2026-12-09");
+    expect(hoyEnQuito(new Date("2026-12-10T06:00:00Z"))).toBe("2026-12-10");
     expect(sumarDias("2026-12-31", 1)).toBe("2027-01-01");
   });
 });

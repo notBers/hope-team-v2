@@ -10,18 +10,20 @@ function form(valores: Record<string, string>) {
 }
 
 describe("importes en centavos", () => {
-  it("convierte dólares a centavos enteros sin decimales binarios", () => {
+  it("convierte pesos a centavos enteros sin decimales binarios", () => {
     expect(leerCentavos("60")).toEqual({ datos: 6000 });
     expect(leerCentavos("65.5")).toEqual({ datos: 6550 });
     expect(leerCentavos("65,50")).toEqual({ datos: 6550 });
     expect(leerCentavos("0.29")).toEqual({ datos: 29 });
     expect(leerCentavos("$ 20")).toEqual({ datos: 2000 });
-    expect(leerCentavos("USD 90.00")).toEqual({ datos: 9000 });
+    expect(leerCentavos("MXN 90.00")).toEqual({ datos: 9000 });
+    expect(leerCentavos("12,500")).toEqual({ datos: 1250000 });
+    expect(leerCentavos("$12,500.50")).toEqual({ datos: 1250050 });
   });
 
   it("rechaza importes mal escritos, negativos, con más de dos decimales o excesivos", () => {
     for (const valor of ["", "abc", "-5", "60.555", "1.000,00", "1e3"]) expect(leerCentavos(valor)).toHaveProperty("error");
-    expect(leerCentavos("100001")).toEqual({ error: "El importe no puede superar USD 100.000." });
+    expect(leerCentavos("500001")).toEqual({ error: "El importe no puede superar $500,000." });
     expect(leerCentavos("0")).toEqual({ error: "El importe debe ser mayor que cero." });
     expect(leerCentavos("0", { permitirCero: true })).toEqual({ datos: 0 });
   });
@@ -37,11 +39,14 @@ describe("fechas", () => {
 
 describe("planes y tarifas", () => {
   it("lee un plan con tipo y periodicidad permitidos", () => {
-    expect(leerPlan(form({ id: "", nombre: "  Bus  escolar ", tipo: "servicio", periodicidad: "sin_confirmar" }))).toEqual({
-      datos: { id: null, nombre: "Bus escolar", tipo: "servicio", periodicidad: "sin_confirmar" },
+    const area = plan;
+    expect(leerPlan(form({ id: "", p_area: area, nombre: "  Bus  escolar ", tipo: "servicio", periodicidad: "sin_confirmar", solicitable: "si", modo: "voucher" }))).toEqual({
+      datos: { id: null, area, nombre: "Bus escolar", tipo: "servicio", periodicidad: "sin_confirmar", descripcion: null, solicitable: true, modo: "voucher" },
     });
-    expect(leerPlan(form({ nombre: "Bus", tipo: "servicio", periodicidad: "anual" }))).toEqual({ error: "Elige la periodicidad." });
-    expect(leerPlan(form({ id: "x", nombre: "Bus", tipo: "servicio", periodicidad: "mensual" }))).toEqual({ error: "El plan no es válido." });
+    expect(leerPlan(form({ p_area: area, nombre: "Bus", tipo: "servicio", periodicidad: "mensual" }))).toMatchObject({ datos: { solicitable: false, modo: "aprobacion" } });
+    expect(leerPlan(form({ nombre: "Bus", tipo: "servicio", periodicidad: "mensual" }))).toMatchObject({ datos: { area: null } });
+    expect(leerPlan(form({ p_area: plan, nombre: "Bus", tipo: "servicio", periodicidad: "anual" }))).toEqual({ error: "Elige la periodicidad." });
+    expect(leerPlan(form({ id: "x", p_area: plan, nombre: "Bus", tipo: "servicio", periodicidad: "mensual" }))).toEqual({ error: "El plan no es válido." });
   });
 
   it("solo programa tarifas desde hoy", () => {

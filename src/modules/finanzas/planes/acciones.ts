@@ -43,7 +43,16 @@ export async function guardarPlan(_previo: EstadoFormulario, form: FormData) {
   return ejecutar(
     leerPlan(form),
     "admin_guardar_plan",
-    (d) => ({ p_id: d.id, p_nombre: d.nombre, p_tipo: d.tipo, p_periodicidad: d.periodicidad }),
+    (d) => ({
+      p_id: d.id,
+      p_nombre: d.nombre,
+      p_tipo: d.tipo,
+      p_periodicidad: d.periodicidad,
+      p_area: d.area,
+      p_descripcion: d.descripcion,
+      p_solicitable: d.solicitable,
+      p_modo: d.modo,
+    }),
     "Plan guardado.",
     rutaPlanes,
   );

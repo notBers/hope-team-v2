@@ -14,7 +14,7 @@ import { bucketComprobantes } from "./comprobantes";
 import { enviarPropuesta } from "./envio-propuesta";
 import { codigoCambio, leerCambios, type CambioDestino } from "./propuestas";
 import { leerLineas, leerModo, textoOpcional, type LineaEnviada } from "./reparto";
-import { leerClave, leerComprobante, leerMotivoCoincidencia, leerObservacion, medios, type Medio } from "./validacion";
+import { leerArea, leerClave, leerComprobante, leerMotivoCoincidencia, leerObservacion, medios, type Medio } from "./validacion";
 
 // Acciones de la PR B de T027: el envío de la familia y las confirmaciones de
 // la administración en una sola llamada a la base. Cada respuesta distingue:
@@ -70,7 +70,7 @@ function revalidar(rutas: string[]) {
   for (const r of rutas) revalidatePath(r, r.includes("[") ? "page" : undefined);
 }
 
-const rutasCobro = ["/admin/pagos", "/admin/pagos/[id]", "/portal/pagos", "/admin/caja-bancos", "/admin/reportes", "/admin/alumnos/[id]", "/admin/familias/[id]"];
+const rutasCobro = ["/admin/pagos", "/admin/pagos/[id]", "/portal/pagos", "/admin/caja-bancos", "/admin/reportes", "/admin/alumnos/[id]", "/admin/familias/[id]", "/admin/familias/[id]/cuenta", "/admin/pagos/cobros"];
 
 // Centavos enteros escritos por la propia pantalla en un campo oculto.
 function centavosOcultos(valor: FormDataEntryValue | null, que: string): { datos: number } | { error: string } {
@@ -78,7 +78,7 @@ function centavosOcultos(valor: FormDataEntryValue | null, que: string): { datos
   return Number.isSafeInteger(n) && n >= 0 ? { datos: n } : { error: `Revisa ${que}.` };
 }
 
-// ─── Familia ────────────────────────────────────────────────────────────────
+// ─── Cuenta que paga ────────────────────────────────────────────────────────────────
 
 // Envía el comprobante con su propuesta. El archivo se sube con el cliente
 // privilegiado solo después de comprobar la sesión y el permiso, como en T006.
@@ -102,13 +102,16 @@ export async function enviarPago(_previo: EstadoCobro, form: FormData): Promise<
     return fallo("Lo repartido no coincide con lo que transferiste. Ajusta los importes o deja la diferencia a favor.");
   }
 
+  const area = leerArea(form);
+  if ("error" in area) return fallo(area.error);
+
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return fallo("Tu sesión terminó. Vuelve a entrar para enviar el comprobante.");
   const { data: permitido } = await supabase.rpc("familia_puede_enviar_pago", { p_familia: d.familiaId });
-  if (permitido !== true) return fallo("No puedes enviar pagos para esa familia.");
+  if (permitido !== true) return fallo("No puedes enviar pagos de esa cuenta.");
   const archivo = await leerArchivo(form.get("archivo"));
   if ("error" in archivo) return fallo(archivo.error, "archivo");
 
@@ -130,13 +133,14 @@ export async function enviarPago(_previo: EstadoCobro, form: FormData): Promise<
       lineas: lineas.datos.map((l) => ({ cargoId: l.cargo_id, centavos: l.importe_centavos })),
       sustituye: sustituye || null,
       clave: d.clave,
+      areaId: area.datos,
     },
     archivo.datos,
   );
   if (!resultado.ok) {
     return { error: resultado.mensaje, cambios: resultado.cambios, reintentable: resultado.reintentable, vez: ahora() };
   }
-  revalidar(["/portal/pagos", "/admin/pagos", "/portal/tienda/pedidos/[id]"]);
+  revalidar(["/portal/pagos", "/portal/plan", "/admin/pagos", "/portal/tienda/pedidos/[id]"]);
   return {
     ok: resultado.nuevo
       ? "Comprobante enviado. La administración lo revisará; verás el resultado en Pagos."
@@ -217,7 +221,10 @@ function leerReparto(form: FormData, { conAsiento }: { conAsiento: boolean }): {
 
 // El siguiente comprobante por revisar, para trabajar en serie.
 async function siguientePorRevisar(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, actual: string): Promise<string | null> {
-  const { data } = await supabase.rpc("admin_historial_pagos", { p_estado: "en_revision", p_limite: 2, p_desplazamiento: 0 });
+  // Solo de la misma área que el comprobante que se acaba de cerrar.
+  const { data: pago } = await supabase.from("pagos").select("area_id").eq("id", actual).maybeSingle();
+  if (!pago) return null;
+  const { data } = await supabase.rpc("admin_historial_pagos", { p_estado: "en_revision", p_limite: 2, p_desplazamiento: 0, p_area: pago.area_id });
   const filas = ((data as { filas?: { id: string }[] } | null)?.filas ?? []).filter((f) => f.id !== actual);
   return filas[0]?.id ?? null;
 }
@@ -261,8 +268,11 @@ export async function cobrarEnOficina(familiaId: string, _previo: EstadoCobro, f
   const leido = leerReparto(form, { conAsiento: true });
   if ("error" in leido) return fallo(leido.error, leido.campo);
   const r = leido.datos;
+  const area = leerArea(form);
+  if ("error" in area) return fallo(area.error);
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("admin_cobrar", {
+    p_area: area.datos,
     p_familia: familiaId,
     p_medio: medio as Medio,
     p_fecha: fecha.datos,
@@ -294,8 +304,11 @@ export async function aplicarCredito(familiaId: string, _previo: EstadoCobro, fo
   if ("error" in nota) return fallo(nota.error, "nota");
   const clave = leerClave(form);
   if ("error" in clave) return fallo(clave.error);
+  const area = leerArea(form);
+  if ("error" in area) return fallo(area.error);
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("admin_aplicar_credito", {
+    p_area: area.datos,
     p_familia: familiaId,
     p_disponible_centavos: disponible.datos,
     p_lineas: lineas.datos,
@@ -361,5 +374,5 @@ export async function observarComprobante(pagoId: string, _previo: EstadoCobro, 
   const { error } = await supabase.rpc("admin_observar_pago", { p_pago: pagoId, p_observacion: observacion.datos });
   if (error) return deBase(error);
   revalidar(rutasCobro);
-  return { ok: "Corrección pedida a la familia.", pagoId, siguiente: await siguientePorRevisar(supabase, pagoId), vez: ahora() };
+  return { ok: "Corrección pedida a la cuenta.", pagoId, siguiente: await siguientePorRevisar(supabase, pagoId), vez: ahora() };
 }

@@ -78,7 +78,7 @@ export function leerEmision(form: FormData): Resultado<DatosEmision> {
 export type DatosComprobante = { familiaId: string; centavos: number; fecha: string; referencia: string | null; clave: string };
 
 export function leerComprobante(form: FormData, hoy: string): Resultado<DatosComprobante> {
-  const familia = id(form, "familia", "Elige la familia que paga.");
+  const familia = id(form, "familia", "Elige la cuenta que paga.");
   if ("error" in familia) return familia;
   const centavos = leerCentavos(form.get("importe"));
   if ("error" in centavos) return centavos;
@@ -124,7 +124,7 @@ export function leerValidacion(form: FormData): Resultado<{ centavos: number; mo
 
 export function leerObservacion(form: FormData): Resultado<string> {
   const valor = limpiarTexto(form.get("observacion"));
-  if (valor === "") return { error: "Escribe qué debe corregir la familia." };
+  if (valor === "") return { error: "Escribe qué debe corregir la cuenta." };
   if (valor.length > maximoObservacion) return { error: `Usa como máximo ${maximoObservacion} caracteres en la observación.` };
   return { datos: valor };
 }
@@ -161,4 +161,69 @@ export function leerAnulacion(form: FormData): Resultado<{ motivo: string; clave
     return { error: "Confirma que el pago se validó por error. Si el dinero sí se recibió y hay que devolverlo, no lo anules." };
   }
   return leerCorreccion(form);
+}
+
+// Id de área que viaja en el formulario para crear; la base comprueba que se pueda usar.
+export function leerArea(form: FormData): Resultado<string> {
+  const valor = form.get("p_area");
+  return esUuid(valor) ? { datos: valor } : { error: "Recarga la página y vuelve a intentarlo." };
+}
+
+function texto(form: FormData, campo: string, que: string, maximo: number): Resultado<string> {
+  const valor = limpiarTexto(form.get(campo));
+  if (valor === "") return { error: `Escribe ${que}.` };
+  if (valor.length > maximo) return { error: `Usa como máximo ${maximo} caracteres en ${que}.` };
+  return { datos: valor };
+}
+
+export type DatosCargoManual = { familiaId: string; areaId: string; concepto: string; centavos: number; vence: string; motivo: string; clave: string };
+
+export function leerCargoManual(form: FormData): Resultado<DatosCargoManual> {
+  const familia = id(form, "familia", "Elige la cuenta.");
+  if ("error" in familia) return familia;
+  const area = leerArea(form);
+  if ("error" in area) return area;
+  const concepto = texto(form, "concepto", "el concepto", 120);
+  if ("error" in concepto) return concepto;
+  const centavos = leerCentavos(form.get("importe"));
+  if ("error" in centavos) return centavos;
+  const vence = leerDia(form.get("vence"), "el vencimiento");
+  if ("error" in vence) return vence;
+  const motivo = texto(form, "motivo", "el motivo", maximoMotivo);
+  if ("error" in motivo) return motivo;
+  const clave = leerClave(form);
+  if ("error" in clave) return clave;
+  return {
+    datos: { familiaId: familia.datos, areaId: area.datos, concepto: concepto.datos, centavos: centavos.datos, vence: vence.datos, motivo: motivo.datos, clave: clave.datos },
+  };
+}
+
+// La base limita este motivo a 80 caracteres: es la referencia de la nota.
+export const maximoMotivoNota = 80;
+
+export function leerNotaCredito(form: FormData): Resultado<{ centavos: number; motivo: string; clave: string }> {
+  const centavos = leerCentavos(form.get("importe"));
+  if ("error" in centavos) return centavos;
+  const motivo = texto(form, "motivo", "el motivo", maximoMotivoNota);
+  if ("error" in motivo) return motivo;
+  const clave = leerClave(form);
+  if ("error" in clave) return clave;
+  return { datos: { centavos: centavos.datos, motivo: motivo.datos, clave: clave.datos } };
+}
+
+export type DatosDevolucion = { centavos: number; cuentaId: string; fecha: string; motivo: string; clave: string };
+
+export function leerDevolucion(form: FormData, hoy: string): Resultado<DatosDevolucion> {
+  const centavos = leerCentavos(form.get("importe"));
+  if ("error" in centavos) return centavos;
+  const cuenta = id(form, "cuenta", "Elige de qué cuenta sale el dinero.");
+  if ("error" in cuenta) return cuenta;
+  const fecha = leerDia(form.get("fecha"), "la fecha de la devolución");
+  if ("error" in fecha) return fecha;
+  if (fecha.datos > hoy) return { error: "La fecha de la devolución no puede ser futura." };
+  const motivo = texto(form, "motivo", "el motivo", maximoMotivo);
+  if ("error" in motivo) return motivo;
+  const clave = leerClave(form);
+  if ("error" in clave) return clave;
+  return { datos: { centavos: centavos.datos, cuentaId: cuenta.datos, fecha: fecha.datos, motivo: motivo.datos, clave: clave.datos } };
 }

@@ -236,7 +236,7 @@ export function SeccionAcuerdos({ alumnoId, hoy, editable, matriculado, planes, 
                     </select>
                   </div>
                   <div className="field">
-                    <label htmlFor="beneficio-valor">Porcentaje o importe en USD</label>
+                    <label htmlFor="beneficio-valor">Porcentaje o importe en pesos</label>
                     <input id="beneficio-valor" name="valor" inputMode="decimal" required />
                   </div>
                 </div>

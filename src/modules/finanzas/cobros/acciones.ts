@@ -1,13 +1,10 @@
 "use server";
 
-import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { EstadoFormulario } from "../../academia/admin/acciones";
 import { mensajeDeError, type Resultado } from "../../academia/admin/validacion";
-import { leerArchivo, rutaArchivo } from "../../documentos/archivo";
 import { codigoCoincidencia, leerCoincidencias } from "./coincidencias";
-import { bucketComprobantes } from "./comprobantes";
-import { createPrivilegedSupabaseClient } from "../../../shared/supabase/privileged";
 import { createSupabaseServerClient } from "../../../shared/supabase/server";
 import { leerMotivo } from "../planes/validacion";
 import { hoyEnQuito } from "../planes/vigencia";
@@ -15,10 +12,12 @@ import { mensajeSaldo, type OperacionSaldoBreve } from "./saldos";
 import {
   leerAnulacion,
   leerAplicacion,
+  leerCargoManual,
   leerClave,
-  leerComprobante,
   leerCorreccion,
+  leerDevolucion,
   leerEmision,
+  leerNotaCredito,
   leerObservacion,
 } from "./validacion";
 
@@ -110,7 +109,7 @@ export async function observarPago(pagoId: string, _previo: EstadoFormulario, fo
     leerObservacion(form),
     "admin_observar_pago",
     (observacion) => ({ p_pago: pagoId, p_observacion: observacion }),
-    "Corrección pedida a la familia.",
+    "Corrección pedida a la cuenta.",
     rutasPago(pagoId),
   );
 }
@@ -147,51 +146,59 @@ export async function anularPago(pagoId: string, _previo: EstadoFormulario, form
   );
 }
 
-// La familia envía su comprobante. La sesión autoriza el envío; solo el
-// servidor que validó el archivo escribe en el bucket y registra el pago.
-export async function enviarComprobante(_previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
-  const leido = leerComprobante(form, hoyEnQuito());
+const rutasDinero = ["/admin/pagos", "/admin/pagos/cobros", "/admin/pagos/[id]", "/admin/familias/[id]/cuenta", "/portal/pagos", "/portal/plan", "/admin/caja-bancos", "/admin/reportes"];
+
+export async function crearCargoManual(_previo: EstadoFormulario, form: FormData) {
+  return ejecutar(
+    leerCargoManual(form),
+    "admin_cargo_manual",
+    (d) => ({
+      p_familia: d.familiaId,
+      p_area: d.areaId,
+      p_concepto: d.concepto,
+      p_importe_centavos: d.centavos,
+      p_vence: d.vence,
+      p_motivo: d.motivo,
+      p_clave: d.clave,
+    }),
+    "Cargo creado.",
+    rutasDinero,
+  );
+}
+
+// Al terminar se abre la nota: el cargo cubierto ya no está en la lista.
+export async function crearNotaCredito(cargoId: string, _previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const leido = leerNotaCredito(form);
   if ("error" in leido) return error(leido.error);
-  const datos = leido.datos;
+  const d = leido.datos;
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return error("Inicia sesión para enviar comprobantes.");
-  const { data: permitido } = await supabase.rpc("familia_puede_enviar_pago", { p_familia: datos.familiaId });
-  if (permitido !== true) return error("No puedes enviar pagos para esa familia.");
-
-  const archivo = await leerArchivo(form.get("archivo"));
-  if ("error" in archivo) return error(archivo.error);
-  const { bytes, formato, nombre } = archivo.datos;
-  const privado = createPrivilegedSupabaseClient();
-  const ruta = rutaArchivo(datos.familiaId, randomUUID(), formato);
-  const bucket = privado.storage.from(bucketComprobantes);
-  const subida = await bucket.upload(ruta, bytes, { contentType: formato.mime, upsert: false });
-  if (subida.error) return error("No se pudo subir el comprobante. Inténtalo de nuevo.");
-
-  const registro = await privado.rpc("familia_registrar_comprobante", {
-    p_usuario: user.id,
-    p_familia: datos.familiaId,
-    p_ruta: ruta,
-    p_nombre: nombre,
-    p_importe_centavos: datos.centavos,
-    p_fecha: datos.fecha,
-    p_referencia: datos.referencia,
-    p_clave: datos.clave,
-    p_huella: createHash("sha256").update(bytes).digest("hex"),
+  const { data, error: fallo } = await supabase.rpc("admin_nota_credito", {
+    p_cargo: cargoId,
+    p_importe_centavos: d.centavos,
+    p_motivo: d.motivo,
+    p_clave: d.clave,
   });
-  if (registro.error) {
-    // Solo limpiar cuando Postgres confirmó un rechazo. Ante un fallo de red el
-    // registro podría haber quedado confirmado.
-    if (["P0001", "42501", "23514"].includes(registro.error.code)) await bucket.remove([ruta]);
-    return error(mensajeDeError(registro.error));
-  }
-  const [resultado] = (registro.data ?? []) as { pago_id: string; nuevo: boolean }[];
-  // Un reenvío con la misma clave ya estaba registrado: este archivo sobra.
-  if (resultado && !resultado.nuevo) await bucket.remove([ruta]);
+  if (fallo) return error(mensajeDeError(fallo));
+  for (const ruta of rutasDinero) revalidatePath(ruta, ruta.includes("[") ? "page" : undefined);
+  redirect(`/admin/pagos/${data as string}?hecho=nota`);
+}
 
-  revalidatePath("/portal/pagos");
-  revalidatePath("/admin/pagos");
-  return { ok: "Comprobante recibido. La administración lo revisará antes de aplicarlo.", vez: Date.now() };
+export async function devolverDinero(pagoId: string, _previo: EstadoFormulario, form: FormData) {
+  return ejecutar(
+    leerDevolucion(form, hoyEnQuito()),
+    "admin_devolver_saldo",
+    (d) => ({ p_pago: pagoId, p_importe_centavos: d.centavos, p_cuenta: d.cuentaId, p_fecha: d.fecha, p_motivo: d.motivo, p_clave: d.clave }),
+    "Devolución registrada.",
+    rutasDinero,
+  );
+}
+
+export async function anularDevolucion(devolucionId: string, _previo: EstadoFormulario, form: FormData) {
+  return ejecutar(
+    leerCorreccion(form),
+    "admin_anular_devolucion",
+    (d) => ({ p_devolucion: devolucionId, p_motivo: d.motivo, p_clave: d.clave }),
+    "Devolución anulada.",
+    rutasDinero,
+  );
 }

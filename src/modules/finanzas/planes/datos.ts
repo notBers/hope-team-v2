@@ -12,6 +12,10 @@ export type Plan = {
   tipo: TipoPlan;
   periodicidad: Periodicidad;
   archivado_en: string | null;
+  area_id: string;
+  descripcion: string | null;
+  solicitable: boolean;
+  modo_solicitud: "directo" | "aprobacion" | "voucher";
   tarifas: Tarifa[];
 };
 
@@ -39,10 +43,14 @@ function fallo(que: string, error: { message: string }): never {
   throw new Error(`No se pudo cargar ${que}: ${error.message}`);
 }
 
-export async function listarPlanes(supabase: SupabaseClient): Promise<Plan[]> {
-  const { data, error } = await supabase
+export async function listarPlanes(supabase: SupabaseClient, areaId?: string): Promise<Plan[]> {
+  let consulta = supabase
     .from("planes")
-    .select("id, nombre, tipo, periodicidad, archivado_en, tarifas(id, importe_centavos, vigente_desde, anulada_en, creado_en, motivo_anulacion)")
+    .select(
+      "id, nombre, tipo, periodicidad, archivado_en, area_id, descripcion, solicitable, modo_solicitud, tarifas(id, importe_centavos, vigente_desde, anulada_en, creado_en, motivo_anulacion)",
+    );
+  if (areaId) consulta = consulta.eq("area_id", areaId);
+  const { data, error } = await consulta
     .order("tipo")
     .order("nombre")
     .overrideTypes<Plan[], { merge: false }>();

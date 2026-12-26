@@ -23,12 +23,12 @@ export async function saldoCargos(supabase: SupabaseClient, corte?: string): Pro
 
 export async function saldosFamilias(supabase: SupabaseClient, corte?: string): Promise<Map<string, SaldoFamilia>> {
   const { data, error } = await supabase.rpc("saldos_familias", argumentos(corte));
-  if (error) fallo("los saldos de las familias", error);
+  if (error) fallo("los saldos de las cuentas", error);
   return new Map((data as SaldoFamilia[]).map((f) => [f.familia_id, f]));
 }
 
-export async function saldosCuentas(supabase: SupabaseClient, corte?: string): Promise<Map<string, SaldoCuenta>> {
-  const { data, error } = await supabase.rpc("saldos_cuentas", argumentos(corte));
+export async function saldosCuentas(supabase: SupabaseClient, corte?: string, areaId?: string): Promise<Map<string, SaldoCuenta>> {
+  const { data, error } = await supabase.rpc("saldos_cuentas", { ...argumentos(corte), ...(areaId ? { p_area: areaId } : {}) });
   if (error) fallo("los saldos de las cuentas", error);
   return new Map((data as SaldoCuenta[]).map((c) => [c.cuenta_id, c]));
 }

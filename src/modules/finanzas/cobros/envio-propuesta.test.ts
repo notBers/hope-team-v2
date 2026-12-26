@@ -6,6 +6,7 @@ import { leerCambios } from "./propuestas";
 const envio: EnvioPropuesta = {
   usuarioId: "11111111-1111-4111-8111-111111111111",
   familiaId: "22222222-2222-4222-8222-222222222222",
+  areaId: "55555555-5555-4555-8555-555555555555",
   centavos: 10000,
   fecha: "2026-12-01",
   referencia: "TRF-1",
@@ -47,6 +48,7 @@ describe("envío de un comprobante con su propuesta", () => {
     const s = simular();
     expect(await enviarPropuesta(s.servicio, envio, archivo)).toEqual({ ok: true, pagoId: "pago", propuestaId: "propuesta", nuevo: true });
     expect(s.llamadas[0]).toMatchObject({
+      p_area: envio.areaId,
       p_modo: "cargos",
       p_credito_centavos: 500,
       p_lineas: [{ cargo_id: envio.lineas[0].cargoId, importe_centavos: 9500 }],

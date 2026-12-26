@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centavosATexto, leerAplicacion, leerComprobante, leerEmision, leerPagoAdministracion } from "./validacion";
+import { centavosATexto, leerAplicacion, leerCargoManual, leerComprobante, leerDevolucion, leerEmision, leerNotaCredito, leerPagoAdministracion } from "./validacion";
 
 const clave = "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
 const id = "a0000000-0000-4000-8000-0000000000f1";
@@ -60,5 +60,33 @@ describe("pagos", () => {
   it("muestra centavos como importe editable", () => {
     expect(centavosATexto(4005)).toBe("40.05");
     expect(centavosATexto(10000)).toBe("100.00");
+  });
+});
+
+describe("cargos manuales, notas de crédito y devoluciones", () => {
+  const uuid = "11111111-1111-4111-8111-111111111111";
+  const formulario = (valores: Record<string, string>) => {
+    const datos = new FormData();
+    for (const [clave, valor] of Object.entries(valores)) datos.set(clave, valor);
+    return datos;
+  };
+  const cargo = { familia: uuid, p_area: uuid, concepto: "Inscripción", importe: "1,200", vence: "2027-01-10", motivo: "Alta", clave: uuid };
+
+  it("el cargo manual exige el área y el motivo", () => {
+    expect(leerCargoManual(formulario(cargo))).toMatchObject({ datos: { areaId: uuid, centavos: 120000 } });
+    expect(leerCargoManual(formulario({ ...cargo, p_area: "" }))).toHaveProperty("error");
+    expect(leerCargoManual(formulario({ ...cargo, motivo: " " }))).toHaveProperty("error");
+  });
+
+  it("el motivo de la nota de crédito cabe en la referencia", () => {
+    expect(leerNotaCredito(formulario({ importe: "100", motivo: "a".repeat(80), clave: uuid }))).toHaveProperty("datos");
+    expect(leerNotaCredito(formulario({ importe: "100", motivo: "a".repeat(81), clave: uuid }))).toHaveProperty("error");
+  });
+
+  it("no acepta devoluciones con fecha futura ni sin cuenta de salida", () => {
+    const devolucion = { importe: "50", cuenta: uuid, fecha: "2026-12-26", motivo: "Saldo de más", clave: uuid };
+    expect(leerDevolucion(formulario(devolucion), "2026-12-26")).toMatchObject({ datos: { centavos: 5000, cuentaId: uuid } });
+    expect(leerDevolucion(formulario({ ...devolucion, fecha: "2026-12-27" }), "2026-12-26")).toHaveProperty("error");
+    expect(leerDevolucion(formulario({ ...devolucion, cuenta: "" }), "2026-12-26")).toHaveProperty("error");
   });
 });

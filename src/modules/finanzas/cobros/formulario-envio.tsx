@@ -1,15 +1,17 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { formatMxn } from "../../../shared/format-mxn";
 import { enviarPago, type EstadoCobro } from "./acciones-cobro";
 import type { ModoPropuesta } from "./propuestas";
-import { agruparDestinos, conceptoDestino, conReintento, centavosDeTexto, cuadrar, nombreDestino, resumenEnvio, textoDolares, type Destino } from "./reparto";
+import { agruparDestinos, conceptoDestino, conReintento, centavosDeTexto, cuadrar, nombreDestino, resumenEnvio, textoImporte, type Destino } from "./reparto";
 import { maximoReferencia } from "./validacion";
 
 const enviarSeguro = conReintento<EstadoCobro>(enviarPago, { error: "No pudimos confirmar si se guardó. Revisa tu conexión y vuelve a pulsar el botón: no se registrará dos veces.", reintentable: true });
 
 type Props = {
   familiaId: string;
+  areaId: string;
   destinos: Destino[];
   hoy: string;
   clave: string;
@@ -22,13 +24,13 @@ const dia = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 // Envío del comprobante con su reparto (T027, PR B). Nada se asigna solo: la
 // barra dice cuánto falta o sobra y la familia decide.
-export function FormularioEnvio({ familiaId, destinos, hoy, clave, tiposAceptados, marcados = [], sustituye = null }: Props) {
+export function FormularioEnvio({ familiaId, areaId, destinos, hoy, clave, tiposAceptados, marcados = [], sustituye = null }: Props) {
   const [estado, ejecutar, pendiente] = useActionState<EstadoCobro, FormData>(enviarSeguro, {});
   const formulario = useRef<HTMLFormElement>(null);
-  const [total, setTotal] = useState(sustituye ? textoDolares(sustituye.centavos) : "");
+  const [total, setTotal] = useState(sustituye ? textoImporte(sustituye.centavos) : "");
   const [modo, setModo] = useState<ModoPropuesta | "">(marcados.length > 0 ? "cargos" : "");
   const [importes, setImportes] = useState<Record<string, string>>(() =>
-    Object.fromEntries(destinos.filter((d) => marcados.includes(d.cargo_id)).map((d) => [d.cargo_id, textoDolares(d.pendiente_centavos)])),
+    Object.fromEntries(destinos.filter((d) => marcados.includes(d.cargo_id)).map((d) => [d.cargo_id, textoImporte(d.pendiente_centavos)])),
   );
   const [credito, setCredito] = useState(0);
   const [archivo, setArchivo] = useState("");
@@ -59,8 +61,8 @@ export function FormularioEnvio({ familiaId, destinos, hoy, clave, tiposAceptado
           : invalidos.length > 0
             ? "Corrige los importes marcados en rojo."
             : cuadre.sobra > 0
-              ? `Decide qué hacer con los USD ${textoDolares(cuadre.sobra)} que sobran.`
-              : `Los importes suman USD ${textoDolares(cuadre.falta)} más de lo transferido: bájalos.`;
+              ? `Decide qué hacer con los ${formatMxn(cuadre.sobra)} que sobran.`
+              : `Los importes suman ${formatMxn(cuadre.falta)} más de lo transferido: bájalos.`;
 
   useEffect(() => {
     if (estado.campo) {
@@ -107,6 +109,7 @@ export function FormularioEnvio({ familiaId, destinos, hoy, clave, tiposAceptado
     <form ref={formulario} onSubmit={enviar} className="admin-form envio-pago" aria-label="Enviar comprobante" noValidate>
       <input type="hidden" name="clave" value={clave} />
       <input type="hidden" name="familia" value={familiaId} />
+      <input type="hidden" name="p_area" value={areaId} />
       <input type="hidden" name="lineas" value={JSON.stringify(modo === "cargos" ? lineas : [])} />
       <input type="hidden" name="credito" value={modo === "cargos" ? credito : 0} />
       {sustituye ? <input type="hidden" name="sustituye" value={sustituye.id} /> : null}
@@ -115,7 +118,7 @@ export function FormularioEnvio({ familiaId, destinos, hoy, clave, tiposAceptado
         <legend className="paso">1. Tu transferencia</legend>
         <div className="field-pair">
           <div className="field">
-            <label htmlFor="envio-importe">Importe transferido (USD)</label>
+            <label htmlFor="envio-importe">Importe transferido</label>
             <input id="envio-importe" name="importe" inputMode="decimal" autoComplete="off" required value={total} onChange={(e) => { setTotal(e.target.value); setCredito(0); }} />
           </div>
           <div className="field">
@@ -147,7 +150,7 @@ export function FormularioEnvio({ familiaId, destinos, hoy, clave, tiposAceptado
               {archivo || "Ningún archivo elegido"}
             </span>
           </div>
-          <p id="envio-archivo-ayuda" className="field-help">Sube una foto o PDF de la transferencia (JPG, PNG o PDF de hasta 4 MB). Solo tu familia y la administración lo verán.</p>
+          <p id="envio-archivo-ayuda" className="field-help">Sube una foto o PDF de la transferencia (JPG, PNG o PDF de hasta 4 MB). Solo tu cuenta y la administración lo verán.</p>
         </div>
         <div className="field">
           <label htmlFor="envio-referencia">
@@ -158,10 +161,10 @@ export function FormularioEnvio({ familiaId, destinos, hoy, clave, tiposAceptado
       </fieldset>
 
       <fieldset className="admin-card admin-block opciones-modo">
-        <legend className="paso">2. ¿Qué pagas con {totalCentavos > 0 ? `estos USD ${textoDolares(totalCentavos)}` : "esta transferencia"}?</legend>
+        <legend className="paso">2. ¿Qué pagas con {totalCentavos > 0 ? `estos ${formatMxn(totalCentavos)}` : "esta transferencia"}?</legend>
         {(
           [
-            ["cargos", "Elijo qué pago", "Marca las mensualidades o pedidos. Puedes pagar una parte."],
+            ["cargos", "Elijo qué pago", "Marca los cargos. Puedes pagar una parte."],
             ["anticipo", "Déjalo como saldo a favor", "Se usará en tus próximos cargos. Tus deudas de hoy siguen pendientes."],
             ["ayuda", "No sé cómo repartirlo", "La administración lo reparte y te explica cómo quedó."],
           ] as const
@@ -188,16 +191,16 @@ export function FormularioEnvio({ familiaId, destinos, hoy, clave, tiposAceptado
                   const valor = importes[d.cargo_id] ?? "";
                   const c = centavosDeTexto(valor);
                   const id = `linea-${d.cargo_id}`;
-                  const error = !marcado ? null : c === null || c === 0 ? "Escribe un importe mayor que cero." : c > d.pendiente_centavos ? `Solo faltan ${textoDolares(d.pendiente_centavos)}.` : null;
+                  const error = !marcado ? null : c === null || c === 0 ? "Escribe un importe mayor que cero." : c > d.pendiente_centavos ? `Solo faltan ${formatMxn(d.pendiente_centavos)}.` : null;
                   return (
                     <li key={d.cargo_id} className="reparto-item">
                       <label className="reparto-marca">
-                        <input type="checkbox" checked={marcado} onChange={(e) => cambiarImporte(d.cargo_id, e.target.checked ? textoDolares(d.pendiente_centavos) : null)} />
+                        <input type="checkbox" checked={marcado} onChange={(e) => cambiarImporte(d.cargo_id, e.target.checked ? textoImporte(d.pendiente_centavos) : null)} />
                         <span>
                           <strong>{d.origen === "tienda" ? d.concepto.replace(/^Tienda · /, "") : conceptoDestino(d)}</strong>{" "}
                           <span className="field-help reparto-detalle">
-                            {d.origen === "tienda" && d.reserva_vence_en ? `reservado hasta ${dia(d.reserva_vence_en.slice(0, 10))}` : `vence ${dia(d.vence_el)}`} · faltan USD {textoDolares(d.pendiente_centavos)}
-                            {d.en_revision_propio_centavos ? ` · ya enviaste ${textoDolares(d.en_revision_propio_centavos)} en otro comprobante` : ""}
+                            {d.origen === "tienda" && d.reserva_vence_en ? `reservado hasta ${dia(d.reserva_vence_en.slice(0, 10))}` : `vence ${dia(d.vence_el)}`} · faltan {formatMxn(d.pendiente_centavos)}
+                            {d.en_revision_propio_centavos ? ` · ya enviaste ${formatMxn(d.en_revision_propio_centavos)} en otro comprobante` : ""}
                           </span>
                         </span>
                       </label>
@@ -209,8 +212,8 @@ export function FormularioEnvio({ familiaId, destinos, hoy, clave, tiposAceptado
                             <span id={`${id}-error`} className="field-error">{error}</span>
                           ) : c !== null && c < d.pendiente_centavos ? (
                             <span className="field-help">
-                              quedarán {textoDolares(d.pendiente_centavos - c)}{" "}
-                              <button type="button" className="secondary-action admin-button boton-chico" onClick={() => cambiarImporte(d.cargo_id, textoDolares(d.pendiente_centavos))}>
+                              quedarán {formatMxn(d.pendiente_centavos - c)}{" "}
+                              <button type="button" className="secondary-action admin-button boton-chico" onClick={() => cambiarImporte(d.cargo_id, textoImporte(d.pendiente_centavos))}>
                                 Pagar todo
                               </button>
                             </span>
@@ -227,16 +230,16 @@ export function FormularioEnvio({ familiaId, destinos, hoy, clave, tiposAceptado
             {totalCentavos === 0 ? (
               "Escribe arriba el importe transferido."
             ) : cuadre.falta > 0 ? (
-              <>Repartiste USD {textoDolares(cuadre.asignado)}, más de los {textoDolares(totalCentavos)} transferidos. Baja {textoDolares(cuadre.falta)}.</>
+              <>Repartiste {formatMxn(cuadre.asignado)}, más de los {formatMxn(totalCentavos)} transferidos. Baja {formatMxn(cuadre.falta)}.</>
             ) : cuadre.sobra > 0 ? (
               <>
-                Repartiste USD {textoDolares(cuadre.asignado)} de {textoDolares(totalCentavos)}. <strong>Sobran USD {textoDolares(cuadre.sobra)}.</strong>{" "}
+                Repartiste {formatMxn(cuadre.asignado)} de {formatMxn(totalCentavos)}. <strong>Sobran {formatMxn(cuadre.sobra)}.</strong>{" "}
                 <button type="button" className="secondary-action admin-button boton-chico" onClick={() => setCredito(credito + cuadre.sobra)}>
-                  Dejar {textoDolares(cuadre.sobra)} a favor
+                  Dejar {formatMxn(cuadre.sobra)} a favor
                 </button>
               </>
             ) : (
-              <>Repartiste los USD {textoDolares(totalCentavos)}{credito > 0 ? `, con ${textoDolares(credito)} a favor` : ""}.</>
+              <>Repartiste los {formatMxn(totalCentavos)}{credito > 0 ? `, con ${formatMxn(credito)} a favor` : ""}.</>
             )}
           </div>
         </fieldset>
@@ -251,9 +254,9 @@ export function FormularioEnvio({ familiaId, destinos, hoy, clave, tiposAceptado
               <ul className="resumen-lista">
                 {lineas.map((l) => {
                   const d = destinos.find((x) => x.cargo_id === l.cargo_id)!;
-                  return <li key={l.cargo_id}>{nombreDestino(d)}: {textoDolares(l.importe_centavos)}</li>;
+                  return <li key={l.cargo_id}>{nombreDestino(d)}: {formatMxn(l.importe_centavos)}</li>;
                 })}
-                {credito > 0 ? <li>Saldo a favor: {textoDolares(credito)}</li> : null}
+                {credito > 0 ? <li>Saldo a favor: {formatMxn(credito)}</li> : null}
               </ul>
             ) : null}
           </>

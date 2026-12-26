@@ -11,7 +11,7 @@ export type FiltrosPagos = {
   estado: BandejaPagos;
   q: string;
   familia: string | null;
-  medio: "transferencia" | "efectivo" | null;
+  medio: "transferencia" | "efectivo" | "nota_credito" | null;
   desde: string | null;
   hasta: string | null;
   pagina: number;
@@ -52,7 +52,7 @@ export function leerFiltrosPagos(p: ParametrosUrl): FiltrosPagos {
     estado: bandejas.find((b) => b === estado) ?? "en_revision",
     q: leerBusqueda(valor(p, "q")),
     familia: esUuid(familia) ? familia.toLowerCase() : null,
-    medio: medio === "transferencia" || medio === "efectivo" ? medio : null,
+    medio: medio === "transferencia" || medio === "efectivo" || medio === "nota_credito" ? medio : null,
     ...intervalo(diaOpcional(valor(p, "desde")), diaOpcional(valor(p, "hasta"))),
     pagina: leerPagina(valor(p, "pagina")),
   };
@@ -133,6 +133,7 @@ export function leerAnio(texto: string | undefined): number | null {
 }
 
 export type FiltrosCuenta = {
+  area: string | null;
   alumno: string | null;
   anio: number | null;
   pagos: Cursor | null;
@@ -141,7 +142,9 @@ export type FiltrosCuenta = {
 
 export function leerFiltrosCuenta(p: ParametrosUrl): FiltrosCuenta {
   const alumno = valor(p, "alumno");
+  const area = valor(p, "area");
   return {
+    area: esUuid(area) ? area.toLowerCase() : null,
     alumno: esUuid(alumno) ? alumno.toLowerCase() : null,
     anio: leerAnio(valor(p, "anio")),
     pagos: leerCursor(valor(p, "pagos")),
@@ -151,6 +154,7 @@ export function leerFiltrosCuenta(p: ParametrosUrl): FiltrosCuenta {
 
 export function rutaCuenta(f: FiltrosCuenta): string {
   return construirRuta("/portal/pagos", {
+    area: f.area,
     alumno: f.alumno,
     anio: f.anio,
     pagos: textoCursor(f.pagos),

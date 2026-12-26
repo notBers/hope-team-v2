@@ -5,7 +5,9 @@ import { construirRuta, leerBusqueda, leerPagina, valor, type ParametrosUrl } fr
 // la URL, se validan y se reescriben en forma canónica: paginar, abrir una
 // cuenta y volver conservan la búsqueda y la página.
 
-export type OrigenCargo = "academia" | "tienda";
+import { textoOrigenCargo, type OrigenCargo } from "./saldos";
+
+export type { OrigenCargo };
 export type FiltrosCobros = {
   q: string;
   vencidos: boolean;
@@ -22,7 +24,7 @@ export function leerFiltrosCobros(p: ParametrosUrl): FiltrosCobros {
     q: leerBusqueda(valor(p, "q")),
     vencidos: valor(p, "vencidos") === "si",
     parciales: valor(p, "parciales") === "si",
-    origen: origen === "academia" || origen === "tienda" ? origen : null,
+    origen: origen && Object.hasOwn(textoOrigenCargo, origen) ? (origen as OrigenCargo) : null,
     pagina: leerPagina(valor(p, "pagina")),
   };
 }

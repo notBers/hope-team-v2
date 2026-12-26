@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { EstadoFormulario } from "../../academia/admin/acciones";
-import { mensajeDeError, type Resultado } from "../../academia/admin/validacion";
+import { esUuid, mensajeDeError, type Resultado } from "../../academia/admin/validacion";
 import { createSupabaseServerClient } from "../../../shared/supabase/server";
 import { hoyEnQuito } from "../planes/vigencia";
 import { leerCorreccionMovimiento, leerCuenta, leerMovimiento, leerPagoEnCuenta } from "./validacion";
@@ -33,7 +33,9 @@ async function ejecutar<T>(
 }
 
 export async function crearCuenta(_previo: EstadoFormulario, form: FormData) {
-  return ejecutar(leerCuenta(form), "admin_crear_cuenta_financiera", (d) => ({ p_nombre: d.nombre, p_tipo: d.tipo }), "Cuenta creada.", []);
+  const area = form.get("p_area");
+  if (!esUuid(area)) return error("Recarga la página y vuelve a intentarlo.");
+  return ejecutar(leerCuenta(form), "admin_crear_cuenta_financiera", (d) => ({ p_nombre: d.nombre, p_tipo: d.tipo, p_area: area }), "Cuenta creada.", []);
 }
 
 export async function archivarCuenta(cuentaId: string, _previo: EstadoFormulario, _form: FormData) {

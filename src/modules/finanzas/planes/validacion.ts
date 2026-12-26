@@ -16,7 +16,8 @@ export type Modalidad = (typeof modalidades)[number];
 export type ReglaCobro = (typeof reglasCobro)[number];
 
 export const maximoMotivo = 300;
-const maximoCentavos = 10_000_000;
+// Tope por operación: $500,000 (docs/DECISIONS.md).
+const maximoCentavos = 50_000_000;
 
 function opcion<T extends string>(valores: readonly T[], valor: FormDataEntryValue | null, mensaje: string): Resultado<T> {
   return typeof valor === "string" && (valores as readonly string[]).includes(valor) ? { datos: valor as T } : { error: mensaje };
@@ -27,14 +28,16 @@ function id(form: FormData, campo: string, mensaje: string): Resultado<string> {
   return esUuid(valor) ? { datos: valor } : { error: mensaje };
 }
 
-// Importe escrito en dólares («60», «60.5», «60,50») convertido a centavos
-// enteros, sin pasar por números con decimales.
+// Importe en pesos («600», «600.50», «12,500», «60,50») convertido a centavos
+// enteros, sin pasar por números con decimales. La coma seguida de tres cifras
+// separa miles.
 export function leerCentavos(valor: FormDataEntryValue | null, { permitirCero = false } = {}): Resultado<number> {
-  const texto = limpiarTexto(valor).replace(/^USD\s*/i, "").replace(/^\$\s*/, "");
+  let texto = limpiarTexto(valor).replace(/^MXN\s*/i, "").replace(/^\$\s*/, "");
+  if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(texto)) texto = texto.replaceAll(",", "");
   const partes = /^(\d{1,6})(?:[.,](\d{1,2}))?$/.exec(texto);
-  if (!partes) return { error: "Escribe el importe en dólares, con hasta dos decimales. Ejemplo: 65 o 65.50." };
+  if (!partes) return { error: "Escribe el importe en pesos, con hasta dos decimales. Ejemplo: 650 o 650.50." };
   const centavos = Number(partes[1]) * 100 + Number((partes[2] ?? "").padEnd(2, "0"));
-  if (centavos > maximoCentavos) return { error: "El importe no puede superar USD 100.000." };
+  if (centavos > maximoCentavos) return { error: "El importe no puede superar $500,000." };
   if (centavos === 0 && !permitirCero) return { error: "El importe debe ser mayor que cero." };
   return { datos: centavos };
 }
@@ -69,7 +72,20 @@ export function leerMotivo(form: FormData): Resultado<string> {
   return { datos: motivo };
 }
 
-export type DatosPlan = { id: string | null; nombre: string; tipo: TipoPlan; periodicidad: Periodicidad };
+export const modosSolicitud = ["directo", "aprobacion", "voucher"] as const;
+export type ModoSolicitud = (typeof modosSolicitud)[number];
+export const maximoDescripcion = 400;
+
+export type DatosPlan = {
+  id: string | null;
+  area: string | null;
+  nombre: string;
+  tipo: TipoPlan;
+  periodicidad: Periodicidad;
+  descripcion: string | null;
+  solicitable: boolean;
+  modo: ModoSolicitud;
+};
 
 export function leerPlan(form: FormData): Resultado<DatosPlan> {
   const valorId = form.get("id");
@@ -81,7 +97,23 @@ export function leerPlan(form: FormData): Resultado<DatosPlan> {
   if ("error" in tipo) return tipo;
   const periodicidad = opcion(periodicidades, form.get("periodicidad"), "Elige la periodicidad.");
   if ("error" in periodicidad) return periodicidad;
-  return { datos: { id: esUuid(valorId) ? valorId : null, nombre, tipo: tipo.datos, periodicidad: periodicidad.datos } };
+  const descripcion = limpiarTexto(form.get("descripcion"));
+  if (descripcion.length > maximoDescripcion) return { error: `Usa como máximo ${maximoDescripcion} caracteres en la descripción.` };
+  const modo = opcion(modosSolicitud, form.get("modo") ?? "aprobacion", "Elige qué pasa cuando se solicita.");
+  if ("error" in modo) return modo;
+  const area = form.get("p_area");
+  return {
+    datos: {
+      id: esUuid(valorId) ? valorId : null,
+      area: esUuid(area) ? area : null,
+      nombre,
+      tipo: tipo.datos,
+      periodicidad: periodicidad.datos,
+      descripcion: descripcion || null,
+      solicitable: form.get("solicitable") === "si",
+      modo: modo.datos,
+    },
+  };
 }
 
 export type DatosTarifa = { centavos: number; desde: string };

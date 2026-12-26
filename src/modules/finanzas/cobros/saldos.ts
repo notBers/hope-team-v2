@@ -29,9 +29,9 @@ export function saldoCargo(cargo: { importe_centavos: number; anulado_en: string
   return cargo.anulado_en !== null ? 0 : Math.max(0, cargo.importe_centavos - aplicado);
 }
 
-// Saldo a favor de un pago: lo validado que aún no se aplicó.
-export function disponiblePago(pago: { estado: EstadoPago; importe_centavos: number | null }, aplicado: number): number {
-  return pago.estado === "validado" && pago.importe_centavos !== null ? pago.importe_centavos - aplicado : 0;
+// Saldo a favor de un pago: lo validado que no se aplicó ni se devolvió.
+export function disponiblePago(pago: { estado: EstadoPago; importe_centavos: number | null; devuelto?: number }, aplicado: number): number {
+  return pago.estado === "validado" && pago.importe_centavos !== null ? pago.importe_centavos - aplicado - (pago.devuelto ?? 0) : 0;
 }
 
 // Primer y último día del mes que contiene el día dado (AAAA-MM-DD).
@@ -42,7 +42,7 @@ export function mesDe(dia: string): { desde: string; hasta: string } {
   return { desde: `${prefijo}01`, hasta: `${prefijo}${String(ultimo).padStart(2, "0")}` };
 }
 
-// Propuesta de vencimiento: día 5 del mes, como los cobros del club. Nunca
+// Propuesta de vencimiento: día 5 del mes, como los cobros mensuales. Nunca
 // antes del inicio del período.
 export function venceSugerido(desde: string): string {
   const quinto = `${desde.slice(0, 8)}05`;
@@ -106,7 +106,18 @@ export const textoEstadoCargo: Record<EstadoCargo, string> = {
   anulado: "Anulado",
 };
 
-export const textoMedio = { transferencia: "Transferencia", efectivo: "Efectivo" } as const;
+// Una nota de crédito reduce lo que se debe: no es dinero recibido.
+export const textoMedio = { transferencia: "Transferencia", efectivo: "Efectivo", nota_credito: "Nota de crédito" } as const;
+export type MedioPago = keyof typeof textoMedio;
+
+export type OrigenCargo = "academia" | "tienda" | "taller" | "servicio" | "manual";
+export const textoOrigenCargo: Record<OrigenCargo, string> = {
+  academia: "Mensualidad",
+  tienda: "Tienda",
+  taller: "Taller",
+  servicio: "Servicio",
+  manual: "Manual",
+};
 
 export function numeroRecibo(numero: number): string {
   return `R-${String(numero).padStart(6, "0")}`;
@@ -128,7 +139,7 @@ export function mensajeSaldo(inicio: string, operacion: OperacionSaldoBreve): st
     case "parcial":
       return `${inicio} Se aplicaron ${formatMxn(operacion.aplicado_centavos)} del saldo a favor; quedan ${formatMxn(operacion.pendiente_centavos)} pendientes.`;
     case "sin_saldo":
-      return `${inicio} La familia no tiene saldo a favor; el cargo queda pendiente.`;
+      return `${inicio} La cuenta no tiene saldo a favor; el cargo queda pendiente.`;
     case "pagado":
       return `${inicio} El cargo ya estaba cubierto.`;
     case "revision":

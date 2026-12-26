@@ -130,9 +130,9 @@ export function configuracionEn(configuraciones: ConfiguracionEmision[], planId:
 
 export async function vistaEmision(
   supabase: SupabaseClient,
-  pedido: { fecha: string; plan: string | null; periodo: string | null },
+  pedido: { fecha: string; plan: string | null; periodo: string | null; area: string },
 ): Promise<{ vista: VistaEmision } | { error: string }> {
-  const { data, error } = await supabase.rpc("admin_vista_emision", { p_fecha: pedido.fecha, p_plan: pedido.plan, p_periodo: pedido.periodo });
+  const { data, error } = await supabase.rpc("admin_vista_emision", { p_fecha: pedido.fecha, p_plan: pedido.plan, p_periodo: pedido.periodo, p_area: pedido.area });
   if (error) return { error: error.code === "P0001" ? error.message : `No se pudo preparar la vista previa: ${error.message}` };
   return { vista: data as VistaEmision };
 }
@@ -140,12 +140,30 @@ export async function vistaEmision(
 const columnasLote =
   "id, origen, fecha_referencia, plan_id, plan, periodo_desde, candidatos, creado_en, pendientes, emitidos, cubiertos, becas, omitidos, revisiones, fallidos, importe_centavos, aplicado_centavos, pendiente_centavos";
 
-export async function listarLotes(supabase: SupabaseClient, pagina: number): Promise<Pagina<ResumenLote>> {
-  return paginar<ResumenLote>(
-    () => supabase.from("resumen_lotes_emision").select(columnasLote, { count: "exact" }).order("creado_en", { ascending: false }).order("id", { ascending: false }),
+// La vista de resumen no trae el área: la página se arma sobre los lotes del
+// área y el resumen se lee para esos.
+export async function listarLotes(supabase: SupabaseClient, pagina: number, areaId: string): Promise<Pagina<ResumenLote>> {
+  const lotes = await paginar<{ id: string }>(
+    () => supabase.from("lotes_emision").select("id", { count: "exact" }).eq("area_id", areaId).order("creado_en", { ascending: false }).order("id", { ascending: false }),
     pagina,
     "los lotes de emisión",
   );
+  if (lotes.filas.length === 0) return { filas: [], total: lotes.total };
+  const { data, error } = await supabase
+    .from("resumen_lotes_emision")
+    .select(columnasLote)
+    .in("id", lotes.filas.map((l) => l.id))
+    .order("creado_en", { ascending: false })
+    .order("id", { ascending: false })
+    .overrideTypes<ResumenLote[], { merge: false }>();
+  if (error) fallo("los lotes de emisión", error);
+  return { filas: data, total: lotes.total };
+}
+
+export async function areaDeLote(supabase: SupabaseClient, id: string): Promise<string | null> {
+  const { data, error } = await supabase.from("lotes_emision").select("area_id").eq("id", id).maybeSingle();
+  if (error) fallo("el lote", error);
+  return (data?.area_id as string | undefined) ?? null;
 }
 
 export async function leerLote(supabase: SupabaseClient, id: string): Promise<ResumenLote | null> {

@@ -25,7 +25,7 @@ export function AvisoCoincidencias({ coincidencias, id }: { coincidencias: Coinc
                 {textoMedio[c.medio]} del {formatearDia(c.fecha_pago)}
                 {c.referencia ? ` · ${c.referencia}` : ""} · {textoEstado[c.estado]}
               </span>
-              <span className="coincidencia-motivo">{textoMotivoCoincidencia[c.motivo]}{c.otra_familia ? ", en la cuenta de otra familia" : ""}</span>
+              <span className="coincidencia-motivo">{textoMotivoCoincidencia[c.motivo]}{c.otra_familia ? ", en otra cuenta" : ""}</span>
             </li>
           ))}
         </ul>

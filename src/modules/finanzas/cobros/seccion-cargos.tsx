@@ -81,7 +81,7 @@ export function SeccionCargos({ alumnoId, hoy, editable, planes, asignaciones, a
     <section className="admin-card admin-card-wide" aria-labelledby="cargos-titulo">
       <h2 id="cargos-titulo">Cargos</h2>
       <p className="admin-fact">
-        Un cargo conserva el importe con que se emitió aunque después cambie la tarifa. Si la familia tiene saldo a favor, se descuenta al emitirlo.
+        Un cargo conserva el importe con que se emitió aunque después cambie la tarifa. Si la cuenta tiene saldo a favor, se descuenta al emitirlo.
       </p>
       {editable && cobrables.length > 0 ? (
         <FormularioAccion accion={emitirCargo.bind(null, alumnoId)} boton="Emitir cargo" enviando="Emitiendo…" etiqueta="Emitir cargo" limpiarAlGuardar>
@@ -115,7 +115,7 @@ export function SeccionCargos({ alumnoId, hoy, editable, planes, asignaciones, a
           </div>
           <div className="field-pair">
             <div className="field">
-              <label htmlFor="cargo-importe">Importe en USD (opcional)</label>
+              <label htmlFor="cargo-importe">Importe (opcional)</label>
               <input id="cargo-importe" name="importe" inputMode="decimal" autoComplete="off" />
             </div>
             <div className="field">

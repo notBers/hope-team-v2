@@ -63,6 +63,7 @@ export function leerConfiguracion(form: FormData, periodicidad: string, hoy: str
 
 export type PedidoLote = { fecha: string; plan: string | null; periodo: string | null; clave: string };
 
+
 // Lote manual (solo fecha) o recuperación de un período (plan e inicio).
 export function leerLote(form: FormData, hoy: string): Resultado<PedidoLote> {
   const clave = form.get("clave");

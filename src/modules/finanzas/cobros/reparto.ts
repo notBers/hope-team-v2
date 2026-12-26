@@ -1,7 +1,8 @@
 import { esUuid, limpiarTexto, type Resultado } from "../../academia/admin/validacion";
+import { formatMxn } from "../../../shared/format-mxn";
 import { leerCentavos } from "../planes/validacion";
 import type { ModoPropuesta } from "./propuestas";
-import { describirPeriodo } from "./saldos";
+import { describirPeriodo, textoOrigenCargo, type OrigenCargo } from "./saldos";
 
 // Reparto de un pago entre cargos (T027, PR B). Sin dependencias de servidor:
 // lo usan los formularios para mostrar cuánto falta o sobra y el servidor para
@@ -11,7 +12,8 @@ import { describirPeriodo } from "./saldos";
 // Lo que la base devuelve de cada cargo pagable.
 export type Destino = {
   cargo_id: string;
-  origen: "academia" | "tienda";
+  origen: OrigenCargo;
+  voucher_id?: string | null;
   concepto: string;
   alumno_id: string | null;
   alumno: string | null;
@@ -49,44 +51,45 @@ export function centavosDeTexto(texto: string): number | null {
   return "error" in leido ? null : leido.datos;
 }
 
-export function textoDolares(centavos: number): string {
+// Importe como texto editable en un campo: 4000 → «40.00». Para mostrar, formatMxn.
+export function textoImporte(centavos: number): string {
   return `${Math.floor(centavos / 100)}.${String(centavos % 100).padStart(2, "0")}`;
 }
 
 // Quién o qué paga cada línea, para etiquetas y listas.
 // El plan solo no distingue dos meses pendientes: la academia lleva el período.
 export function conceptoDestino(d: Pick<Destino, "origen" | "concepto" | "periodo_desde" | "periodo_hasta">): string {
-  return d.origen === "tienda" ? d.concepto : `${d.concepto} · ${describirPeriodo(d.periodo_desde, d.periodo_hasta)}`;
+  return d.origen === "academia" ? `${d.concepto} · ${describirPeriodo(d.periodo_desde, d.periodo_hasta)}` : d.concepto;
 }
 
 export function nombreDestino(d: Pick<Destino, "origen" | "concepto" | "alumno" | "periodo_desde" | "periodo_hasta">): string {
   const concepto = conceptoDestino(d);
-  if (d.origen === "tienda") return concepto;
-  return d.alumno ? `${d.alumno} · ${concepto}` : concepto;
+  return d.origen === "academia" && d.alumno ? `${d.alumno} · ${concepto}` : concepto;
 }
 
-// Agrupa los cargos por hijo y deja la tienda al final, en el orden recibido.
+// Agrupa los cargos por alumno; los de tienda, taller, servicios y manuales van
+// al final por origen, en el orden recibido.
 export function agruparDestinos<T extends Pick<Destino, "origen" | "alumno_id" | "alumno">>(destinos: T[]): { clave: string; titulo: string; destinos: T[] }[] {
-  const grupos = new Map<string, { clave: string; titulo: string; destinos: T[] }>();
+  const grupos = new Map<string, { clave: string; titulo: string; porOrigen: boolean; destinos: T[] }>();
   for (const d of destinos) {
-    const clave = d.origen === "tienda" ? "tienda" : (d.alumno_id ?? "sin-alumno");
-    const titulo = d.origen === "tienda" ? "Tienda" : (d.alumno ?? "Otros cargos");
-    if (!grupos.has(clave)) grupos.set(clave, { clave, titulo, destinos: [] });
+    const porOrigen = d.origen !== "academia";
+    const clave = porOrigen ? d.origen : (d.alumno_id ?? "sin-alumno");
+    const titulo = porOrigen ? textoOrigenCargo[d.origen] : (d.alumno ?? "Otros cargos");
+    if (!grupos.has(clave)) grupos.set(clave, { clave, titulo, porOrigen, destinos: [] });
     grupos.get(clave)!.destinos.push(d);
   }
   const lista = [...grupos.values()];
-  return [...lista.filter((g) => g.clave !== "tienda"), ...lista.filter((g) => g.clave === "tienda")];
+  return [...lista.filter((g) => !g.porOrigen), ...lista.filter((g) => g.porOrigen)].map(({ clave, titulo, destinos }) => ({ clave, titulo, destinos }));
 }
 
 // Frase final del envío de la familia: lo que pide y lo que quedará.
 export function resumenEnvio(p: { total: number; modo: ModoPropuesta; aplicar: number; credito: number; deudaRestante: number }): string {
-  const t = `Transferiste USD ${textoDolares(p.total)}.`;
+  const t = `Transferiste ${formatMxn(p.total)}.`;
   if (p.modo === "anticipo") return `${t} Pides guardarlo todo como saldo a favor. Tus cargos de hoy siguen pendientes.`;
   if (p.modo === "ayuda") return `${t} La administración te ayudará a repartirlo: el resultado está por definir.`;
-  const guardar = p.credito > 0 ? ` y guardar ${textoDolares(p.credito)} a favor` : "";
-  const queda =
-    p.deudaRestante > 0 ? ` Si se aprueba, te quedarán USD ${textoDolares(p.deudaRestante)} por pagar.` : " Si se aprueba, no te quedará nada por pagar.";
-  return `${t} Pides pagar ${textoDolares(p.aplicar)}${guardar}.${queda}`;
+  const guardar = p.credito > 0 ? ` y guardar ${formatMxn(p.credito)} a favor` : "";
+  const queda = p.deudaRestante > 0 ? ` Si se aprueba, te quedarán ${formatMxn(p.deudaRestante)} por pagar.` : " Si se aprueba, no te quedará nada por pagar.";
+  return `${t} Pides pagar ${formatMxn(p.aplicar)}${guardar}.${queda}`;
 }
 
 // Una acción de servidor cuya respuesta se pierde rechaza con TypeError. Sin
@@ -108,13 +111,13 @@ export function conReintento<E extends object>(accion: (previo: E, form: FormDat
 // ve llega sin datos y se nombra de forma genérica.
 export function nombreLineaResultado(l: {
   concepto: string | null;
-  origen?: "academia" | "tienda" | null;
+  origen?: OrigenCargo | null;
   alumno?: string | null;
   periodo_desde?: string | null;
   periodo_hasta?: string | null;
 }): string {
   if (!l.concepto) return "Cargo";
-  if (l.origen === "tienda" || !l.periodo_desde || !l.periodo_hasta) return l.concepto;
+  if ((l.origen && l.origen !== "academia") || !l.periodo_desde || !l.periodo_hasta) return l.concepto;
   const concepto = conceptoDestino({ origen: "academia", concepto: l.concepto, periodo_desde: l.periodo_desde, periodo_hasta: l.periodo_hasta });
   return l.alumno ? `${l.alumno} · ${concepto}` : concepto;
 }
