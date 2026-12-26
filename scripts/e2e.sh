@@ -30,5 +30,6 @@ if [ -z "${E2E_SIN_COMPILAR:-}" ]; then
   trap - EXIT
 fi
 
-[ -n "${PLAYWRIGHT_CHROMIUM_EXECUTABLE:-}" ] || [ ! -x /usr/bin/google-chrome ] || export PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome
+# En CI se usa el Chromium que instala Playwright; en una máquina de trabajo, el Chrome del sistema si está.
+[ -n "${CI:-}${PLAYWRIGHT_CHROMIUM_EXECUTABLE:-}" ] || [ ! -x /usr/bin/google-chrome ] || export PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome
 exec npx playwright test "$@"

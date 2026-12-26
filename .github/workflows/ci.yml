@@ -1,15 +1,25 @@
 name: Comprobaciones del proyecto
 
+# Todo corre contra la pila local (PostgreSQL incrustado, sin Docker) con claves generadas en cada ejecución.
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  bootstrap:
-    runs-on: ubuntu-latest
+  comprobaciones:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,22 +27,31 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run context
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npx supabase start
-      - run: npm run test:db
-      - run: npm run test:migracion
-      - run: npm run db:env
-      - run: npm run build
+
+      # psql y pgTAP del sistema; el servidor PostgreSQL 17 lo pone la pila local.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client postgresql-16-pgtap
+      - name: Pruebas de la base (pgTAP)
+        run: |
+          npm run db:start
+          npm run db:reset
+          npm run test:db
+          npm run db:stop
+
+      - name: Compilación
+        run: npm run build
+        env:
+          NEXT_DIST_DIR: .next-e2e
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- --reporter=line,github
+      - name: Pruebas de navegador
+        run: npm run test:e2e -- --reporter=line,github
+        env:
+          E2E_SIN_COMPILAR: "1"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
           name: evidencia-navegador
           path: test-results/
           if-no-files-found: ignore
-      - if: always()
-        run: npx supabase stop --no-backup
