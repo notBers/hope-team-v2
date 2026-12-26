@@ -22,7 +22,7 @@ begin
   return demo.k('u:' || p);
 end $$;
 create function demo.archivo(p_cubo text, p_ruta text, p_mime text default 'image/jpeg', p_tamano integer default 90000) returns void language sql as $$
-  insert into storage.objects (bucket_id, name, metadata) values (p_cubo, p_ruta, jsonb_build_object('size', p_tamano, 'mimetype', p_mime)) on conflict (bucket_id, name) do nothing
+  insert into storage.objects (bucket_id, name, metadata) values (p_cubo, p_ruta, jsonb_build_object('size', p_tamano, 'mimetype', p_mime)) on conflict do nothing
 $$;
 create function demo.lineas(p_familia uuid, p_area uuid, p_tope integer, p_hasta date default null) returns jsonb language plpgsql as $$
 declare
