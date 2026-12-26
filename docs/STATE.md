@@ -1,15 +1,16 @@
 # Estado
 
-Rama `main`. Base local: `scripts/pila-local/pila.sh`.
+Rama `main`. Aplicación completa y probada en local (`QA_REPORT.md`).
 
-## Hecho
-- Esquema adaptado con áreas, taller, servicios y calendario; acceso único; navegación; tokens.
-
-## En curso
-- Adaptar pruebas SQL, módulos de la interfaz y pantallas nuevas (en paralelo).
-
-## Siguiente
-- Datos de demostración, dos rondas de revisión visual, e2e, despliegue.
+## Siguiente paso exacto
+1. El propietario importa el repositorio en Vercel como `hope-team-v2` y pone `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SECRET_KEY`.
+2. Añadir las variables restantes de `DEPLOYMENT.md` y volver a desplegar.
+3. Instalar la base alojada desde `/api/demo/instalacion`, subir las muestras y pasar los asesores de Supabase.
+4. Comprobar commit publicado = `origin/main` y recorrer cada rol en el sitio.
 
 ## Bloqueos externos
-- Supabase: límite de 2 proyectos gratuitos activos; el dueño debe pausar uno fuera de la organización HOPEteam.
+- Vercel rechaza crear el proyecto con la conexión actual (403). El proyecto de Supabase ya existe y está vacío.
+
+## Decisiones abiertas para el propietario
+- Si Tata y Ursu deben ver el historial de cambios de las cuentas (hoy solo la administración general).
+- Datos bancarios reales, precios, fotos de productos y del equipo.
