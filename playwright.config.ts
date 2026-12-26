@@ -6,6 +6,7 @@ const baseURL = "http://127.0.0.1:3200";
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./tests/e2e/preparar.ts",
   // Todas comparten una base y mueven dinero: van una por una.
   workers: 1,
   timeout: 90_000,
