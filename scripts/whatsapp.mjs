@@ -1,7 +1,7 @@
 // Llamadas locales al canal WhatsApp (T025) contra la app en marcha.
 //   npm run whatsapp:programador            planifica, despacha y depura una vez
 //   npm run whatsapp:diagnostico            diagnóstico de Meta de solo lectura
-//   npm run whatsapp:prueba [-- --enviar] [-- --destinatario +593…]
+//   npm run whatsapp:prueba [-- --enviar] [-- --destinatario +52…]
 //       sin --enviar solo muestra el plan y el comando; nunca imprime secretos.
 // Por defecto llama a http://127.0.0.1:3000 (cambiar con --url http://127.0.0.1:3100).
 import { existsSync } from "node:fs";
@@ -17,7 +17,7 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base)) throw new Error(`E
 const secreto = process.env.WA_PROGRAMADOR_SECRETO;
 if (!secreto) throw new Error("Falta WA_PROGRAMADOR_SECRETO. Ejecuta `npm run db:env`.");
 const rutas = { programador: "programador", diagnostico: "diagnostico", prueba: "prueba" };
-if (!rutas[orden]) throw new Error("Uso: node scripts/whatsapp.mjs <programador|diagnostico|prueba> [--enviar] [--destinatario +593…] [--url …]");
+if (!rutas[orden]) throw new Error("Uso: node scripts/whatsapp.mjs <programador|diagnostico|prueba> [--enviar] [--destinatario +52…] [--url …]");
 
 const cuerpo = orden === "prueba" ? JSON.stringify({ enviar: resto.includes("--enviar"), destinatario: opcion("--destinatario") ?? null }) : undefined;
 const respuesta = await fetch(`${base}/api/whatsapp/${rutas[orden]}`, {

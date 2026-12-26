@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { FormularioAccion } from "../../../../../modules/academia/admin/formulario-accion";
 import { formatearFecha } from "../../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../modules/areas/areas";
 import { archivarPlantilla, estadoPlantilla, guardarPlantilla } from "../../../../../modules/whatsapp/acciones";
 import { leerConfiguracion } from "../../../../../modules/whatsapp/servidor";
 import { listarPlantillas, type Plantilla } from "../../../../../modules/whatsapp/datos";
@@ -15,7 +15,7 @@ function vistaPrevia(p: Plantilla) {
 }
 
 export default async function PlantillasPage() {
-  const { supabase } = await exigirAdministrador("/admin/whatsapp/plantillas");
+  const { supabase } = await exigirArea("/admin/whatsapp/plantillas", "academia");
   const [config, plantillas] = await Promise.all([leerConfiguracion(supabase), listarPlantillas(supabase)]);
   const claves = [...new Set(plantillas.map((p) => p.clave))];
 
@@ -23,7 +23,7 @@ export default async function PlantillasPage() {
     <main className="shell admin-page">
       <h1>Plantillas</h1>
       <p className="admin-lead">
-        Para escribir primero a una familia, Meta exige una plantilla aprobada. Escribe aquí el texto, regístralo en Meta con el mismo nombre e idioma y anota el estado que te indique. Si cambias el texto, vuelve a quedar en borrador hasta que Meta lo apruebe.
+        Para iniciar una conversación, Meta exige una plantilla aprobada. Escribe aquí el texto, regístralo en Meta con el mismo nombre e idioma y anota el estado que te indique. Si cambias el texto, vuelve a quedar en borrador hasta que Meta lo apruebe.
       </p>
       <SeccionesWhatsApp actual="/admin/whatsapp/plantillas" modo={config.modo} pausada={config.pausada} />
 
@@ -32,7 +32,7 @@ export default async function PlantillasPage() {
         <FormularioAccion accion={guardarPlantilla} boton="Guardar en borrador" enviando="Guardando…" etiqueta="Guardar plantilla" limpiarAlGuardar className="wa-config">
           <div className="field">
             <label htmlFor="pl-clave">Nombre en Meta</label>
-            <input id="pl-clave" name="clave" pattern="[a-z0-9_]+" maxLength={250} required autoComplete="off" placeholder="leones_saldo_pendiente" list="pl-claves" />
+            <input id="pl-clave" name="clave" pattern="[a-z0-9_]+" maxLength={250} required autoComplete="off" placeholder="hope_saldo_pendiente" list="pl-claves" />
             <datalist id="pl-claves">
               {claves.map((c) => (
                 <option key={c} value={c} />

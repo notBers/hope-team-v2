@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { FormularioAccion } from "../../../../../modules/academia/admin/formulario-accion";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../modules/areas/areas";
 import { cerrarTarifa, guardarTarifa } from "../../../../../modules/whatsapp/acciones";
 import { listarTarifas } from "../../../../../modules/whatsapp/datos";
 import { leerConfiguracion } from "../../../../../modules/whatsapp/servidor";
@@ -11,7 +11,7 @@ import { SeccionesWhatsApp } from "../../../../../modules/whatsapp/ui/secciones"
 export const metadata: Metadata = { title: "Tarifas de WhatsApp" };
 
 export default async function TarifasPage() {
-  const { supabase } = await exigirAdministrador("/admin/whatsapp/tarifas");
+  const { supabase } = await exigirArea("/admin/whatsapp/tarifas", "academia");
   const [config, tarifas] = await Promise.all([leerConfiguracion(supabase), listarTarifas(supabase)]);
   const hoy = new Date().toISOString().slice(0, 10);
 
@@ -32,7 +32,7 @@ export default async function TarifasPage() {
           </div>
           <div className="field">
             <label htmlFor="ta-prefijo">Prefijo</label>
-            <input id="ta-prefijo" name="prefijo" defaultValue="+593" maxLength={5} required />
+            <input id="ta-prefijo" name="prefijo" defaultValue="+52" maxLength={5} required />
           </div>
           <div className="field">
             <label htmlFor="ta-categoria">Categoría</label>
@@ -45,7 +45,7 @@ export default async function TarifasPage() {
             </select>
           </div>
           <div className="field">
-            <label htmlFor="ta-precio">Precio por mensaje (USD)</label>
+            <label htmlFor="ta-precio">Precio por mensaje (MXN)</label>
             <input id="ta-precio" name="precio" inputMode="decimal" required placeholder="0.000000" />
           </div>
           <div className="field">

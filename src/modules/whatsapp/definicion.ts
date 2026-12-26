@@ -4,6 +4,7 @@
 
 import {
   disparadoresPorProposito,
+  tiposEvento,
   type Calendario,
   type Condicion,
   type Definicion,
@@ -42,7 +43,7 @@ const disparadoresDeAgenda = ["antes_evento", "despues_evento", "evento_cambiado
 
 function leerCondicion(v: Record<string, unknown>, disparador: string): Condicion {
   const { campo, op, valor } = v;
-  if (campo === "familia" || campo === "grupo" || campo === "categoria") {
+  if (campo === "familia" || campo === "categoria") {
     exigir(op === "en" || op === "no_en", `Elige «es» o «no es» en la condición de ${campo}.`);
     exigir(
       Array.isArray(valor) && valor.length >= 1 && valor.length <= 200 && valor.every((x) => typeof x === "string" && uuid.test(x)),
@@ -61,9 +62,9 @@ function leerCondicion(v: Record<string, unknown>, disparador: string): Condicio
     return { tipo: "condicion", campo, op, valor };
   }
   if (campo === "tipo_evento") {
-    exigir(op === "es" && (valor === "partido" || valor === "entrenamiento"), "Elige partido o entrenamiento.");
+    exigir(op === "es" && (tiposEvento as readonly unknown[]).includes(valor), "Elige el tipo de actividad.");
     exigir(disparadoresDeAgenda.includes(disparador), "El tipo de evento solo se usa con disparadores de agenda.");
-    return { tipo: "condicion", campo, op, valor };
+    return { tipo: "condicion", campo, op, valor: valor as (typeof tiposEvento)[number] };
   }
   throw new Invalida("La audiencia tiene una condición desconocida.");
 }
@@ -201,16 +202,16 @@ export function describirDisparador(d: Disparador): string {
       return d.dias === 0 ? "El día del vencimiento" : `${d.dias} ${d.dias === 1 ? "día" : "días"} ${d.momento === "antes" ? "antes" : "después"} del vencimiento`;
     case "antes_evento":
     case "despues_evento":
-      return `${d.cantidad} ${d.unidad === "horas" ? (d.cantidad === 1 ? "hora" : "horas") : d.cantidad === 1 ? "día" : "días"} ${d.tipo === "antes_evento" ? "antes" : "después"} del evento`;
+      return `${d.cantidad} ${d.unidad === "horas" ? (d.cantidad === 1 ? "hora" : "horas") : d.cantidad === 1 ? "día" : "días"} ${d.tipo === "antes_evento" ? "antes" : "después"} de la actividad`;
     case "evento_cambiado":
-      return "Cuando cambia el horario de un evento";
+      return "Cuando cambia el horario de una actividad";
     case "evento_cancelado":
-      return "Cuando se cancela un evento";
+      return "Cuando se cancela una actividad";
     case "pago_validado":
       return "Al validarse un pago";
     case "pago_rechazado":
       return "Al observarse un comprobante";
     case "pedido_listo":
-      return "Cuando un pedido queda listo para retirar";
+      return "Cuando hay un pedido confirmado por entregar";
   }
 }

@@ -84,7 +84,8 @@ export function simular30Dias(
   };
 }
 
+// Micro-pesos a texto: las tarifas y el presupuesto se guardan en MXN.
 export function formatoMicros(micros: number): string {
-  const usd = micros / 1_000_000;
-  return `US$ ${usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: usd < 1 ? 4 : 2 })}`;
+  const pesos = micros / 1_000_000;
+  return `$${pesos.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: pesos < 1 ? 4 : 2 })}`;
 }

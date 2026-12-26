@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../modules/areas/areas";
 import { ejecutarDiagnostico, ejecutarPrueba } from "../../../../../modules/whatsapp/acciones";
 import { presencia, variablesMeta } from "../../../../../modules/whatsapp/meta";
 import { leerConfiguracion } from "../../../../../modules/whatsapp/servidor";
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Diagnóstico de WhatsApp" };
 export const dynamic = "force-dynamic";
 
 export default async function DiagnosticoPage() {
-  const { supabase } = await exigirAdministrador("/admin/whatsapp/diagnostico");
+  const { supabase } = await exigirArea("/admin/whatsapp/diagnostico", "academia");
   const config = await leerConfiguracion(supabase);
   const variables: Record<string, boolean> = { ...presencia(), WA_PROGRAMADOR_SECRETO: Boolean(process.env.WA_PROGRAMADOR_SECRETO?.trim()) };
   return (

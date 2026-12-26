@@ -28,10 +28,21 @@ export type Disparador =
   | { tipo: "antes_evento" | "despues_evento"; cantidad: number; unidad: "horas" | "dias" }
   | { tipo: "evento_cambiado" | "evento_cancelado" | "pago_validado" | "pago_rechazado" | "pedido_listo" };
 
-export type CondicionLista = { tipo: "condicion"; campo: "familia" | "grupo" | "categoria"; op: "en" | "no_en"; valor: string[] };
+export const tiposEvento = ["entrenamiento", "rodada", "carrera", "competencia", "campamento", "evento"] as const;
+export type TipoEvento = (typeof tiposEvento)[number];
+export const textoTipoEvento: Record<TipoEvento, string> = {
+  entrenamiento: "Entrenamiento",
+  rodada: "Rodada",
+  carrera: "Carrera",
+  competencia: "Competencia",
+  campamento: "Campamento",
+  evento: "Evento",
+};
+
+export type CondicionLista = { tipo: "condicion"; campo: "familia" | "categoria"; op: "en" | "no_en"; valor: string[] };
 export type CondicionDeuda = { tipo: "condicion"; campo: "deuda"; op: "mayor_o_igual" | "menor"; valor: number };
 export type CondicionMora = { tipo: "condicion"; campo: "mora_dias"; op: "mayor_o_igual"; valor: number };
-export type CondicionEvento = { tipo: "condicion"; campo: "tipo_evento"; op: "es"; valor: "partido" | "entrenamiento" };
+export type CondicionEvento = { tipo: "condicion"; campo: "tipo_evento"; op: "es"; valor: TipoEvento };
 export type Condicion = CondicionLista | CondicionDeuda | CondicionMora | CondicionEvento;
 export type Grupo = { tipo: "grupo"; union: "y" | "o"; elementos: (Grupo | Condicion)[] };
 
@@ -89,37 +100,37 @@ export const textoProposito: Record<Proposito | "consultas" | "prueba", string> 
 
 export const textoFinalidad: Record<Finalidad, string> = {
   cobros: "Saldos, vencimientos y pagos",
-  agenda: "Partidos, entrenamientos y cambios de agenda",
+  agenda: "Entrenamientos, eventos y cambios de horario",
   tienda: "Pedidos de la tienda",
-  consultas: "Consultas por WhatsApp (saldo, agenda, asistencia)",
+  consultas: "Consultas por WhatsApp (saldo, calendario, pedidos y taller)",
 };
 
 export const textoDisparador: Record<TipoDisparador, string> = {
   fecha: "En una fecha",
   recurrencia: "Cada cierto tiempo",
   vencimiento: "Respecto al vencimiento de un cargo",
-  antes_evento: "Antes de un partido o entrenamiento",
-  despues_evento: "Después de un partido o entrenamiento",
-  evento_cambiado: "Cuando cambia un evento",
-  evento_cancelado: "Cuando se cancela un evento",
+  antes_evento: "Antes de una actividad",
+  despues_evento: "Después de una actividad",
+  evento_cambiado: "Cuando cambia una actividad",
+  evento_cancelado: "Cuando se cancela una actividad",
   pago_validado: "Cuando se valida un pago",
   pago_rechazado: "Cuando se observa (rechaza) un comprobante",
-  pedido_listo: "Cuando un pedido está listo para retirar",
+  pedido_listo: "Cuando hay un pedido confirmado por entregar",
 };
 
 export const textoVariable: Record<string, string> = {
-  familia: "Nombre de la familia",
-  alumnos: "Nombres de pila de los alumnos",
+  familia: "Nombre de la cuenta",
+  alumnos: "Nombres de pila de los riders",
   saldo: "Saldo pendiente",
   vence: "Fecha de vencimiento",
   portal: "Enlace al portal",
   importe: "Importe del pago",
   fecha_pago: "Fecha del pago",
   recibo: "Número de recibo",
-  evento: "Tipo de evento",
-  fecha: "Fecha del evento",
-  hora: "Hora del evento",
-  lugar: "Cancha",
+  evento: "Actividad",
+  fecha: "Fecha de la actividad",
+  hora: "Hora de la actividad",
+  lugar: "Punto de reunión",
   pedido: "Número de pedido",
   total: "Total del pedido",
 };

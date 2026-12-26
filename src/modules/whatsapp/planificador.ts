@@ -5,9 +5,9 @@
 
 import { formatMxn } from "../../shared/format-mxn";
 import { desdeMexico, diasEntre, enMexico, siguienteHueco, sumarDias, sumarMeses, textoDia, textoHora } from "./tiempo";
-import { finalidadDe, type Condicion, type Definicion, type Grupo, type Proposito } from "./tipos";
+import { finalidadDe, textoTipoEvento, type Condicion, type Definicion, type Grupo, type Proposito, type TipoEvento } from "./tipos";
 
-export type AlumnoHechos = { id: string; nombre: string; categoria: string | null; grupos: string[] };
+export type AlumnoHechos = { id: string; nombre: string; categoria: string | null };
 export type ContactoHechos = { id: string; telefono: string; finalidades: string[] };
 // en_pausa: un comprobante en revisión cubre el cargo y la política D037 pide
 // no reclamarlo mientras tanto (privado.reclamo_en_pausa).
@@ -26,8 +26,9 @@ export type FamiliaHechos = {
 };
 export type SesionHechos = {
   id: string;
-  tipo: "partido" | "entrenamiento";
-  grupo: string;
+  tipo: TipoEvento;
+  // Vacío: todo el equipo.
+  categorias: string[];
   titulo: string | null;
   inicio: string;
   estado: "programada" | "cancelada";
@@ -112,10 +113,6 @@ function cumpleCondicion(c: Condicion, f: FamiliaHechos, ctx: Contexto, hoy: str
   switch (c.campo) {
     case "familia":
       return c.op === "en" ? c.valor.includes(f.id) : !c.valor.includes(f.id);
-    case "grupo": {
-      const tiene = f.alumnos.some((a) => a.grupos.some((g) => c.valor.includes(g)));
-      return c.op === "en" ? tiene : !tiene;
-    }
     case "categoria": {
       const tiene = f.alumnos.some((a) => a.categoria !== null && c.valor.includes(a.categoria));
       return c.op === "en" ? tiene : !tiene;
@@ -179,7 +176,7 @@ function contextosDe(regla: ReglaPlan, f: FamiliaHechos, hechos: Hechos, desde: 
     case "evento_cancelado": {
       const resultado: Contexto[] = [];
       for (const s of hechos.sesiones) {
-        const alumnos = f.alumnos.filter((a) => a.grupos.includes(s.grupo)).map((a) => a.nombre);
+        const alumnos = f.alumnos.filter((a) => s.categorias.length === 0 || (a.categoria !== null && s.categorias.includes(a.categoria))).map((a) => a.nombre);
         if (alumnos.length === 0) continue;
         const inicio = new Date(s.inicio);
         const base = { referencias: [s.id], alumnos, sesion: s };
@@ -224,14 +221,14 @@ function variables(regla: ReglaPlan, f: FamiliaHechos, ctx: Contexto, portal: st
     alumnos: () => unirNombres(ctx.alumnos),
     saldo: () => formatMxn(ctx.saldo ?? deudaNeta(f)),
     vence: () => textoDia(ctx.vence ?? f.cargos.map((c) => c.vence).sort()[0] ?? enMexico(ctx.base).fecha),
-    portal: () => portal ?? "el portal de familias",
+    portal: () => portal ?? "el portal",
     importe: () => formatMxn(ctx.pago?.importe ?? 0),
     fecha_pago: () => (ctx.pago ? textoDia(ctx.pago.fecha) : ""),
     recibo: () => (ctx.pago?.recibo ? String(ctx.pago.recibo) : "en trámite"),
-    evento: () => (s ? (s.titulo ?? (s.tipo === "partido" ? "partido" : "entrenamiento")) : "actividad"),
+    evento: () => (s ? (s.titulo ?? textoTipoEvento[s.tipo].toLowerCase()) : "actividad"),
     fecha: () => (s ? textoDia(new Date(s.inicio)) : textoDia(ctx.base)),
     hora: () => (s ? textoHora(new Date(s.inicio)) : textoHora(ctx.base)),
-    lugar: () => s?.lugar ?? "la cancha del club",
+    lugar: () => s?.lugar ?? "el punto de reunión",
     pedido: () => (ctx.pedido ? `n.º ${ctx.pedido.numero}` : ""),
     total: () => formatMxn(ctx.pedido?.total ?? 0),
   };

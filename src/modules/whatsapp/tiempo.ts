@@ -1,9 +1,9 @@
-// Horas de Quito (America/Mexico_City). Ecuador continental está en UTC−5 todo
-// el año, sin horario de verano: los cálculos usan ese desfase fijo.
+// Horas del centro de México (America/Mexico_City): UTC−6 todo el año desde
+// que se eliminó el horario de verano. Los cálculos usan ese desfase fijo.
 
 import type { Calendario } from "./tipos";
 
-const desfaseMs = 5 * 60 * 60 * 1000;
+const desfaseMs = 6 * 60 * 60 * 1000;
 const diaMs = 24 * 60 * 60 * 1000;
 
 export type Local = { fecha: string; hora: string; minutos: number; diaSemana: number };

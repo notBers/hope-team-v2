@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormularioAccion } from "../../../../../../modules/academia/admin/formulario-accion";
 import { formatearFecha } from "../../../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../../modules/areas/areas";
 import { duplicarRegla, estadoRegla, guardarRegla, restaurarVersion, simularDefinicion } from "../../../../../../modules/whatsapp/acciones";
 import { leerRegla, listarPlantillas, opcionesAudiencia, plantillasVigentes } from "../../../../../../modules/whatsapp/datos";
 import { describirDisparador } from "../../../../../../modules/whatsapp/definicion";
@@ -17,7 +17,7 @@ const textoEstado = { borrador: "Borrador", activa: "Activa", pausada: "En pausa
 
 export default async function ReglaPage({ params }: PageProps<"/admin/whatsapp/reglas/[id]">) {
   const { id } = await params;
-  const { supabase } = await exigirAdministrador(`/admin/whatsapp/reglas/${id}`);
+  const { supabase } = await exigirArea(`/admin/whatsapp/reglas/${id}`, "academia");
   if (!uuid.test(id)) notFound();
   const [leida, plantillas, opciones] = await Promise.all([leerRegla(supabase, id), listarPlantillas(supabase), opcionesAudiencia(supabase)]);
   if (!leida) notFound();

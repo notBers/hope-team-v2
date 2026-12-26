@@ -7,7 +7,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createPrivilegedSupabaseClient } from "../../shared/supabase/privileged";
-import { crearMundoFicticio, type GrupoReal } from "./ficticio";
+import { crearMundoFicticio, type CategoriaReal } from "./ficticio";
 import { leerConfiguracion, leerHechos, type Configuracion } from "./servidor";
 import { simular30Dias, type ResumenSimulacion, type TarifaSimulacion } from "./simulacion";
 import { enMexico } from "./tiempo";
@@ -124,28 +124,20 @@ export async function listarTarifas(supabase: SupabaseClient): Promise<Tarifa[]>
   return data as Tarifa[];
 }
 
-export type Opciones = { grupos: { id: string; nombre: string; categoria: string }[]; categorias: { id: string; nombre: string }[]; familias: { id: string; nombre: string }[] };
+export type Opciones = { categorias: { id: string; nombre: string }[]; familias: { id: string; nombre: string }[] };
 
 export async function opcionesAudiencia(supabase: SupabaseClient): Promise<Opciones> {
-  const [g, c, f] = await Promise.all([
-    supabase.from("grupos").select("id, nombre, categoria:categorias(nombre)").is("archivado_en", null).order("nombre"),
+  const [c, f] = await Promise.all([
     supabase.from("categorias").select("id, nombre").is("archivado_en", null).order("orden"),
     supabase.from("familias").select("id, nombre").is("archivado_en", null).order("nombre"),
   ]);
-  if (g.error) fallo("los grupos", g.error);
   if (c.error) fallo("las categorías", c.error);
-  if (f.error) fallo("las familias", f.error);
-  return {
-    grupos: (g.data as unknown as { id: string; nombre: string; categoria: { nombre: string } | null }[]).map((x) => ({ id: x.id, nombre: x.nombre, categoria: x.categoria?.nombre ?? "" })),
-    categorias: c.data as { id: string; nombre: string }[],
-    familias: f.data as { id: string; nombre: string }[],
-  };
+  if (f.error) fallo("las cuentas", f.error);
+  return { categorias: c.data as { id: string; nombre: string }[], familias: f.data as { id: string; nombre: string }[] };
 }
 
-export async function gruposReales(supabase: SupabaseClient): Promise<GrupoReal[]> {
-  const { data, error } = await supabase.from("grupos").select("id, nombre, categoria_id").is("archivado_en", null).order("nombre");
-  if (error) fallo("los grupos", error);
-  return (data as { id: string; nombre: string; categoria_id: string }[]).map((g) => ({ id: g.id, nombre: g.nombre, categoria: g.categoria_id }));
+export async function categoriasReales(supabase: SupabaseClient): Promise<CategoriaReal[]> {
+  return (await opcionesAudiencia(supabase)).categorias;
 }
 
 export type Contacto = {
@@ -254,6 +246,6 @@ export async function simularRegla(
   return { ...resumen, categoria: plantilla?.categoria ?? null, plantillaAprobada: plantilla?.estado_meta === "aprobada" };
 }
 
-export function mundoParaSimulador(grupos: GrupoReal[], ahora: Date, cantidad: number) {
-  return crearMundoFicticio(ahora, grupos, cantidad);
+export function mundoParaSimulador(categorias: CategoriaReal[], ahora: Date, cantidad: number) {
+  return crearMundoFicticio(ahora, categorias, cantidad);
 }

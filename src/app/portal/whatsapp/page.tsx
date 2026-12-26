@@ -17,11 +17,11 @@ const origen = { portal: "desde el portal", whatsapp: "por WhatsApp", administra
 
 export default async function WhatsAppFamiliaPage() {
   const { supabase, user } = await exigirSesionFamiliar("/portal/whatsapp");
-  const [familias, contactos, consentimientos, club] = await Promise.all([
+  const [familias, contactos, consentimientos, publico] = await Promise.all([
     listarFamiliasPropias(supabase),
     supabase.from("wa_contactos").select("id, telefono, estado, verificado_en, baja_en, user_id, familia_id").order("verificado_en", { ascending: false }),
     supabase.from("wa_consentimientos").select("id, contacto_id, finalidad, otorgado, origen, registrado_en").order("registrado_en", { ascending: false }).order("id", { ascending: false }).limit(200),
-    // Solo el número público del club; la configuración completa es de la administración.
+    // Solo el número público; la configuración completa es de la administración.
     createPrivilegedSupabaseClient().from("wa_configuracion").select("numero_visible").single(),
   ]);
   if (contactos.error || consentimientos.error) throw new Error("No se pudieron leer tus números de WhatsApp.");
@@ -34,15 +34,19 @@ export default async function WhatsAppFamiliaPage() {
     <main className="shell admin-page">
       <h1>WhatsApp</h1>
       <p className="admin-lead">
-        Recibe por WhatsApp recordatorios de pago y cambios de horario, y consulta tu saldo escribiendo al club. Solo usamos el número que confirmes aquí y para lo que autorices; escribe «BAJA» en el chat cuando quieras dejar de recibir mensajes.
+        Recibe por WhatsApp recordatorios de pago y cambios de horario, y consulta tu saldo escribiendo al número del equipo. Solo usamos el número que confirmes aquí y para lo que autorices; escribe «BAJA» en el chat cuando quieras dejar de recibir mensajes.
       </p>
+
+      {!process.env.WA_TEST_TOKEN || !process.env.WA_TEST_PHONE_NUMBER_ID ? (
+        <p className="aviso-alerta">WhatsApp todavía no está conectado: puedes revisar tus autorizaciones, pero por ahora no se envían ni se reciben mensajes.</p>
+      ) : null}
 
       <section className="admin-card" aria-labelledby="vincular">
         <h2 id="vincular">Confirmar un número</h2>
         {familias.length === 0 ? (
-          <p className="empty-note">Tu cuenta no tiene una familia vinculada.</p>
+          <p className="empty-note">Tu usuario no tiene una cuenta vinculada.</p>
         ) : (
-          <VincularNumero familias={familias} numeroClub={(club.data as { numero_visible: string | null } | null)?.numero_visible ?? null} accion={pedirCodigo} />
+          <VincularNumero familias={familias} numeroEquipo={(publico.data as { numero_visible: string | null } | null)?.numero_visible ?? null} accion={pedirCodigo} />
         )}
       </section>
 
@@ -58,7 +62,7 @@ export default async function WhatsAppFamiliaPage() {
               </div>
               <p className="document-file">
                 <span>
-                  {nombreFamilia.get(c.familia_id) ?? "Familia"} · confirmado {formatearFecha(c.verificado_en)}
+                  {nombreFamilia.get(c.familia_id) ?? "Cuenta"} · confirmado {formatearFecha(c.verificado_en)}
                 </span>
                 {c.baja_en ? <span>Baja {formatearFecha(c.baja_en)}</span> : null}
               </p>

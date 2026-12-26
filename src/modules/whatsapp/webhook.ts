@@ -56,7 +56,7 @@ function instante(segundos: unknown): Date {
   return Number.isFinite(n) && n > 0 ? new Date(n * 1000) : new Date();
 }
 
-// Lee entradas y estados. Ignora otros números del club y campos que no son
+// Lee entradas y estados. Ignora otros números y campos que no son
 // de mensajería. No sigue enlaces ni descarga adjuntos.
 export function leerWebhook(cuerpo: unknown, phoneNumberId: string | null): LecturaWebhook {
   const resultado: LecturaWebhook = { entradas: [], estados: [], ignorados: 0 };

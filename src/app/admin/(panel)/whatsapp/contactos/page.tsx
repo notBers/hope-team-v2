@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { FormularioAccion } from "../../../../../modules/academia/admin/formulario-accion";
 import { formatearFecha } from "../../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../modules/areas/areas";
 import { bajaContacto } from "../../../../../modules/whatsapp/acciones";
 import { listarContactos } from "../../../../../modules/whatsapp/datos";
 import { leerConfiguracion } from "../../../../../modules/whatsapp/servidor";
@@ -14,10 +14,10 @@ import { TAMANO_PAGINA, totalPaginas } from "../../../../../shared/listados";
 
 export const metadata: Metadata = { title: "Contactos de WhatsApp" };
 
-const origen = { familia: "por la familia", whatsapp: "por WhatsApp", administracion: "por administración" } as Record<string, string>;
+const origen = { familia: "por la cuenta", whatsapp: "por WhatsApp", administracion: "por administración" } as Record<string, string>;
 
 export default async function ContactosPage({ searchParams }: PageProps<"/admin/whatsapp/contactos">) {
-  const { supabase } = await exigirAdministrador("/admin/whatsapp/contactos");
+  const { supabase } = await exigirArea("/admin/whatsapp/contactos", "academia");
   const p = await searchParams;
   const q = typeof p.q === "string" ? p.q.trim().slice(0, 80) : "";
   const pagina = Math.max(1, Number(typeof p.pagina === "string" ? p.pagina : 1) || 1);
@@ -31,12 +31,12 @@ export default async function ContactosPage({ searchParams }: PageProps<"/admin/
   return (
     <main className="shell admin-page">
       <h1>Contactos</h1>
-      <p className="admin-lead">Estos son los números que cada familia confirmó desde su portal. Puedes dar de baja un número, pero solo la familia puede autorizar qué mensajes recibe.</p>
+      <p className="admin-lead">Números confirmados desde el portal. Puedes dar de baja uno, pero solo su titular autoriza qué mensajes recibe.</p>
       <SeccionesWhatsApp actual="/admin/whatsapp/contactos" modo={config.modo} pausada={config.pausada} />
-      <FormularioBusqueda key={q} ruta="/admin/whatsapp/contactos" etiqueta="Buscar por familia o número" q={q} ocultos={{}} restablecer={q ? "/admin/whatsapp/contactos" : null} />
+      <FormularioBusqueda key={q} ruta="/admin/whatsapp/contactos" etiqueta="Buscar por cuenta o número" q={q} ocultos={{}} restablecer={q ? "/admin/whatsapp/contactos" : null} />
       <ResumenResultados total={lista.total} pagina={pagina} unidad={["número", "números"]} />
       {lista.filas.length === 0 ? (
-        <p className="empty-note">{q ? "Ningún número coincide con la búsqueda." : "Ninguna familia ha confirmado un número todavía."}</p>
+        <p className="empty-note">{q ? "Ningún número coincide con la búsqueda." : "Todavía nadie ha confirmado un número."}</p>
       ) : (
         <ul className="document-list">
           {lista.filas.map((c) => (

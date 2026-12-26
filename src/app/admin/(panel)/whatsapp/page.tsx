@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { FormularioAccion } from "../../../../modules/academia/admin/formulario-accion";
 import { formatearFecha } from "../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../modules/areas/areas";
 import { cambiarModo, guardarConfiguracion, pausarCanal, planificarYProcesar, reanudarCanal } from "../../../../modules/whatsapp/acciones";
 import { leerResumen, type Presupuesto } from "../../../../modules/whatsapp/datos";
 import { formatoMicros } from "../../../../modules/whatsapp/simulacion";
@@ -34,7 +34,7 @@ function Consumo({ p, alerta, tope, titulo }: { p: Presupuesto; alerta: number; 
 }
 
 export default async function WhatsAppPage() {
-  const { supabase } = await exigirAdministrador("/admin/whatsapp");
+  const { supabase } = await exigirArea("/admin/whatsapp", "academia");
   const r = await leerResumen(supabase);
   const c = r.config;
   const total = estadosEnvio.reduce((t, e) => t + (r.cola[e] ?? 0), 0);
@@ -42,7 +42,7 @@ export default async function WhatsAppPage() {
   return (
     <main className="shell admin-page">
       <h1>WhatsApp</h1>
-      <p className="admin-lead">Aquí se configuran los recordatorios y las respuestas automáticas por WhatsApp. Solo se escribe a números que la familia confirmó y para lo que autorizó.</p>
+      <p className="admin-lead">Recordatorios y respuestas automáticas. Solo se escribe a números confirmados y para lo autorizado; los reclamos automáticos son solo del equipo.</p>
       <SeccionesWhatsApp actual="/admin/whatsapp" modo={c.modo} pausada={c.pausada} />
 
       <div className="admin-sections">
@@ -96,7 +96,7 @@ export default async function WhatsAppPage() {
         <section className="admin-card admin-card-wide" aria-labelledby="wa-presupuesto">
           <h2 id="wa-presupuesto">Presupuesto de {mesLargo.format(new Date(`${r.mes}T00:00:00Z`))}</h2>
           <p className="admin-fact">
-            Cada mensaje con costo descuenta su tarifa del tope del mes antes de salir; si falta la tarifa o se llegó al tope, el mensaje espera. Es un control del club: la factura de Meta puede diferir un poco.
+            Cada mensaje con costo descuenta su tarifa del tope del mes antes de salir; si falta la tarifa o se llegó al tope, el mensaje espera. Es un control propio: la factura de Meta puede diferir un poco.
           </p>
           <div className="wa-consumos">
             <Consumo p={r.real} alerta={c.alerta_centavos} tope={c.tope_centavos} titulo="Envíos reales (pruebas)" />
@@ -117,11 +117,11 @@ export default async function WhatsAppPage() {
           <FormularioAccion accion={guardarConfiguracion} boton="Guardar configuración" enviando="Guardando…" etiqueta="Configuración de WhatsApp" className="wa-config">
             <input type="hidden" name="version" value={c.version} />
             <div className="field">
-              <label htmlFor="wa-alerta">Alerta mensual (USD)</label>
+              <label htmlFor="wa-alerta">Alerta mensual (MXN)</label>
               <input id="wa-alerta" name="alerta" inputMode="decimal" defaultValue={(c.alerta_centavos / 100).toFixed(2)} required />
             </div>
             <div className="field">
-              <label htmlFor="wa-tope">Tope preventivo mensual (USD)</label>
+              <label htmlFor="wa-tope">Tope preventivo mensual (MXN)</label>
               <input id="wa-tope" name="tope" inputMode="decimal" defaultValue={(c.tope_centavos / 100).toFixed(2)} required />
             </div>
             <div className="field">
@@ -133,8 +133,8 @@ export default async function WhatsAppPage() {
               <input id="wa-sesion" name="sesion" type="number" min={2} max={60} defaultValue={c.sesion_minutos} required />
             </div>
             <div className="field">
-              <label htmlFor="wa-numero">Número del club que ven las familias</label>
-              <input id="wa-numero" name="numero" type="tel" defaultValue={c.numero_visible ?? ""} placeholder="+593…" autoComplete="off" />
+              <label htmlFor="wa-numero">Número del equipo que ven las cuentas</label>
+              <input id="wa-numero" name="numero" type="tel" defaultValue={c.numero_visible ?? ""} placeholder="+52…" autoComplete="off" />
             </div>
             <div className="field">
               <label htmlFor="wa-portal">Enlace del portal</label>
@@ -145,7 +145,7 @@ export default async function WhatsAppPage() {
               <textarea id="wa-metodos" name="metodos" rows={3} maxLength={600} defaultValue={c.metodos_pago} required />
             </div>
           </FormularioAccion>
-          <p className="admin-fact">Los 15 y 25 dólares iniciales son ejemplos para simular; el club decide los importes.</p>
+          <p className="admin-fact">Los importes iniciales son ejemplos; ajústalos a tu presupuesto.</p>
         </section>
       </div>
     </main>

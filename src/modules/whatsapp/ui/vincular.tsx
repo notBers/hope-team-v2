@@ -6,13 +6,13 @@ import { finalidades, textoFinalidad } from "../tipos";
 
 type Props = {
   familias: { id: string; nombre: string }[];
-  numeroClub: string | null;
+  numeroEquipo: string | null;
   accion: (previo: EstadoVinculo, form: FormData) => Promise<EstadoVinculo>;
 };
 
 const hora = new Intl.DateTimeFormat("es-MX", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit" });
 
-export function VincularNumero({ familias, numeroClub, accion }: Props) {
+export function VincularNumero({ familias, numeroEquipo, accion }: Props) {
   const [estado, ejecutar, pendiente] = useActionState<EstadoVinculo, FormData>(accion, {});
 
   function enviar(e: FormEvent<HTMLFormElement>) {
@@ -21,15 +21,15 @@ export function VincularNumero({ familias, numeroClub, accion }: Props) {
     startTransition(() => ejecutar(datos));
   }
 
-  const mensaje = estado.codigo ? `LEONES ${estado.codigo}` : null;
-  const enlace = mensaje && numeroClub ? `https://wa.me/${numeroClub.slice(1)}?text=${encodeURIComponent(mensaje)}` : null;
+  const mensaje = estado.codigo ? `HOPE ${estado.codigo}` : null;
+  const enlace = mensaje && numeroEquipo ? `https://wa.me/${numeroEquipo.slice(1)}?text=${encodeURIComponent(mensaje)}` : null;
 
   return (
     <>
       <form onSubmit={enviar} className="admin-form" aria-label="Vincular número de WhatsApp" noValidate>
         {familias.length > 1 ? (
           <div className="field">
-            <label htmlFor="wa-familia">Cuenta familiar</label>
+            <label htmlFor="wa-familia">Cuenta</label>
             <select id="wa-familia" name="familia" defaultValue={familias[0].id}>
               {familias.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -43,7 +43,7 @@ export function VincularNumero({ familias, numeroClub, accion }: Props) {
         )}
         <div className="field">
           <label htmlFor="wa-telefono">Tu número de WhatsApp</label>
-          <input id="wa-telefono" name="telefono" type="tel" inputMode="tel" autoComplete="tel" placeholder="099 123 4567" required />
+          <input id="wa-telefono" name="telefono" type="tel" inputMode="tel" autoComplete="tel" placeholder="55 1234 5678" required />
         </div>
         <fieldset>
           <legend>Qué mensajes quieres recibir</legend>
@@ -54,7 +54,7 @@ export function VincularNumero({ familias, numeroClub, accion }: Props) {
           ))}
         </fieldset>
         <label className="choice">
-          <input type="checkbox" name="acepto" value="si" required /> El número es mío y autorizo al club a escribirme por WhatsApp para lo elegido. Puedo retirarlo cuando quiera.
+          <input type="checkbox" name="acepto" value="si" required /> El número es mío y autorizo a Hope Team a escribirme por WhatsApp para lo elegido. Puedo retirarlo cuando quiera.
         </label>
         <div className="admin-form-actions">
           <button type="submit" className="primary-action admin-button" disabled={pendiente}>
@@ -69,7 +69,7 @@ export function VincularNumero({ familias, numeroClub, accion }: Props) {
       </form>
       {mensaje && estado.expira ? (
         <div className="wa-codigo" role="status">
-          <p>Envía este mensaje desde ese WhatsApp al número del club:</p>
+          <p>Envía este mensaje desde ese WhatsApp al número del equipo:</p>
           <p className="wa-codigo-valor">{mensaje}</p>
           <p className="admin-fact">
             Vale una sola vez, hasta las {hora.format(new Date(estado.expira)).replace(/\.$/, "")} (hora de México). Cuando llegue, tu número quedará confirmado. Si pides otro código, este deja de servir.
@@ -79,7 +79,7 @@ export function VincularNumero({ familias, numeroClub, accion }: Props) {
               Abrir WhatsApp con el mensaje
             </a>
           ) : (
-            <p className="admin-fact">El club todavía no publicó su número de WhatsApp.</p>
+            <p className="admin-fact">Todavía no hay un número de WhatsApp publicado.</p>
           )}
         </div>
       ) : null}

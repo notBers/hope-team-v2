@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { exigirAdministrador } from "../../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../../modules/areas/areas";
 import { guardarRegla, simularDefinicion } from "../../../../../../modules/whatsapp/acciones";
 import { listarPlantillas, opcionesAudiencia, plantillasVigentes } from "../../../../../../modules/whatsapp/datos";
 import { EditorRegla } from "../../../../../../modules/whatsapp/ui/editor-regla";
@@ -8,7 +8,7 @@ import { EditorRegla } from "../../../../../../modules/whatsapp/ui/editor-regla"
 export const metadata: Metadata = { title: "Nueva regla de WhatsApp" };
 
 export default async function NuevaReglaPage() {
-  const { supabase } = await exigirAdministrador("/admin/whatsapp/reglas/nueva");
+  const { supabase } = await exigirArea("/admin/whatsapp/reglas/nueva", "academia");
   const [plantillas, opciones] = await Promise.all([listarPlantillas(supabase), opcionesAudiencia(supabase)]);
   return (
     <main className="shell admin-page">

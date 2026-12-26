@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formatearFecha } from "../../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../modules/areas/areas";
 import { leerResumen, listarReglas } from "../../../../../modules/whatsapp/datos";
 import { textoProposito } from "../../../../../modules/whatsapp/tipos";
 import { SeccionesWhatsApp } from "../../../../../modules/whatsapp/ui/secciones";
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Reglas de WhatsApp" };
 const textoEstado = { borrador: "Borrador", activa: "Activa", pausada: "En pausa", archivada: "Archivada" } as Record<string, string>;
 
 export default async function ReglasPage({ searchParams }: PageProps<"/admin/whatsapp/reglas">) {
-  const { supabase } = await exigirAdministrador("/admin/whatsapp/reglas");
+  const { supabase } = await exigirArea("/admin/whatsapp/reglas", "academia");
   const archivadas = (await searchParams).ver === "archivadas";
   const [resumen, reglas] = await Promise.all([leerResumen(supabase), listarReglas(supabase, archivadas)]);
   return (

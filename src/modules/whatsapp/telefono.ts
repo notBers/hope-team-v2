@@ -1,8 +1,8 @@
-// Números en formato E.164 (+593991234567). Un número local ecuatoriano
-// (09…) se convierte con el prefijo del país; cualquier otro necesita «+».
+// Números en formato E.164 (+525512345678). Diez dígitos se toman como número
+// de México; cualquier otro país necesita «+».
 // Los móviles de México se guardan sin el «1» antiguo tras +52: WhatsApp los
 // envía como +521 y diez dígitos, y el portal suele recibirlos como +52 y diez.
-// Sin esta forma única, el código de vínculo nunca coincidía (D040).
+// Sin esta forma única, el código de vínculo nunca coincidía.
 
 export const patronE164 = /^\+[1-9]\d{7,14}$/;
 
@@ -12,8 +12,8 @@ export function normalizarTelefono(valor: string): string | null {
   let numero: string;
   if (/^\+\d+$/.test(limpio)) numero = limpio;
   else if (/^00\d+$/.test(limpio)) numero = `+${limpio.slice(2)}`;
-  else if (/^0\d{9}$/.test(limpio)) numero = `+593${limpio.slice(1)}`;
-  else if (/^593\d{9}$/.test(limpio)) numero = `+${limpio}`;
+  else if (/^\d{10}$/.test(limpio)) numero = `+52${limpio}`;
+  else if (/^521?\d{10}$/.test(limpio)) numero = `+${limpio}`;
   else return null;
   const mexico = /^\+521(\d{10})$/.exec(numero);
   if (mexico) numero = `+52${mexico[1]}`;
@@ -32,7 +32,7 @@ export function paraMeta(e164: string): string {
 // Para listados y registros: muestra el prefijo y los dos últimos dígitos.
 export function enmascarar(e164: string): string {
   if (!patronE164.test(e164)) return "número no válido";
-  return `${e164.slice(0, 4)} ••• ${e164.slice(-2)}`;
+  return `${e164.slice(0, e164.startsWith("+52") ? 3 : 4)} ••• ${e164.slice(-2)}`;
 }
 
 // Lista de destinatarios de prueba autorizados (variable del servidor,

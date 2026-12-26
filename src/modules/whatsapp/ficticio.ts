@@ -1,14 +1,14 @@
 // Mundo ficticio para el simulador administrativo y las pruebas de volumen.
-// Familias, números y cargos inventados, distribuidos en los grupos reales
+// Cuentas, números y cargos inventados, repartidos en las categorías reales
 // (solo sus identificadores) para que las reglas se evalúen igual. Todo vive
 // en memoria: el simulador nunca escribe en la base ni usa la red.
 
 import type { Consulta, DatosBot, Identidad, SesionBot } from "./bot";
 import type { FamiliaHechos, Hechos, SesionHechos } from "./planificador";
 import { desdeMexico, enMexico, sumarDias } from "./tiempo";
-import type { Finalidad } from "./tipos";
+import type { Finalidad, TipoEvento } from "./tipos";
 
-export type GrupoReal = { id: string; categoria: string | null; nombre?: string };
+export type CategoriaReal = { id: string; nombre?: string };
 
 const apellidos = ["Mora", "Quispe", "Salazar", "Torres", "Vera", "Zambrano", "Cedeño", "Rivas", "Paredes", "León", "Ortiz", "Castro"];
 const nombres = ["Ana", "Bruno", "Camila", "Diego", "Elena", "Felipe", "Gabriela", "Hugo", "Isabel", "Joaquín", "Karla", "Luis", "Martina", "Nicolás"];
@@ -20,7 +20,6 @@ export function idFicticio(prefijo: number, n: number): string {
 }
 
 export type MundoFicticio = Hechos & {
-  asistencia: Record<string, { inicio: string; tipo: string; estado: string }[]>;
   telefonos: { telefono: string; descripcion: string }[];
   metodos: string;
 };
@@ -28,11 +27,10 @@ export type MundoFicticio = Hechos & {
 // Familias numeradas: la 1 tiene dos hijos; la 2 comparte número con la 3
 // (teléfono ambiguo); la 4 no autorizó consultas; la 5 tiene saldo a favor que
 // compensa su deuda; el resto sigue un patrón regular.
-export function crearMundoFicticio(ahora: Date, grupos: GrupoReal[], cantidad = 6): MundoFicticio {
+export function crearMundoFicticio(ahora: Date, categorias: CategoriaReal[], cantidad = 6): MundoFicticio {
   const hoy = enMexico(ahora).fecha;
-  const lista: GrupoReal[] = grupos.length > 0 ? grupos : [{ id: idFicticio(9, 1), categoria: null }];
+  const lista: CategoriaReal[] = categorias.length > 0 ? categorias : [{ id: idFicticio(9, 1) }];
   const familias: FamiliaHechos[] = [];
-  const asistencia: MundoFicticio["asistencia"] = {};
   const telefonos: MundoFicticio["telefonos"] = [];
   const venceProximo = sumarDias(hoy, 5);
   const venceVencido = sumarDias(hoy, -12);
@@ -42,10 +40,9 @@ export function crearMundoFicticio(ahora: Date, grupos: GrupoReal[], cantidad = 
     const familiaId = idFicticio(1, i);
     const hijos = i === 1 ? 2 : 1 + (i % 7 === 0 ? 1 : 0);
     const alumnos = Array.from({ length: hijos }, (_, h) => {
-      const g = lista[(i + h) % lista.length];
-      return { id: idFicticio(2, i * 10 + h), nombre: nombres[(i + h * 3) % nombres.length], categoria: g.categoria, grupos: [g.id] };
+      return { id: idFicticio(2, i * 10 + h), nombre: nombres[(i + h * 3) % nombres.length], categoria: lista[(i + h) % lista.length].id };
     });
-    const telefono = i === 3 ? "+593990000002" : `+5939900000${String(i).padStart(2, "0")}`;
+    const telefono = i === 3 ? "+525500000002" : `+52550000${String(i).padStart(4, "0")}`;
     const finalidades: Finalidad[] = i === 4 ? ["cobros", "agenda", "tienda"] : ["cobros", "agenda", "tienda", "consultas"];
     // La familia 6 envió un comprobante que todavía está en revisión (D037):
     // con la política por defecto, su cargo no se reclama.
@@ -61,13 +58,6 @@ export function crearMundoFicticio(ahora: Date, grupos: GrupoReal[], cantidad = 
       pedidos: i % 5 === 1 ? [{ id: idFicticio(5, i), numero: 100 + i, total: 2500, confirmado_en: new Date(ahora.getTime() - 3600_000).toISOString() }] : [],
       pagos: i % 4 === 2 ? [{ id: idFicticio(6, i), estado: "validado", revisado_en: new Date(ahora.getTime() - 2 * 3600_000).toISOString(), importe: 6000, recibo: 500 + i, fecha: hoy }] : [],
     });
-    for (const a of alumnos) {
-      asistencia[a.id] = [1, 3, 5].map((d, k) => ({
-        inicio: desdeMexico(sumarDias(hoy, -d * 2), "17:00").toISOString(),
-        tipo: "entrenamiento",
-        estado: ["presente", "tarde", "ausente"][(i + k) % 3],
-      }));
-    }
     if (i <= 6 || i % 30 === 0) {
       telefonos.push({
         telefono,
@@ -76,23 +66,20 @@ export function crearMundoFicticio(ahora: Date, grupos: GrupoReal[], cantidad = 
       });
     }
   }
-  telefonos.push({ telefono: "+593990009999", descripcion: "Número no vinculado" });
+  telefonos.push({ telefono: "+525500009999", descripcion: "Número no vinculado" });
 
   const sesiones: SesionHechos[] = [];
-  lista.forEach((g, gi) => {
-    for (let d = 0; d <= 30; d++) {
-      const dia = sumarDias(hoy, d);
-      const semana = new Date(`${dia}T12:00:00Z`).getUTCDay();
-      if (semana === 2 || semana === 4) {
-        sesiones.push({ id: idFicticio(7, gi * 100 + d), tipo: "entrenamiento", grupo: g.id, titulo: null, inicio: desdeMexico(dia, "17:00").toISOString(), estado: "programada", version: 1, actualizado_en: ahora.toISOString(), lugar: "Cancha 1", cambios: [] });
-      }
-      if (semana === 6) {
-        sesiones.push({ id: idFicticio(8, gi * 100 + d), tipo: "partido", grupo: g.id, titulo: "Partido amistoso", inicio: desdeMexico(dia, "09:00").toISOString(), estado: "programada", version: 1, actualizado_en: ahora.toISOString(), lugar: "Cancha principal", cambios: [] });
-      }
-    }
-  });
+  const sesion = (id: string, tipo: TipoEvento, categoriasSesion: string[], titulo: string | null, dia: string, hora: string, lugar: string) =>
+    sesiones.push({ id, tipo, categorias: categoriasSesion, titulo, inicio: desdeMexico(dia, hora).toISOString(), estado: "programada", version: 1, actualizado_en: ahora.toISOString(), lugar, cambios: [] });
+  for (let d = 0; d <= 30; d++) {
+    const dia = sumarDias(hoy, d);
+    const semana = new Date(`${dia}T12:00:00Z`).getUTCDay();
+    if (semana === 2 || semana === 4) lista.forEach((c, i) => sesion(idFicticio(7, i * 100 + d), "entrenamiento", [c.id], null, dia, "17:00", "Pista de entrenamiento"));
+    // Las rodadas son para todo el equipo.
+    if (semana === 6) sesion(idFicticio(8, d), "rodada", [], "Rodada de equipo", dia, "08:00", "Entrada del parque");
+  }
 
-  return { familias, sesiones, asistencia, telefonos, metodos: "Transferencia bancaria con comprobante en el portal. Efectivo en la oficina del club." };
+  return { familias, sesiones, telefonos, metodos: "Transferencia con comprobante en el portal. Efectivo en el taller." };
 }
 
 export type EstadoSimulador = { bajas: string[]; sesiones: Record<string, SesionBot & { expira_en: string }> };
@@ -120,26 +107,30 @@ export function datosBotFicticios(mundo: MundoFicticio, estado: EstadoSimulador,
       const f = mundo.familias.find((x) => x.id === identidad.familia)!;
       if (alumno && !f.alumnos.some((a) => a.id === alumno)) return { estado: "alumno_ajeno" };
       const elegidos = alumno ? f.alumnos.filter((a) => a.id === alumno) : f.alumnos;
-      const grupos = new Set(elegidos.flatMap((a) => a.grupos));
-      const proximas = (t: string) =>
+      const propias = new Set(elegidos.map((a) => a.categoria));
+      const proximas = (entrenamientos: boolean) =>
         mundo.sesiones
-          .filter((s) => s.tipo === t && grupos.has(s.grupo) && new Date(s.inicio) > ahora)
+          .filter((s) => (s.tipo === "entrenamiento") === entrenamientos && (s.categorias.length === 0 || s.categorias.some((c) => propias.has(c))) && new Date(s.inicio) > ahora)
           .slice(0, 3)
           .map((s) => ({ inicio: s.inicio, titulo: s.titulo, lugar: s.lugar, estado: s.estado }));
       const hoy = enMexico(ahora).fecha;
       const datos: Record<Consulta, unknown> = {
-        saldo: {
-          pendiente: f.cargos.reduce((t, c) => t + c.saldo, 0),
-          a_favor: f.a_favor,
-          proximo_vencimiento: f.cargos.map((c) => c.vence).filter((v) => v >= hoy).sort()[0] ?? null,
-          vencidos: f.cargos.filter((c) => c.vence < hoy).length,
-        },
-        pagos: f.pagos.map((p) => ({ fecha: p.fecha, importe: p.importe, estado: p.estado, recibo: p.recibo })),
-        partidos: proximas("partido"),
-        entrenamientos: proximas("entrenamiento"),
-        asistencia: elegidos.flatMap((a) => mundo.asistencia[a.id] ?? []).slice(0, 5),
+        saldo: [
+          {
+            area: "Equipo",
+            pendiente: f.cargos.reduce((t, c) => t + c.saldo, 0),
+            a_favor: f.a_favor,
+            proximo_vencimiento: f.cargos.map((c) => c.vence).filter((v) => v >= hoy).sort()[0] ?? null,
+            vencidos: f.cargos.filter((c) => c.vence < hoy).length,
+          },
+          { area: "Tienda y taller", pendiente: f.pedidos.reduce((t, p) => t + p.total, 0), a_favor: 0, proximo_vencimiento: null, vencidos: 0 },
+        ],
+        pagos: f.pagos.map((p) => ({ area: "Equipo", fecha: p.fecha, importe: p.importe, estado: p.estado, recibo: p.recibo })),
+        entrenamientos: proximas(true),
+        eventos: proximas(false),
         metodos: mundo.metodos,
         pedidos: f.pedidos.map((p) => ({ numero: p.numero, estado: "confirmado", total: p.total })),
+        vouchers: f.pedidos.length > 0 ? [{ numero: 40, titulo: "Servicio de suspensión", estado: "en_proceso" }] : [],
       };
       return { estado: "ok", datos: datos[tipo] };
     },

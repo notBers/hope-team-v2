@@ -9,6 +9,7 @@ import { FormularioAccion } from "../../academia/admin/formulario-accion";
 import type { EstadoFormulario } from "../../academia/admin/acciones";
 import type { EstadoSimulacion } from "../acciones";
 import { definicionInicial, describirDisparador } from "../definicion";
+import { formatoMicros } from "../simulacion";
 import {
   disparadoresPorProposito,
   propositos,
@@ -17,7 +18,9 @@ import {
   textoDisparador,
   textoEstadoMeta,
   textoProposito,
+  textoTipoEvento,
   textoVariable,
+  tiposEvento,
   type Condicion,
   type Definicion,
   type Disparador,
@@ -25,10 +28,11 @@ import {
   type Grupo,
   type Proposito,
   type TipoDisparador,
+  type TipoEvento,
 } from "../tipos";
 
 export type PlantillaOpcion = { clave: string; version: number; proposito: string; estado_meta: EstadoMeta; variables: string[]; cuerpo: string; categoria: "utility" | "marketing" | "authentication"; idioma: string };
-export type OpcionesEditor = { grupos: { id: string; nombre: string; categoria: string }[]; categorias: { id: string; nombre: string }[]; familias: { id: string; nombre: string }[] };
+export type OpcionesEditor = { categorias: { id: string; nombre: string }[]; familias: { id: string; nombre: string }[] };
 
 type Props = {
   id: string | null;
@@ -44,7 +48,7 @@ type Props = {
 };
 
 const dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-const campos = { familia: "Familia", grupo: "Grupo", categoria: "Categoría", deuda: "Deuda pendiente", mora_dias: "Días de mora", tipo_evento: "Tipo de evento" } as const;
+const campos = { familia: "Cuenta", categoria: "Categoría", deuda: "Deuda pendiente", mora_dias: "Días de mora", tipo_evento: "Tipo de evento" } as const;
 type Campo = keyof typeof campos;
 const deAgenda = ["antes_evento", "despues_evento", "evento_cambiado", "evento_cancelado"];
 
@@ -52,8 +56,6 @@ function condicionNueva(campo: Campo, opciones: OpcionesEditor): Condicion {
   switch (campo) {
     case "familia":
       return { tipo: "condicion", campo, op: "en", valor: opciones.familias.slice(0, 1).map((f) => f.id) };
-    case "grupo":
-      return { tipo: "condicion", campo, op: "en", valor: opciones.grupos.slice(0, 1).map((g) => g.id) };
     case "categoria":
       return { tipo: "condicion", campo, op: "en", valor: opciones.categorias.slice(0, 1).map((c) => c.id) };
     case "deuda":
@@ -61,7 +63,7 @@ function condicionNueva(campo: Campo, opciones: OpcionesEditor): Condicion {
     case "mora_dias":
       return { tipo: "condicion", campo, op: "mayor_o_igual", valor: 1 };
     case "tipo_evento":
-      return { tipo: "condicion", campo, op: "es", valor: "partido" };
+      return { tipo: "condicion", campo, op: "es", valor: "entrenamiento" };
   }
 }
 
@@ -82,7 +84,7 @@ function disparadorNuevo(tipo: TipoDisparador, hoy: string): Disparador {
 }
 
 function CondicionEditor({ c, opciones, disparador, cambiar, quitar, ruta }: { c: Condicion; opciones: OpcionesEditor; disparador: string; cambiar: (c: Condicion) => void; quitar: () => void; ruta: string }) {
-  const lista = c.campo === "familia" ? opciones.familias : c.campo === "grupo" ? opciones.grupos.map((g) => ({ id: g.id, nombre: g.categoria ? `${g.nombre} (${g.categoria})` : g.nombre })) : c.campo === "categoria" ? opciones.categorias : [];
+  const lista = c.campo === "familia" ? opciones.familias : c.campo === "categoria" ? opciones.categorias : [];
   return (
     <li className="wa-condicion">
       <div className="field">
@@ -97,7 +99,7 @@ function CondicionEditor({ c, opciones, disparador, cambiar, quitar, ruta }: { c
             ))}
         </select>
       </div>
-      {c.campo === "familia" || c.campo === "grupo" || c.campo === "categoria" ? (
+      {c.campo === "familia" || c.campo === "categoria" ? (
         <>
           <div className="field">
             <label htmlFor={`${ruta}-op`}>Condición</label>
@@ -134,7 +136,7 @@ function CondicionEditor({ c, opciones, disparador, cambiar, quitar, ruta }: { c
             </select>
           </div>
           <div className="field">
-            <label htmlFor={`${ruta}-valor`}>Importe (USD)</label>
+            <label htmlFor={`${ruta}-valor`}>Importe (MXN)</label>
             <input
               id={`${ruta}-valor`}
               type="number"
@@ -155,9 +157,12 @@ function CondicionEditor({ c, opciones, disparador, cambiar, quitar, ruta }: { c
       {c.campo === "tipo_evento" ? (
         <div className="field">
           <label htmlFor={`${ruta}-valor`}>Es</label>
-          <select id={`${ruta}-valor`} value={c.valor} onChange={(e) => cambiar({ ...c, valor: e.target.value as "partido" | "entrenamiento" })}>
-            <option value="partido">Partido</option>
-            <option value="entrenamiento">Entrenamiento</option>
+          <select id={`${ruta}-valor`} value={c.valor} onChange={(e) => cambiar({ ...c, valor: e.target.value as TipoEvento })}>
+            {tiposEvento.map((t) => (
+              <option key={t} value={t}>
+                {textoTipoEvento[t]}
+              </option>
+            ))}
           </select>
         </div>
       ) : null}
@@ -187,7 +192,7 @@ function GrupoEditor({ g, nivel, opciones, disparador, cambiar, quitar, ruta, ti
           </button>
         ) : null}
       </div>
-      {g.elementos.length === 0 ? <p className="empty-note">{nivel === 1 && titulo === "Audiencia" ? "Sin condiciones: todas las familias con número confirmado y autorización." : "Grupo vacío."}</p> : null}
+      {g.elementos.length === 0 ? <p className="empty-note">{nivel === 1 && titulo === "Audiencia" ? "Sin condiciones: todas las cuentas con número confirmado y autorización." : "Grupo vacío."}</p> : null}
       <ul className="wa-elementos">
         {g.elementos.map((e, i) =>
           e.tipo === "grupo" ? (
@@ -200,7 +205,7 @@ function GrupoEditor({ g, nivel, opciones, disparador, cambiar, quitar, ruta, ti
         )}
       </ul>
       <div className="wa-acciones-grupo">
-        <button type="button" className="secondary-action admin-button" disabled={g.elementos.length >= 12} onClick={() => cambiar({ ...g, elementos: [...g.elementos, condicionNueva("grupo", opciones)] })}>
+        <button type="button" className="secondary-action admin-button" disabled={g.elementos.length >= 12} onClick={() => cambiar({ ...g, elementos: [...g.elementos, condicionNueva("categoria", opciones)] })}>
           Añadir condición
         </button>
         {nivel < 3 ? (
@@ -225,12 +230,12 @@ function ResultadoSimulacion({ estado }: { estado: EstadoSimulacion }) {
     <div className="wa-simulacion" role="status">
       <p className="admin-fact">
         <strong>
-          {r.mensajes} {r.mensajes === 1 ? "mensaje" : "mensajes"} a {r.familias} {r.familias === 1 ? "familia" : "familias"}
+          {r.mensajes} {r.mensajes === 1 ? "mensaje" : "mensajes"} a {r.familias} {r.familias === 1 ? "cuenta" : "cuentas"}
         </strong>{" "}
-        en los próximos 30 días · {r.contactos} {r.contactos === 1 ? "número" : "números"} · máximo {r.maximoPorFamilia} por familia · {r.duplicados} ya en la cola
+        en los próximos 30 días · {r.contactos} {r.contactos === 1 ? "número" : "números"} · máximo {r.maximoPorFamilia} por cuenta · {r.duplicados} ya en la cola
       </p>
       <p className="admin-fact">
-        Costo estimado: {r.sinTarifa > 0 ? `${r.sinTarifa} mensajes sin tarifa vigente (no se enviarían)` : `US$ ${(r.costoMicros / 1_000_000).toFixed(4)}`}
+        Costo estimado: {r.sinTarifa > 0 ? `${r.sinTarifa} mensajes sin tarifa vigente (no se enviarían)` : formatoMicros(r.costoMicros)}
         {r.categoria ? ` · categoría ${textoCategoria[r.categoria].toLowerCase()}` : ""}
         {!r.plantillaAprobada ? " · la plantilla no está aprobada: la regla no puede activarse" : ""}
       </p>
@@ -260,7 +265,7 @@ function ResultadoSimulacion({ estado }: { estado: EstadoSimulacion }) {
             <tr>
               <th scope="col">Motivo</th>
               <th scope="col">Casos</th>
-              <th scope="col">Familias (muestra)</th>
+              <th scope="col">Cuentas (muestra)</th>
             </tr>
           </thead>
           <tbody>
@@ -268,7 +273,7 @@ function ResultadoSimulacion({ estado }: { estado: EstadoSimulacion }) {
               <tr key={o.motivo}>
                 <th scope="row">{textoDeMotivo(o.motivo)}</th>
                 <td data-etiqueta="Casos">{o.total}</td>
-                <td data-etiqueta="Familias">{o.familias.join(", ")}</td>
+                <td data-etiqueta="Cuentas">{o.familias.join(", ")}</td>
               </tr>
             ))}
           </tbody>
@@ -359,7 +364,7 @@ export function EditorRegla({ id, version, nombre: nombreInicial, proposito: pro
                 <input id={`${idBase}-fecha`} type="date" value={disp.fecha} onChange={(e) => setD({ ...d, disparador: { ...disp, fecha: e.target.value } })} />
               </div>
               <div className="field">
-                <label htmlFor={`${idBase}-hora`}>Hora (Quito)</label>
+                <label htmlFor={`${idBase}-hora`}>Hora (centro de México)</label>
                 <input id={`${idBase}-hora`} type="time" value={disp.hora} onChange={(e) => setD({ ...d, disparador: { ...disp, hora: e.target.value } })} />
               </div>
             </>
@@ -383,7 +388,7 @@ export function EditorRegla({ id, version, nombre: nombreInicial, proposito: pro
                 </select>
               </div>
               <div className="field">
-                <label htmlFor={`${idBase}-hora`}>Hora (Quito)</label>
+                <label htmlFor={`${idBase}-hora`}>Hora (centro de México)</label>
                 <input id={`${idBase}-hora`} type="time" value={disp.hora} onChange={(e) => setD({ ...d, disparador: { ...disp, hora: e.target.value } })} />
               </div>
             </>
@@ -419,7 +424,7 @@ export function EditorRegla({ id, version, nombre: nombreInicial, proposito: pro
             </>
           ) : null}
         </div>
-        <p className="admin-fact">{describirDisparador(disp)}.{proposito === "cobros" ? " Se detiene en cuanto la deuda queda pagada o compensada; los hermanos van en un solo mensaje por cuenta." : ""}</p>
+        <p className="admin-fact">{describirDisparador(disp)}.{proposito === "cobros" ? " Solo reclama cargos del equipo y se detiene en cuanto quedan pagados; los hermanos van en un solo mensaje." : ""}</p>
       </fieldset>
 
       <fieldset className="wa-bloque" disabled={!editable}>
@@ -471,11 +476,11 @@ export function EditorRegla({ id, version, nombre: nombreInicial, proposito: pro
             <input id={`${idBase}-cal-hasta`} type="date" value={cal.hasta ?? ""} onChange={(e) => setD({ ...d, calendario: { ...cal, hasta: e.target.value || null } })} />
           </div>
           <div className="field">
-            <label htmlFor={`${idBase}-hora-desde`}>Enviar desde (Quito)</label>
+            <label htmlFor={`${idBase}-hora-desde`}>Enviar desde (centro de México)</label>
             <input id={`${idBase}-hora-desde`} type="time" value={cal.hora_desde} onChange={(e) => setD({ ...d, calendario: { ...cal, hora_desde: e.target.value } })} />
           </div>
           <div className="field">
-            <label htmlFor={`${idBase}-hora-hasta`}>Enviar hasta (Quito)</label>
+            <label htmlFor={`${idBase}-hora-hasta`}>Enviar hasta (centro de México)</label>
             <input id={`${idBase}-hora-hasta`} type="time" value={cal.hora_hasta} onChange={(e) => setD({ ...d, calendario: { ...cal, hora_hasta: e.target.value } })} />
           </div>
         </div>
@@ -493,7 +498,7 @@ export function EditorRegla({ id, version, nombre: nombreInicial, proposito: pro
           ))}
         </fieldset>
         <div className="wa-silencios">
-          <p className="admin-fact">Períodos de silencio (vacaciones, feriados): no se envía nada.</p>
+          <p className="admin-fact">Períodos de silencio (vacaciones, días festivos): no se envía nada.</p>
           {cal.silencios.map((s, i) => (
             <div key={i} className="wa-fila">
               <div className="field">

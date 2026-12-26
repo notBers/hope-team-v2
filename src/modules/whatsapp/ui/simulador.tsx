@@ -62,11 +62,11 @@ export function Simulador({ telefonos, relojInicial, conversar, reglas }: Props)
               </select>
             </div>
             <div className="field">
-              <label htmlFor="sim-reloj">Hora simulada (Quito)</label>
+              <label htmlFor="sim-reloj">Hora simulada (centro de México)</label>
               <input id="sim-reloj" name="reloj" type="datetime-local" defaultValue={estado.reloj} required />
             </div>
             <div className="field">
-              <label htmlFor="sim-familias">Familias ficticias</label>
+              <label htmlFor="sim-familias">Cuentas ficticias</label>
               <input id="sim-familias" name="familias" type="number" min={6} max={200} defaultValue={estado.familias} />
             </div>
           </div>
@@ -118,8 +118,8 @@ export function Simulador({ telefonos, relojInicial, conversar, reglas }: Props)
       </section>
 
       <section className="admin-card" aria-labelledby="sim-reglas">
-        <h2 id="sim-reglas">Reglas sobre las familias ficticias</h2>
-        <p className="admin-fact">Evalúa las reglas no archivadas con la hora y la cantidad de familias de la izquierda.</p>
+        <h2 id="sim-reglas">Reglas sobre las cuentas ficticias</h2>
+        <p className="admin-fact">Evalúa las reglas no archivadas con la hora y la cantidad de cuentas indicadas.</p>
         <form onSubmit={alPlanificar} className="admin-form" aria-label="Evaluar reglas">
           <div className="field">
             <label htmlFor="sim-horas">Ventana (horas)</label>
@@ -143,7 +143,7 @@ export function Simulador({ telefonos, relojInicial, conversar, reglas }: Props)
                     {r.nombre} <span className={`status-tag wa-regla-${r.estado}`}>{r.estado}</span>
                   </h3>
                   <p className="admin-fact">
-                    {r.mensajes} mensajes a {r.familias} familias
+                    {r.mensajes} mensajes a {r.familias} cuentas
                     {r.omisiones.length > 0 ? ` · omitidos: ${r.omisiones.map((o) => `${textoDeMotivo(o.motivo).toLowerCase()} (${o.total})`).join(", ")}` : ""}
                   </p>
                   {r.ejemplos.map((e, i) => (

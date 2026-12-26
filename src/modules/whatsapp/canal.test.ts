@@ -39,7 +39,7 @@ describe("modos del canal", () => {
     const sinPermiso = crearTransporte("pruebas", { ...entorno, allowTestSend: false }, red as unknown as typeof fetch);
     expect(await sinPermiso.enviar(destinatario, { tipo: "texto", texto: "x" }, "r")).toMatchObject({ resultado: "permanente", codigo: "pruebas_no_habilitadas" });
     const t = crearTransporte("pruebas", entorno, red as unknown as typeof fetch);
-    expect(await t.enviar("+593990000001", { tipo: "texto", texto: "x" }, "r")).toMatchObject({ resultado: "permanente", codigo: "destinatario_no_autorizado" });
+    expect(await t.enviar("+525500000001", { tipo: "texto", texto: "x" }, "r")).toMatchObject({ resultado: "permanente", codigo: "destinatario_no_autorizado" });
     expect(red).not.toHaveBeenCalled();
     expect(await t.enviar(destinatario, { tipo: "texto", texto: "x" }, "envio:abc:1")).toEqual({ resultado: "aceptado", wamid: "wamid.X", http: 200 });
     expect(red).toHaveBeenCalledTimes(1);
@@ -82,8 +82,8 @@ describe("respuestas de Meta", () => {
   });
 
   it("arma plantillas, botones y listas dentro de los límites de Meta", () => {
-    const p = cuerpoMensaje(destinatario, { tipo: "plantilla", clave: "leones_saldo", idioma: "es", parametros: ["Familia X", "$10.00"] }, "r");
-    expect(p).toMatchObject({ type: "template", template: { name: "leones_saldo", language: { code: "es" }, components: [{ type: "body", parameters: [{ type: "text", text: "Familia X" }, { type: "text", text: "$10.00" }] }] } });
+    const p = cuerpoMensaje(destinatario, { tipo: "plantilla", clave: "hope_saldo", idioma: "es", parametros: ["Familia X", "$10.00"] }, "r");
+    expect(p).toMatchObject({ type: "template", template: { name: "hope_saldo", language: { code: "es" }, components: [{ type: "body", parameters: [{ type: "text", text: "Familia X" }, { type: "text", text: "$10.00" }] }] } });
     const b = cuerpoMensaje(destinatario, { tipo: "botones", texto: "x", botones: [1, 2, 3, 4].map((n) => ({ id: `b${n}`, titulo: "Un título bastante largo" })) }, "r") as { interactive: { action: { buttons: { reply: { title: string } }[] } } };
     expect(b.interactive.action.buttons).toHaveLength(3);
     expect(b.interactive.action.buttons[0].reply.title.length).toBeLessThanOrEqual(20);
@@ -137,7 +137,7 @@ describe("respuestas de Meta", () => {
     expect(plan.comando).not.toContain(entorno.token);
     const sinOrden = await planDePrueba(entorno, null, false, red as unknown as typeof fetch);
     expect(sinOrden.ejecutado).toBe(false);
-    const ajeno = await planDePrueba(entorno, "+593990000001", true, red as unknown as typeof fetch);
+    const ajeno = await planDePrueba(entorno, "+525500000001", true, red as unknown as typeof fetch);
     expect(ajeno.ejecutado).toBe(false);
     expect(red).not.toHaveBeenCalled();
     const listo = await planDePrueba(entorno, null, true, red as unknown as typeof fetch);
@@ -213,9 +213,7 @@ describe("webhook", () => {
 
 describe("bot", () => {
   const ahora = desdeMexico("2027-01-04", "10:00");
-  const G1 = "e0000000-0000-4000-8000-000000000001";
-  const G2 = "e0000000-0000-4000-8000-000000000002";
-  const mundo = crearMundoFicticio(ahora, [{ id: G1, categoria: null }, { id: G2, categoria: null }]);
+  const mundo = crearMundoFicticio(ahora, [{ id: "e0000000-0000-4000-8000-000000000001" }, { id: "e0000000-0000-4000-8000-000000000002" }]);
   const nuevo = (): [DatosBot, EstadoSimulador] => {
     const estado: EstadoSimulador = { bajas: [], sesiones: {} };
     return [datosBotFicticios(mundo, estado, ahora), estado];
@@ -232,35 +230,36 @@ describe("bot", () => {
     expect(interpretar("blabla", "inyectado")).toBeNull();
   });
 
-  it("muestra el menú y consulta el saldo de la cuenta", async () => {
+  it("contesta el saldo de cada área por separado, sin sumar", async () => {
     const [datos] = nuevo();
-    const menu = await decir(datos, "+593990000006", "hola");
+    const menu = await decir(datos, "+525500000006", "hola");
     expect(menu.mensajes[0]).toMatchObject({ tipo: "lista" });
-    const saldo = await decir(datos, "+593990000006", null, "saldo");
-    expect(textoDe(saldo)).toContain("Pendiente: $60.00");
-    expect(saldo.mensajes[0]).toMatchObject({ tipo: "botones", botones: [{ id: "metodos" }, { id: "menu" }] });
+    const saldo = await decir(datos, "+525500000006", null, "saldo");
+    expect(saldo.mensajes.map((m) => m.texto.split("\n")[0])).toEqual(["Equipo:", "Tienda y taller:"]);
+    expect(saldo.mensajes[0].texto).toContain("Pendiente: $60.00");
+    expect(saldo.mensajes[1]).toMatchObject({ tipo: "botones", botones: [{ id: "metodos" }, { id: "menu" }] });
   });
 
   it("pide elegir hijo, rechaza un alumno ajeno y la sesión caduca", async () => {
     const [datos] = nuevo();
     const f1 = mundo.familias[0];
-    const eleccion = await decir(datos, "+593990000001", "asistencia");
+    const eleccion = await decir(datos, "+525500000001", "entrenamientos");
     expect(eleccion.accion).toBe("elegir_alumno");
     expect(eleccion.mensajes[0]).toMatchObject({ tipo: "botones", botones: f1.alumnos.map((a) => ({ id: `alumno:${a.id}`, titulo: a.nombre })) });
-    const ajeno = await decir(datos, "+593990000001", null, `alumno:${mundo.familias[5].alumnos[0].id}`);
+    const ajeno = await decir(datos, "+525500000001", null, `alumno:${mundo.familias[5].alumnos[0].id}`);
     expect(ajeno.accion).toBe("alumno_ajeno");
-    const elegido = await decir(datos, "+593990000001", null, `alumno:${f1.alumnos[1].id}`);
-    expect(textoDe(elegido)).toContain(`Asistencia reciente de ${f1.alumnos[1].nombre}`);
+    const elegido = await decir(datos, "+525500000001", null, `alumno:${f1.alumnos[1].id}`);
+    expect(textoDe(elegido)).toContain(`Próximos entrenamientos de ${f1.alumnos[1].nombre}`);
     // Elegir y volver tras 11 minutos: la sesión caducó.
-    await decir(datos, "+593990000001", "partidos");
-    const tarde = await decir(datos, "+593990000001", null, `alumno:${f1.alumnos[0].id}`, new Date(ahora.getTime() + 11 * 60_000));
+    await decir(datos, "+525500000001", "eventos");
+    const tarde = await decir(datos, "+525500000001", null, `alumno:${f1.alumnos[0].id}`, new Date(ahora.getTime() + 11 * 60_000));
     expect(tarde.accion).toBe("alumno_sin_consulta");
     expect(textoDe(tarde)).toContain("caducó");
   });
 
   it("número compartido, sin autorización o desconocido: deriva al portal sin datos", async () => {
     const [datos] = nuevo();
-    for (const [telefono, accion] of [["+593990000002", "ambiguo"], ["+593990000004", "sin_consentimiento"], ["+593990009999", "desconocido"]] as const) {
+    for (const [telefono, accion] of [["+525500000002", "ambiguo"], ["+525500000004", "sin_consentimiento"], ["+525500009999", "desconocido"]] as const) {
       const r = await decir(datos, telefono, "saldo");
       expect(r.accion).toBe(accion);
       expect(textoDe(r)).toContain("portal");
@@ -268,26 +267,35 @@ describe("bot", () => {
     }
   });
 
+  it("responde taller, pedidos y eventos de su cuenta", async () => {
+    const grande = crearMundoFicticio(ahora, [{ id: "e0000000-0000-4000-8000-000000000001" }], 7);
+    const datos = datosBotFicticios(grande, { bajas: [], sesiones: {} }, ahora);
+    expect(textoDe(await decir(datos, "+525500000007", "taller"))).toContain("No tienes trabajos abiertos");
+    expect(textoDe(await decir(datos, "+525500000007", "pedidos"))).toContain("No tienes pedidos");
+    expect(textoDe(await decir(datos, "+525500000006", "taller"))).toContain("Voucher n.º 40");
+    expect(textoDe(await decir(datos, "+525500000006", "eventos"))).toContain("Rodada de equipo");
+  });
+
   it("baja inmediata y luego solo el aviso de baja", async () => {
     const [datos, estado] = nuevo();
-    const r = await decir(datos, "+593990000006", "BAJA");
+    const r = await decir(datos, "+525500000006", "BAJA");
     expect(r.accion).toBe("baja");
     expect(estado.bajas).toHaveLength(1);
-    expect((await decir(datos, "+593990000006", "saldo")).accion).toBe("baja");
+    expect((await decir(datos, "+525500000006", "saldo")).accion).toBe("baja");
   });
 
   it("no descarga adjuntos ni atiende pedidos fuera de alcance", async () => {
     const [datos] = nuevo();
-    const r = await decir(datos, "+593990000006", null, null, ahora, "image");
+    const r = await decir(datos, "+525500000006", null, null, ahora, "image");
     expect(r.accion).toBe("adjunto");
-    expect((await decir(datos, "+593990000006", "quiero inscribir a mi hijo")).accion).toBe("no_entendido");
+    expect((await decir(datos, "+525500000006", "quiero inscribir a mi hijo")).accion).toBe("no_entendido");
   });
 
   it("un código de vínculo va a verificación aunque el número no esté vinculado", async () => {
     const verificar = vi.fn(async () => "vencido");
     const [datos] = nuevo();
-    const r = await responder({ telefono: "+593990009999", tipo: "text", texto: "LEONES-123456", respuestaId: null, ahora }, { ...datos, verificarCodigo: verificar }, { sesionMinutos: 10 });
-    expect(verificar).toHaveBeenCalledWith("+593990009999", "123456");
+    const r = await responder({ telefono: "+525500009999", tipo: "text", texto: "HOPE-123456", respuestaId: null, ahora }, { ...datos, verificarCodigo: verificar }, { sesionMinutos: 10 });
+    expect(verificar).toHaveBeenCalledWith("+525500009999", "123456");
     expect(r.accion).toBe("codigo_vencido");
   });
 });
@@ -300,7 +308,7 @@ describe("despacho", () => {
     proposito: "cobros",
     categoria: "utility",
     contenido: { tipo: "plantilla", variables: { familia: "Familia X", saldo: "$10.00" } },
-    plantilla: { clave: "leones_saldo", idioma: "es", cuerpo: "{{1}} {{2}}", variables: ["familia", "saldo"] },
+    plantilla: { clave: "hope_saldo", idioma: "es", cuerpo: "{{1}} {{2}}", variables: ["familia", "saldo"] },
     simulado,
   });
 
@@ -322,7 +330,7 @@ describe("despacho", () => {
   }
 
   it("ordena los parámetros de la plantilla", () => {
-    expect(mensajeDe(tomado(1))).toEqual({ tipo: "plantilla", clave: "leones_saldo", idioma: "es", parametros: ["Familia X", "$10.00"] });
+    expect(mensajeDe(tomado(1))).toEqual({ tipo: "plantilla", clave: "hope_saldo", idioma: "es", parametros: ["Familia X", "$10.00"] });
   });
 
   it("simulación: acepta y confirma la entrega con un estado simulado", async () => {

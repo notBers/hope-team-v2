@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FormularioAccion } from "../../../../../modules/academia/admin/formulario-accion";
 import { formatearFecha } from "../../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../modules/areas/areas";
 import { cancelarEnvio, planificarYProcesar, reintentarEnvio } from "../../../../../modules/whatsapp/acciones";
 import { leerHistorial, listarReglas, type FiltrosHistorial } from "../../../../../modules/whatsapp/datos";
 import { filtrandoHistorial, leerFiltrosHistorial, rutaHistorial } from "../../../../../modules/whatsapp/filtros";
@@ -21,7 +21,7 @@ const textoResultado = { aceptado: "aceptado por el canal", transitorio: "error 
 const textoEstadoMeta = { sent: "enviado", delivered: "entregado", read: "leído", failed: "fallido" } as Record<string, string>;
 
 export default async function HistorialPage({ searchParams }: PageProps<"/admin/whatsapp/historial">) {
-  const { supabase } = await exigirAdministrador("/admin/whatsapp/historial");
+  const { supabase } = await exigirArea("/admin/whatsapp/historial", "academia");
   const parametros = await searchParams;
   const filtros = leerFiltrosHistorial(parametros);
   const actual = rutaHistorial(filtros);
@@ -55,7 +55,7 @@ export default async function HistorialPage({ searchParams }: PageProps<"/admin/
       <FormularioBusqueda
         key={actual}
         ruta="/admin/whatsapp/historial"
-        etiqueta="Buscar por familia, número o regla"
+        etiqueta="Buscar por cuenta, número o regla"
         q={filtros.q}
         ocultos={filtros.estado ? { estado: filtros.estado } : {}}
         restablecer={filtrando ? rutaHistorial({ ...filtros, proposito: null, regla: null, q: "", desde: null, hasta: null, pagina: 1 }) : null}
@@ -100,7 +100,7 @@ export default async function HistorialPage({ searchParams }: PageProps<"/admin/
             <li key={e.id} className="admin-card document-card envio">
               <div className="document-heading">
                 <h3>
-                  {e.familia ?? "Número sin familia"} · {e.regla ?? textoProposito[e.proposito]}
+                  {e.familia ?? "Número sin cuenta"} · {e.regla ?? textoProposito[e.proposito]}
                 </h3>
                 <span className={`status-tag wa-envio-${e.estado}`}>{textoEstadoEnvio[e.estado]}</span>
               </div>

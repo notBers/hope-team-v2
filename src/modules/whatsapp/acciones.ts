@@ -4,16 +4,17 @@
 // formulario y llama a una función `admin_*` o `familia_*` con la sesión de
 // quien la usa: la base comprueba el rol, bloquea filas y audita. Planificar,
 // procesar, diagnosticar y simular usan la clave privilegiada solo después de
-// comprobar el rol de administración.
+// comprobar que la cuenta administra el área de la academia.
 
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { exigirAdministrador, exigirSesionFamiliar } from "../cuenta/sesion";
+import { exigirArea } from "../areas/areas";
+import { exigirSesionFamiliar } from "../cuenta/sesion";
 import { createPrivilegedSupabaseClient } from "../../shared/supabase/privileged";
 import type { EstadoFormulario } from "../academia/admin/acciones";
 import { responder } from "./bot";
-import { simularRegla, gruposReales } from "./datos";
+import { simularRegla, categoriasReales } from "./datos";
 import { validarDefinicion } from "./definicion";
 import { crearMundoFicticio, datosBotFicticios, type EstadoSimulador } from "./ficticio";
 import { diagnosticar, leerEntornoMeta, patronVersion, type Diagnostico } from "./meta";
@@ -48,14 +49,14 @@ function entero(form: FormData, campo: string): number | null {
   return /^-?\d{1,9}$/.test(v) ? Number(v) : null;
 }
 
-// Dólares escritos con punto o coma a centavos enteros.
+// Pesos escritos con punto o coma a centavos enteros.
 function centavos(form: FormData, campo: string): number | null {
   const v = texto(form, campo).replace(",", ".");
   if (!/^\d{1,6}(\.\d{1,2})?$/.test(v)) return null;
   return Math.round(Number(v) * 100);
 }
 
-// Tarifa en dólares con hasta 6 decimales a micro-dólares enteros.
+// Tarifa en pesos con hasta 6 decimales a micro-pesos enteros.
 function micros(form: FormData, campo: string): number | null {
   const v = texto(form, campo).replace(",", ".");
   const m = /^(\d{1,2})(?:\.(\d{1,6}))?$/.exec(v);
@@ -63,8 +64,15 @@ function micros(form: FormData, campo: string): number | null {
   return Number(m[1]) * 1_000_000 + Number((m[2] ?? "").padEnd(6, "0"));
 }
 
+// El canal es del área con el módulo de academia: otra cuenta recibe 404.
+function contexto(ruta: string = RUTA) {
+  return exigirArea(ruta, "academia");
+}
+
+const soloConsulta = "Tu cuenta solo puede consultar esta área.";
+
 async function admin(rpc: string, args: Record<string, unknown>, ok: string, rutas: string[] = [RUTA]): Promise<EstadoFormulario> {
-  const { supabase } = await exigirAdministrador(RUTA);
+  const { supabase } = await contexto();
   const { error: e } = await supabase.rpc(rpc, args);
   if (e) return deBase(e);
   for (const r of rutas) revalidatePath(r, "layout");
@@ -79,13 +87,13 @@ export async function guardarConfiguracion(_p: EstadoFormulario, form: FormData)
   const retencion = entero(form, "retencion");
   const sesion = entero(form, "sesion");
   const version = entero(form, "version");
-  if (alerta === null || tope === null || alerta <= 0 || tope <= 0) return error("Escribe la alerta y el tope en dólares, por ejemplo 15.00.");
+  if (alerta === null || tope === null || alerta <= 0 || tope <= 0) return error("Escribe la alerta y el tope en pesos, por ejemplo 300.00.");
   if (alerta > tope) return error("La alerta no puede superar el tope.");
   if (retencion === null || retencion < 7 || retencion > 730) return error("La retención va de 7 a 730 días.");
   if (sesion === null || sesion < 2 || sesion > 60) return error("La sesión del bot dura de 2 a 60 minutos.");
   const numero = texto(form, "numero");
   const numeroE164 = numero ? normalizarTelefono(numero) : null;
-  if (numero && !numeroE164) return error("Escribe el número del club con código de país, por ejemplo +593 99 123 4567.");
+  if (numero && !numeroE164) return error("Escribe el número del equipo, por ejemplo 55 1234 5678.");
   const portal = texto(form, "portal");
   if (portal && !/^https:\/\/\S{3,200}$/.test(portal)) return error("El enlace del portal debe empezar por https://.");
   const metodos = texto(form, "metodos");
@@ -174,7 +182,7 @@ function leerRegla(form: FormData) {
 export async function guardarRegla(id: string | null, _p: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
   const leido = leerRegla(form);
   if ("error" in leido) return error(leido.error!);
-  const { supabase } = await exigirAdministrador(RUTA);
+  const { supabase } = await contexto();
   const { data, error: e } = await supabase.rpc("admin_wa_guardar_regla", {
     p_regla: id,
     p_version: id ? entero(form, "version") : null,
@@ -195,7 +203,7 @@ export type EstadoSimulacion = { error?: string; resumen?: ResumenSimulacion & {
 export async function simularDefinicion(id: string | null, _p: EstadoSimulacion, form: FormData): Promise<EstadoSimulacion> {
   const leido = leerRegla(form);
   if ("error" in leido) return { error: leido.error, vez: Date.now() };
-  const { supabase } = await exigirAdministrador(RUTA);
+  const { supabase } = await contexto();
   try {
     const resumen = await simularRegla(supabase, { id: id ?? "00000000-0000-4000-8000-000000000000", version: 0, proposito: leido.proposito, definicion: leido.definicion });
     return { resumen, vez: Date.now() };
@@ -214,7 +222,7 @@ export async function restaurarVersion(id: string, actual: number, desde: number
 }
 
 export async function duplicarRegla(id: string): Promise<EstadoFormulario> {
-  const { supabase } = await exigirAdministrador(RUTA);
+  const { supabase } = await contexto();
   const { data, error: e } = await supabase.rpc("admin_wa_duplicar_regla", { p_regla: id });
   if (e) return deBase(e);
   revalidatePath(`${RUTA}/reglas`, "layout");
@@ -227,11 +235,11 @@ export async function guardarTarifa(_p: EstadoFormulario, form: FormData): Promi
   const mercado = texto(form, "mercado");
   if (!mercado || mercado.length > 80) return error("Escribe el mercado como lo nombra Meta.");
   const prefijo = texto(form, "prefijo").replace(/\s/g, "");
-  if (!/^\+[1-9]\d{0,3}$/.test(prefijo)) return error("El prefijo va con +, por ejemplo +593.");
+  if (!/^\+[1-9]\d{0,3}$/.test(prefijo)) return error("El prefijo va con +, por ejemplo +52.");
   const categoria = texto(form, "categoria");
   if (![...categoriasPlantilla, "service"].includes(categoria)) return error("Elige la categoría.");
   const precio = micros(form, "precio");
-  if (precio === null || precio > 10_000_000) return error("Escribe el precio por mensaje en dólares, con hasta 6 decimales.");
+  if (precio === null || precio > 10_000_000) return error("Escribe el precio por mensaje en pesos, con hasta 6 decimales.");
   const franquicia = entero(form, "franquicia") ?? 0;
   if (franquicia < 0 || franquicia > 100000) return error("La franquicia mensual va de 0 a 100 000 mensajes.");
   const desde = texto(form, "desde");
@@ -273,7 +281,7 @@ export async function reintentarEnvio(id: string): Promise<EstadoFormulario> {
 }
 
 export async function planificarYProcesar(): Promise<EstadoFormulario> {
-  await exigirAdministrador(RUTA);
+  if (!(await contexto()).puedeGestionar) return error(soloConsulta);
   const servicio = createPrivilegedSupabaseClient();
   try {
     const plan = await planificarAhora(servicio);
@@ -293,14 +301,14 @@ export async function planificarYProcesar(): Promise<EstadoFormulario> {
 export type EstadoDiagnostico = { diagnostico?: Diagnostico; prueba?: PlanPrueba; error?: string; vez?: number };
 
 export async function ejecutarDiagnostico(): Promise<EstadoDiagnostico> {
-  await exigirAdministrador(RUTA);
+  if (!(await contexto()).puedeGestionar) return { error: soloConsulta, vez: Date.now() };
   return { diagnostico: await diagnosticar(leerEntornoMeta(), process.env, fetch), vez: Date.now() };
 }
 
 // Solo envía si se cumplen todas las condiciones (variables, lista autorizada
 // y WA_ALLOW_TEST_SEND=true); si no, devuelve el plan sin tocar la red.
 export async function ejecutarPrueba(_p: EstadoDiagnostico, form: FormData): Promise<EstadoDiagnostico> {
-  await exigirAdministrador(RUTA);
+  if (!(await contexto()).puedeGestionar) return { error: soloConsulta, vez: Date.now() };
   const enviar = form.get("confirmar") === "si";
   return { prueba: await planDePrueba(leerEntornoMeta(), null, enviar, fetch), vez: Date.now() };
 }
@@ -311,7 +319,7 @@ export type Conversacion = { de: "familia" | "bot"; texto: string; mensaje?: Men
 export type EstadoSimuladorBot = { telefono: string; reloj: string; familias: number; conversacion: Conversacion[]; estado: EstadoSimulador; error?: string };
 
 export async function simularMensaje(previo: EstadoSimuladorBot, form: FormData): Promise<EstadoSimuladorBot> {
-  const { supabase } = await exigirAdministrador(`${RUTA}/simulador`);
+  const { supabase } = await contexto(`${RUTA}/simulador`);
   if (form.get("reiniciar") === "si") return { ...previo, conversacion: [], estado: { bajas: [], sesiones: {} }, error: undefined };
   const telefono = normalizarTelefono(texto(form, "telefono"));
   const reloj = texto(form, "reloj");
@@ -328,7 +336,7 @@ export async function simularMensaje(previo: EstadoSimuladorBot, form: FormData)
     bajas: (previo.estado?.bajas ?? []).filter((x) => uuid.test(x)).slice(0, 300),
     sesiones: Object.fromEntries(Object.entries(previo.estado?.sesiones ?? {}).filter(([k]) => /^\+\d{8,15}$/.test(k)).slice(0, 50)),
   };
-  const mundo = crearMundoFicticio(ahora, await gruposReales(supabase), familias);
+  const mundo = crearMundoFicticio(ahora, await categoriasReales(supabase), familias);
   const datos = datosBotFicticios(mundo, estado, ahora);
   const r = await responder({ telefono, tipo: adjunto ? "image" : respuestaId ? "interactive" : "text", texto: mensaje || null, respuestaId, ahora }, datos, { sesionMinutos: 10 });
   const visible = adjunto ? "[imagen adjunta]" : respuestaId ? `[opción ${respuestaId}]` : mensaje;
@@ -347,9 +355,9 @@ export type EstadoVinculo = EstadoFormulario & { codigo?: string; telefono?: str
 export async function pedirCodigo(_p: EstadoVinculo, form: FormData): Promise<EstadoVinculo> {
   const { supabase } = await exigirSesionFamiliar("/portal/whatsapp");
   const familia = texto(form, "familia");
-  if (!uuid.test(familia)) return error("Elige la familia.");
+  if (!uuid.test(familia)) return error("Elige la cuenta.");
   const telefono = normalizarTelefono(texto(form, "telefono"));
-  if (!telefono) return error("Escribe el número con código de país, por ejemplo +593 99 123 4567.");
+  if (!telefono) return error("Escribe tu número a 10 dígitos o con código de país, por ejemplo 55 1234 5678.");
   const elegidas = form.getAll("finalidades").map(String).filter((f) => (finalidades as readonly string[]).includes(f));
   if (elegidas.length === 0) return error("Elige al menos un tipo de mensaje.");
   if (form.get("acepto") !== "si") return error("Confirma que este número es tuyo y que autorizas los mensajes elegidos.");
@@ -372,7 +380,7 @@ export async function darDeBaja(contacto: string): Promise<EstadoFormulario> {
   const { error: e } = await supabase.rpc("familia_wa_baja", { p_contacto: contacto });
   if (e) return deBase(e);
   revalidatePath("/portal/whatsapp");
-  return { ok: "Número dado de baja. No recibirá más mensajes del club.", vez: Date.now() };
+  return { ok: "Número dado de baja. No recibirá más mensajes.", vez: Date.now() };
 }
 
 // Las reglas vigentes evaluadas sobre el mundo ficticio a la hora simulada:
@@ -384,7 +392,7 @@ export type EstadoReglasFicticias = {
 };
 
 export async function simularReglasFicticias(_p: EstadoReglasFicticias, form: FormData): Promise<EstadoReglasFicticias> {
-  const { supabase } = await exigirAdministrador(`${RUTA}/simulador`);
+  const { supabase } = await contexto(`${RUTA}/simulador`);
   const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(texto(form, "reloj"));
   if (!m) return { error: "Revisa la hora simulada.", vez: Date.now() };
   const familias = Math.min(Math.max(entero(form, "familias") ?? 6, 6), 200);
@@ -393,7 +401,7 @@ export async function simularReglasFicticias(_p: EstadoReglasFicticias, form: Fo
   const reglas = await reglasParaPlanificar(supabase, false);
   const { data: estados } = await supabase.from("wa_reglas").select("id, estado");
   const estadoDe = new Map(((estados ?? []) as { id: string; estado: string }[]).map((r) => [r.id, r.estado]));
-  const mundo = crearMundoFicticio(ahora, await gruposReales(supabase), familias);
+  const mundo = crearMundoFicticio(ahora, await categoriasReales(supabase), familias);
   const hasta = new Date(ahora.getTime() + horas * 3600_000);
   return {
     reglas: reglas
