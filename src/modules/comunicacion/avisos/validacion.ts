@@ -6,7 +6,7 @@ import { esUuid, limpiarTexto, type Resultado } from "../../academia/admin/valid
 export const maximoTitulo = 120;
 export const maximoCuerpo = 4000;
 
-export type Audiencia = "academia" | "categoria" | "grupo" | "familia";
+export type Audiencia = "academia" | "categoria" | "familia";
 export type EstadoAviso = "borrador" | "publicado" | "archivado";
 
 export const textoEstadoAviso: Record<EstadoAviso, string> = {
@@ -35,7 +35,7 @@ export function leerAudiencia(valor: FormDataEntryValue | null): Resultado<{ aud
   const texto = String(valor ?? "");
   if (texto === "academia") return { datos: { audiencia: "academia", audienciaId: null } };
   const [tipo, id, ...resto] = texto.split(":");
-  if (resto.length === 0 && (tipo === "categoria" || tipo === "grupo" || tipo === "familia") && esUuid(id)) {
+  if (resto.length === 0 && (tipo === "categoria" || tipo === "familia") && esUuid(id)) {
     return { datos: { audiencia: tipo, audienciaId: id } };
   }
   return { error: "Elige a quién va dirigido el aviso." };
@@ -79,7 +79,7 @@ export function leerPublicacion(form: FormData): Resultado<{ version: number; de
   const version = leerVersion(form);
   if ("error" in version) return version;
   const destinatarios = leerDestinatarios(form.get("destinatarios"));
-  if (destinatarios.length === 0) return { error: "Este aviso no llega a ninguna familia. Elige otra audiencia." };
+  if (destinatarios.length === 0) return { error: "Este aviso no llega a ninguna cuenta. Elige otra audiencia." };
   if (form.get("confirmar") !== "si") return { error: "Confirma que revisaste el texto y los destinatarios." };
   return { datos: { version: version.datos, destinatarios } };
 }

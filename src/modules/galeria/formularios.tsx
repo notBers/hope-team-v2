@@ -1,4 +1,4 @@
-import type { Familia, Grupo } from "../academia/admin/datos";
+import type { Categoria, Familia } from "../academia/admin/datos";
 import { FormularioAccion } from "../academia/admin/formulario-accion";
 import { guardarAlbum, guardarAudiencia } from "./acciones";
 import { maximoDescripcion, maximoTitulo, type Audiencia } from "./validacion";
@@ -33,14 +33,14 @@ type PropsAudiencia = {
   albumId: string;
   version: number;
   audiencia: Audiencia | null;
-  grupoId: string | null;
+  categoriaId: string | null;
   familiasElegidas: string[];
-  grupos: Grupo[];
+  categorias: Categoria[];
   familias: Familia[];
 };
 
-// Quién puede ver el álbum. Las familias resultantes se revisan en la vista previa.
-export function FormularioAudiencia({ albumId, version, audiencia, grupoId, familiasElegidas, grupos, familias }: PropsAudiencia) {
+// Quién puede ver el álbum. Las cuentas resultantes se revisan en la vista previa.
+export function FormularioAudiencia({ albumId, version, audiencia, categoriaId, familiasElegidas, categorias, familias }: PropsAudiencia) {
   const elegidas = new Set(familiasElegidas);
   return (
     <FormularioAccion accion={guardarAudiencia.bind(null, albumId)} boton="Guardar audiencia" enviando="Guardando…" etiqueta="Audiencia">
@@ -49,31 +49,31 @@ export function FormularioAudiencia({ albumId, version, audiencia, grupoId, fami
         <legend>Quién puede ver el álbum</legend>
         <label className="choice">
           <input type="radio" name="audiencia" value="academia" defaultChecked={audiencia === "academia"} />
-          Toda la academia (familias con algún alumno matriculado)
+          Todo el equipo (cuentas con algún alumno inscrito)
         </label>
         <label className="choice">
-          <input type="radio" name="audiencia" value="grupo" defaultChecked={audiencia === "grupo"} />
-          Un grupo
+          <input type="radio" name="audiencia" value="categoria" defaultChecked={audiencia === "categoria"} />
+          Una categoría
         </label>
         <div className="field galeria-subcampo">
-          <label htmlFor={`audiencia-grupo-${albumId}`}>Grupo</label>
-          <select id={`audiencia-grupo-${albumId}`} name="grupo" defaultValue={grupoId ?? ""}>
-            <option value="">Elige un grupo</option>
-            {grupos
-              .filter((g) => g.archivado_en === null)
-              .map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.nombre}
+          <label htmlFor={`audiencia-categoria-${albumId}`}>Categoría</label>
+          <select id={`audiencia-categoria-${albumId}`} name="categoria" defaultValue={categoriaId ?? ""}>
+            <option value="">Elige una categoría</option>
+            {categorias
+              .filter((c) => c.archivado_en === null)
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre}
                 </option>
               ))}
           </select>
         </div>
         <label className="choice">
           <input type="radio" name="audiencia" value="familias" defaultChecked={audiencia === "familias"} />
-          Familias concretas
+          Cuentas concretas
         </label>
         <fieldset className="galeria-subcampo galeria-familias">
-          <legend className="sr-only">Familias</legend>
+          <legend className="sr-only">Cuentas</legend>
           {familias
             .filter((f) => f.archivado_en === null)
             .map((f) => (

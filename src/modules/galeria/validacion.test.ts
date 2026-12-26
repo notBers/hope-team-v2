@@ -31,18 +31,18 @@ describe("álbum", () => {
 });
 
 describe("audiencia", () => {
-  it("lee toda la academia, un grupo o familias sin repetir", () => {
-    expect(leerAudienciaAlbum(form({ version: "2", audiencia: "academia", grupo: id }))).toEqual({ datos: { version: 2, audiencia: "academia", grupo: null, familias: [] } });
-    expect(leerAudienciaAlbum(form({ version: "2", audiencia: "grupo", grupo: id }))).toEqual({ datos: { version: 2, audiencia: "grupo", grupo: id, familias: [] } });
+  it("lee todo el equipo, una categoría o cuentas sin repetir", () => {
+    expect(leerAudienciaAlbum(form({ version: "2", audiencia: "academia", categoria: id }))).toEqual({ datos: { version: 2, audiencia: "academia", categoria: null, familias: [] } });
+    expect(leerAudienciaAlbum(form({ version: "2", audiencia: "categoria", categoria: id }))).toEqual({ datos: { version: 2, audiencia: "categoria", categoria: id, familias: [] } });
     expect(leerAudienciaAlbum(form({ version: "2", audiencia: "familias", familias: [otra, otra] }))).toEqual({
-      datos: { version: 2, audiencia: "familias", grupo: null, familias: [otra] },
+      datos: { version: 2, audiencia: "familias", categoria: null, familias: [otra] },
     });
   });
 
   it("rechaza una audiencia incompleta", () => {
     expect(leerAudienciaAlbum(form({ version: "2" }))).toEqual({ error: "Elige quién puede ver el álbum." });
-    expect(leerAudienciaAlbum(form({ version: "2", audiencia: "grupo" }))).toEqual({ error: "Elige un grupo." });
-    expect(leerAudienciaAlbum(form({ version: "2", audiencia: "familias" }))).toEqual({ error: "Elige al menos una familia." });
+    expect(leerAudienciaAlbum(form({ version: "2", audiencia: "categoria" }))).toEqual({ error: "Elige una categoría." });
+    expect(leerAudienciaAlbum(form({ version: "2", audiencia: "familias" }))).toEqual({ error: "Elige al menos una cuenta." });
   });
 });
 
@@ -50,10 +50,10 @@ describe("publicación y retiro", () => {
   it("exige familias, revisión y autorización de imagen por separado", () => {
     const base = { version: "4", destinatarios: otra };
     expect(leerPublicacionAlbum(form({ ...base, revisado: "si", autorizacion: "si" }))).toEqual({ datos: { version: 4, destinatarios: [otra] } });
-    expect(leerPublicacionAlbum(form({ ...base, autorizacion: "si" }))).toEqual({ error: "Confirma que revisaste las fotos y las familias." });
+    expect(leerPublicacionAlbum(form({ ...base, autorizacion: "si" }))).toEqual({ error: "Confirma que revisaste las fotos y las cuentas." });
     expect(leerPublicacionAlbum(form({ ...base, revisado: "si" }))).toEqual({ error: "Confirma que las fotos cuentan con la autorización de uso de imagen." });
     expect(leerPublicacionAlbum(form({ version: "4", destinatarios: "", revisado: "si", autorizacion: "si" }))).toEqual({
-      error: "El álbum no llega a ninguna familia. Elige otra audiencia.",
+      error: "El álbum no llega a ninguna cuenta. Elige otra audiencia.",
     });
   });
 

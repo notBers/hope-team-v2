@@ -14,7 +14,7 @@ import {
   type Envio,
 } from "../../../../../modules/comunicacion/envios/datos";
 import { estadosEnvio, filtrandoEnvios, leerFiltrosEnvios, rutaEnvios, type FiltrosEnvios } from "../../../../../modules/comunicacion/envios/filtros";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../modules/areas/areas";
 import { FormularioBusqueda, Paginacion, ResumenResultados } from "../../../../../shared/listado";
 import { esConsultaCanonica, TAMANO_PAGINA, totalPaginas } from "../../../../../shared/listados";
 import { formatMxn } from "../../../../../shared/format-mxn";
@@ -36,15 +36,18 @@ function siguiente(e: Envio) {
 }
 
 export default async function EnviosPage({ searchParams }: PageProps<"/admin/avisos/envios">) {
-  const { supabase } = await exigirAdministrador("/admin/avisos/envios");
+  const { supabase, area, puedeGestionar } = await exigirArea("/admin/avisos/envios");
+  const deportiva = area.modulos.includes("academia");
+  // La cola, su pausa y el procesamiento pertenecen al área deportiva.
+  const operaCola = deportiva && puedeGestionar;
   const parametros = await searchParams;
   const filtros = leerFiltrosEnvios(parametros);
   const actual = rutaEnvios(filtros);
   if (!esConsultaCanonica(parametros, actual)) redirect(actual);
   const [cola, historial, recordatorios] = await Promise.all([
-    estadoCola(supabase),
+    deportiva ? estadoCola(supabase) : Promise.resolve(null),
     historialEnvios(supabase, filtros, filtros.pagina, TAMANO_PAGINA),
-    vistaPreviaRecordatorios(supabase),
+    vistaPreviaRecordatorios(supabase, area.id),
   ]);
   if (historial.filas.length === 0 && historial.total > 0) redirect(rutaEnvios({ ...filtros, pagina: totalPaginas(historial.total) }));
   const cuenta = historial.cola;
@@ -55,15 +58,18 @@ export default async function EnviosPage({ searchParams }: PageProps<"/admin/avi
 
   return (
     <main className="shell admin-page">
-      <Link className="back-link" href="/admin/avisos">
-        Volver a avisos
-      </Link>
+      {deportiva ? (
+        <Link className="back-link" href="/admin/avisos">
+          Volver a avisos
+        </Link>
+      ) : null}
       <h1>Cola de envíos</h1>
       <p className="admin-lead">
         Aquí ves cada envío de avisos y recordatorios con su resultado. Por ahora el canal es simulado: ningún mensaje sale del portal.
       </p>
 
       <div className="admin-sections">
+        {cola ? (
         <section className="admin-card" aria-labelledby="estado-cola">
           <h2 id="estado-cola">Estado</h2>
           {cola.pausada ? (
@@ -80,7 +86,7 @@ export default async function EnviosPage({ searchParams }: PageProps<"/admin/avi
           <p className="admin-fact">
             {cuenta.pendiente} pendientes · {cuenta.en_curso} en curso · {cuenta.enviado} enviados · {cuenta.fallido} fallidos · {cuenta.omitido} omitidos
           </p>
-          {cola.pausada ? (
+          {!operaCola ? null : cola.pausada ? (
             <FormularioAccion accion={reanudarCola} boton="Reanudar cola" enviando="Reanudando…" etiqueta="Reanudar cola" />
           ) : (
             <FormularioAccion accion={pausarCola} boton="Pausar cola" enviando="Pausando…" etiqueta="Pausar cola" variante="secundario" limpiarAlGuardar>
@@ -91,7 +97,9 @@ export default async function EnviosPage({ searchParams }: PageProps<"/admin/avi
             </FormularioAccion>
           )}
         </section>
+        ) : null}
 
+        {operaCola ? (
         <section className="admin-card" aria-labelledby="procesar-cola">
           <h2 id="procesar-cola">Procesar</h2>
           <p className="admin-fact">
@@ -103,20 +111,21 @@ export default async function EnviosPage({ searchParams }: PageProps<"/admin/avi
             </label>
           </FormularioAccion>
         </section>
+        ) : null}
 
         <section className="admin-card admin-card-wide" aria-labelledby="recordatorios">
-          <h2 id="recordatorios">Recordatorios de pago</h2>
+          <h2 id="recordatorios">Recordatorios de pago · {area.nombre}</h2>
           <p className="admin-fact">
-            Se prepara un recordatorio al mes para cada familia con saldo pendiente. Antes de entregarlo se vuelve a calcular: si la familia ya pagó o envió un comprobante que está en revisión, no se le reclama ese importe.
+            Se prepara un recordatorio al mes para cada cuenta con saldo pendiente. Antes de entregarlo se vuelve a calcular: si la cuenta ya pagó o envió un comprobante que está en revisión, no se le reclama ese importe.
           </p>
           {recordatorios.length === 0 ? (
-            <p className="empty-note">Ninguna familia tiene saldo pendiente.</p>
+            <p className="empty-note">Ninguna cuenta tiene saldo pendiente.</p>
           ) : (
             <table className="admin-table">
-              <caption className="sr-only">Familias con saldo pendiente</caption>
+              <caption className="sr-only">Cuentas con saldo pendiente</caption>
               <thead>
                 <tr>
-                  <th scope="col">Familia</th>
+                  <th scope="col">Cuenta</th>
                   <th scope="col">Pendiente</th>
                   <th scope="col">Cargos</th>
                   <th scope="col">Este mes</th>
@@ -134,7 +143,7 @@ export default async function EnviosPage({ searchParams }: PageProps<"/admin/avi
               </tbody>
             </table>
           )}
-          {recordatorios.length > 0 ? (
+          {puedeGestionar && recordatorios.length > 0 ? (
             <FormularioAccion
               accion={prepararRecordatorios}
               boton={nuevos === 1 ? "Poner en cola 1 recordatorio" : `Poner en cola ${nuevos} recordatorios`}
@@ -142,6 +151,7 @@ export default async function EnviosPage({ searchParams }: PageProps<"/admin/avi
               etiqueta="Preparar recordatorios"
               deshabilitado={nuevos === 0}
             >
+              <input type="hidden" name="area" value={area.id} />
               <input type="hidden" name="familias" value={recordatorios.map((r) => r.familia_id).join(",")} />
             </FormularioAccion>
           ) : null}
@@ -163,7 +173,7 @@ export default async function EnviosPage({ searchParams }: PageProps<"/admin/avi
         <FormularioBusqueda
           key={actual}
           ruta="/admin/avisos/envios"
-          etiqueta="Buscar por familia o aviso"
+          etiqueta="Buscar por cuenta o aviso"
           q={filtros.q}
           ocultos={filtros.estado ? { estado: filtros.estado } : {}}
           restablecer={filtrando ? rutaEnvios({ ...filtros, tipo: null, q: "", desde: null, hasta: null, pagina: 1 }) : null}
@@ -217,7 +227,7 @@ export default async function EnviosPage({ searchParams }: PageProps<"/admin/avi
                     ))}
                   </ol>
                 ) : null}
-                {sePuedeReintentar(e) ? (
+                {operaCola && sePuedeReintentar(e) ? (
                   <FormularioAccion
                     accion={reintentarEnvio.bind(null, e.id)}
                     boton="Reintentar ahora"

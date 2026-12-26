@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { exigirSesionFamiliar } from "../../../modules/cuenta/sesion";
-import { albumesFamilia } from "../../../modules/galeria/datos";
-import { formatearDia } from "../../../modules/galeria/fechas";
-import { albumesPorPagina, leerCantidad, urlMiniatura } from "../../../modules/galeria/reglas";
-import { CargarMas } from "../../../shared/cargar-mas";
-import { VolverAFila } from "../../../shared/volver-a-fila";
+import { exigirSesionFamiliar } from "../../../../modules/cuenta/sesion";
+import { albumesFamilia } from "../../../../modules/galeria/datos";
+import { formatearDia } from "../../../../modules/galeria/fechas";
+import { albumesPorPagina, leerCantidad, urlMiniatura } from "../../../../modules/galeria/reglas";
+import { CargarMas } from "../../../../shared/cargar-mas";
+import { VolverAFila } from "../../../../shared/volver-a-fila";
 
 export const metadata: Metadata = { title: "Galería" };
 
@@ -21,9 +21,9 @@ export default async function GaleriaFamiliaPage({ searchParams }: PageProps<"/p
     <main className="shell admin-page">
       <VolverAFila />
       <h1>Galería</h1>
-      <p className="admin-lead">Fotos de las actividades de tus hijos que el club compartió con tu familia.</p>
+      <p className="admin-lead">Fotos que el equipo compartió con tu cuenta.</p>
       {albumes.length === 0 ? (
-        <p className="empty-note">Todavía no hay álbumes para tu familia.</p>
+        <p className="empty-note">Todavía no hay álbumes para tu cuenta.</p>
       ) : (
         <ul className="galeria-albumes-familia" aria-label="Álbumes">
           {albumes.map((a) => (

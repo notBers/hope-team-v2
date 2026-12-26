@@ -4,7 +4,7 @@ import { esUuid } from "../../academia/admin/validacion";
 import type { Audiencia, EstadoAviso } from "./validacion";
 
 // Lecturas de avisos con la sesión de la persona. RLS deja a la administración
-// leer todos y a cada familia solo los publicados para su cuenta familiar.
+// leer todos y a cada cuenta solo los publicados para ella.
 
 export type Aviso = {
   id: string;

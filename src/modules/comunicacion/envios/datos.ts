@@ -90,8 +90,8 @@ export async function historialEnvios(
   return { filas: r.filas, total: r.total, porEstado: recuento(r.por_estado), cola: recuento(r.cola) };
 }
 
-export async function vistaPreviaRecordatorios(supabase: SupabaseClient): Promise<PreviaRecordatorio[]> {
-  const { data, error } = await supabase.rpc("admin_vista_previa_recordatorios");
+export async function vistaPreviaRecordatorios(supabase: SupabaseClient, area: string): Promise<PreviaRecordatorio[]> {
+  const { data, error } = await supabase.rpc("admin_vista_previa_recordatorios", { p_area: area });
   if (error) fallo("los recordatorios", error);
   return data as PreviaRecordatorio[];
 }

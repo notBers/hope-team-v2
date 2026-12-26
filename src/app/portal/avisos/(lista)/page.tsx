@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { formatearFecha } from "../../../modules/academia/admin/vigencia";
-import { leerCursorAviso, resumen, textoCursorAviso, tramoAvisosFamiliares } from "../../../modules/comunicacion/avisos/datos";
-import { exigirSesionFamiliar } from "../../../modules/cuenta/sesion";
-import { CargarMas } from "../../../shared/cargar-mas";
-import { construirRuta, valor } from "../../../shared/listados";
-import { VolverAFila } from "../../../shared/volver-a-fila";
+import { formatearFecha } from "../../../../modules/academia/admin/vigencia";
+import { leerCursorAviso, resumen, textoCursorAviso, tramoAvisosFamiliares } from "../../../../modules/comunicacion/avisos/datos";
+import { exigirSesionFamiliar } from "../../../../modules/cuenta/sesion";
+import { CargarMas } from "../../../../shared/cargar-mas";
+import { construirRuta, valor } from "../../../../shared/listados";
+import { VolverAFila } from "../../../../shared/volver-a-fila";
 
 export const metadata: Metadata = { title: "Avisos" };
 
-// La base devuelve solo los avisos publicados para la cuenta familiar de quien
+// La base devuelve solo los avisos publicados para la cuenta de quien
 // entra, mientras su membresía esté vigente. «Cargar más» lleva en la URL la
 // clave del último aviso visto (D034).
 export default async function AvisosFamiliaPage({ searchParams }: PageProps<"/portal/avisos">) {
@@ -30,7 +30,7 @@ export default async function AvisosFamiliaPage({ searchParams }: PageProps<"/po
       {tramo.total === 0 ? (
         <p className="empty-note">Todavía no hay avisos.</p>
       ) : (
-        <ul className="document-list" aria-label="Avisos del club">
+        <ul className="document-list" aria-label="Avisos del equipo">
           {tramo.filas.map((a) => (
             <li key={a.id} id={`aviso-${a.id}`} className="admin-card document-card">
               <div className="document-heading">

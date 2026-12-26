@@ -10,7 +10,7 @@ import { exigirSesionFamiliar } from "../../../../modules/cuenta/sesion";
 export const metadata: Metadata = { title: "Aviso" };
 
 // Un aviso ajeno y uno inexistente dan el mismo 404. Abrirlo lo marca como
-// visto para la cuenta familiar.
+// visto para la cuenta.
 export default async function AvisoFamiliaPage({ params, searchParams }: PageProps<"/portal/avisos/[id]">) {
   const { id } = await params;
   const { supabase } = await exigirSesionFamiliar(`/portal/avisos/${id}`);

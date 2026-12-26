@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { listarFamilias, listarGrupos } from "../../../../../modules/academia/admin/datos";
+import { listarCategorias, listarFamilias } from "../../../../../modules/academia/admin/datos";
 import { FormularioAccion } from "../../../../../modules/academia/admin/formulario-accion";
 import { formatearFecha } from "../../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../modules/areas/areas";
 import { archivarAlbum, elegirPortada, publicarAlbum, restaurarAlbum, retirarAlbum, retirarFoto } from "../../../../../modules/galeria/acciones";
 import { CargadorFotos } from "../../../../../modules/galeria/cargador-fotos";
 import {
@@ -28,13 +28,13 @@ export const metadata: Metadata = { title: "Álbum" };
 
 const porPagina = 24;
 
-function TablaFamilias({ filas, vigentes }: { filas: Destinatario[]; vigentes: boolean }) {
+function TablaCuentas({ filas, vigentes }: { filas: Destinatario[]; vigentes: boolean }) {
   return (
     <table className="admin-table">
-      <caption className="sr-only">{vigentes ? "Familias de la publicación vigente" : "Familias que verán el álbum"}</caption>
+      <caption className="sr-only">{vigentes ? "Cuentas de la publicación vigente" : "Cuentas que verán el álbum"}</caption>
       <thead>
         <tr>
-          <th scope="col">Familia</th>
+          <th scope="col">Cuenta</th>
           <th scope="col">Alumnos</th>
           <th scope="col">{vigentes ? "Acceso hoy" : "Acceso al portal"}</th>
         </tr>
@@ -46,7 +46,7 @@ function TablaFamilias({ filas, vigentes }: { filas: Destinatario[]; vigentes: b
             <td data-etiqueta="Alumnos">{d.alumnos || "Elegida sin alumnos vinculados"}</td>
             <td data-etiqueta={vigentes ? "Acceso hoy" : "Acceso al portal"}>
               {vigentes && !d.acceso_vigente ? (
-                <span className="aviso-alerta">Sin acceso: cambió el vínculo o el grupo</span>
+                <span className="aviso-alerta">Sin acceso: cambió el vínculo o la categoría</span>
               ) : d.representantes === 0 ? (
                 <span className="aviso-alerta">Sin representante con acceso</span>
               ) : d.representantes === 1 ? (
@@ -64,26 +64,27 @@ function TablaFamilias({ filas, vigentes }: { filas: Destinatario[]; vigentes: b
 
 export default async function AlbumAdminPage({ params, searchParams }: PageProps<"/admin/galeria/[id]">) {
   const { id } = await params;
-  const { supabase } = await exigirAdministrador(`/admin/galeria/${id}`);
+  const { supabase, puedeGestionar } = await exigirArea(`/admin/galeria/${id}`, "academia");
   const album = await albumAdmin(supabase, id);
   if (!album) notFound();
   const cantidad = leerCantidad((await searchParams).n, porPagina, 300);
   const archivado = album.archivado_en !== null;
   const publicado = album.estado === "publicado";
+  const editable = puedeGestionar && !archivado;
 
-  const [{ fotos, total, pendientes }, retiradas, previa, vigentes, historial, pubs, grupos, familias] = await Promise.all([
+  const [{ fotos, total, pendientes }, retiradas, previa, vigentes, historial, pubs, categorias, familias] = await Promise.all([
     fotosAdmin(supabase, album.id, cantidad),
     fotosRetiradas(supabase, album.id),
     archivado ? Promise.resolve([]) : destinatariosAlbum(supabase, album.id, false),
     publicado ? destinatariosAlbum(supabase, album.id, true) : Promise.resolve([]),
     historialAlbum(supabase, album.id),
     publicaciones(supabase, album.id),
-    listarGrupos(supabase),
+    listarCategorias(supabase),
     listarFamilias(supabase),
   ]);
   const vigente = pubs.find((p) => p.id === album.publicacion_id) ?? null;
   const cambios = publicado && vigente !== null && vigente.album_version < album.version;
-  // Familias que entraron o salieron de la audiencia desde la publicación.
+  // Cuentas que entraron o salieron de la audiencia desde la publicación.
   const clave = (filas: { familia_id: string }[]) => filas.map((d) => d.familia_id).sort().join(",");
   const audienciaCambio = publicado && clave(previa) !== clave(vigentes);
   const portada = album.portada_id;
@@ -91,15 +92,15 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
   const sinAcceso = previa.filter((d) => d.representantes === 0).length;
   const ultima = fotos[fotos.length - 1];
   const siguiente = ultima && fotos.length < total ? `/admin/galeria/${album.id}?n=${cantidad + porPagina}#foto-${ultima.id}` : null;
-  const puedePublicar = !archivado && n > 0 && total > 0 && album.audiencia !== null && (!publicado || cambios || audienciaCambio);
+  const puedePublicar = editable && n > 0 && total > 0 && album.audiencia !== null && (!publicado || cambios || audienciaCambio);
 
   const lead = archivado
     ? "Álbum archivado. Restáuralo para editarlo o publicarlo."
     : publicado && vigente
-      ? `Publicado ${formatearFecha(vigente.creada_en)} para ${vigente.audiencia_nombre}.${cambios ? " Hay cambios sin publicar: las familias siguen viendo la versión publicada." : ""}`
+      ? `Publicado ${formatearFecha(vigente.creada_en)} para ${vigente.audiencia_nombre}.${cambios ? " Hay cambios sin publicar: las cuentas siguen viendo la versión publicada." : ""}`
       : album.estado === "retirado"
-        ? "Retirado: las familias no lo ven. Puedes corregirlo y volver a publicarlo."
-        : "Borrador: las familias no lo ven hasta que lo publiques.";
+        ? "Retirado: las cuentas no lo ven. Puedes corregirlo y volver a publicarlo."
+        : "Borrador: las cuentas no lo ven hasta que lo publiques.";
 
   return (
     <main className="shell admin-page">
@@ -115,22 +116,22 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
       <p className="admin-lead">{lead}</p>
 
       <div className="admin-sections">
-        {!archivado ? (
+        {editable ? (
           <section className="admin-card" aria-labelledby="datos">
             <h2 id="datos">Datos del álbum</h2>
             <FormularioAlbum id={album.id} version={album.version} titulo={album.titulo} fecha={album.fecha_evento} descripcion={album.descripcion} />
           </section>
         ) : null}
-        {!archivado ? (
+        {editable ? (
           <section className="admin-card" aria-labelledby="audiencia">
             <h2 id="audiencia">Audiencia</h2>
             <FormularioAudiencia
               albumId={album.id}
               version={album.version}
               audiencia={album.audiencia}
-              grupoId={album.audiencia_grupo_id}
+              categoriaId={album.audiencia_categoria_id}
               familiasElegidas={album.familias}
-              grupos={grupos}
+              categorias={categorias}
               familias={familias}
             />
           </section>
@@ -142,7 +143,7 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
             {total === 0 ? "Todavía no hay fotos." : `${total} ${total === 1 ? "foto" : "fotos"}`}
             {publicado && pendientes > 0 ? ` · ${pendientes} ${pendientes === 1 ? "pendiente" : "pendientes"} de publicar` : ""}
           </p>
-          {!archivado ? <CargadorFotos albumId={album.id} /> : null}
+          {editable ? <CargadorFotos albumId={album.id} /> : null}
           {fotos.length > 0 ? (
             <ul className="galeria-cuadricula galeria-cuadricula-admin" aria-label="Fotos del álbum">
               {fotos.map((f, i) => (
@@ -155,7 +156,7 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
                     {f.id === portada ? <span className="status-tag album-publicado">Portada</span> : null}
                     {publicado && !f.publicada ? <span className="status-tag album-cambios">Sin publicar</span> : null}
                   </p>
-                  {!archivado ? (
+                  {editable ? (
                     <div className="galeria-foto-acciones">
                       {f.id !== portada ? (
                         <FormularioAccion
@@ -185,10 +186,10 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
           <CargarMas mostradas={fotos.length} total={total} href={siguiente} tope={false} que={total === 1 ? "foto" : "fotos"} />
         </section>
 
-        {!archivado ? (
+        {editable ? (
           <section className="admin-card admin-card-wide" aria-labelledby="vista-previa">
             <h2 id="vista-previa">Vista previa y publicación</h2>
-            <article className="galeria-previa" aria-label="Álbum como lo verá la familia">
+            <article className="galeria-previa" aria-label="Álbum como lo verá la cuenta">
               {portada ? (
                 // eslint-disable-next-line @next/next/no-img-element -- la imagen privada se sirve tras comprobar el permiso
                 <img className="galeria-portada" src={urlMiniatura(portada)} alt="" width={120} height={120} />
@@ -205,20 +206,20 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
             </article>
             <p className="admin-fact">
               {album.audiencia === null
-                ? "Elige la audiencia para ver qué familias recibirán el álbum."
+                ? "Elige la audiencia para ver qué cuentas recibirán el álbum."
                 : n === 0
-                  ? "Con los vínculos vigentes de hoy, el álbum no llega a ninguna familia."
-                  : `${n === 1 ? "1 familia lo verá" : `${n} familias lo verán`} según los vínculos vigentes de hoy.`}
+                  ? "Con los vínculos vigentes de hoy, el álbum no llega a ninguna cuenta."
+                  : `${n === 1 ? "1 cuenta lo verá" : `${n} cuentas lo verán`} según los vínculos vigentes de hoy.`}
               {sinAcceso > 0 ? ` ${sinAcceso} sin representante con acceso: no podrán verlo hasta aceptar su invitación.` : ""}
             </p>
             {audienciaCambio ? (
-              <p className="aviso-alerta">Las familias de hoy no son las de la publicación vigente. Vuelve a publicar para actualizar la audiencia.</p>
+              <p className="aviso-alerta">Las cuentas de hoy no son las de la publicación vigente. Vuelve a publicar para actualizar la audiencia.</p>
             ) : null}
-            {n > 0 ? <TablaFamilias filas={previa} vigentes={false} /> : null}
+            {n > 0 ? <TablaCuentas filas={previa} vigentes={false} /> : null}
             {puedePublicar ? (
               <FormularioAccion
                 accion={publicarAlbum.bind(null, album.id)}
-                boton={publicado ? "Publicar cambios" : n === 1 ? "Publicar para 1 familia" : `Publicar para ${n} familias`}
+                boton={publicado ? "Publicar cambios" : n === 1 ? "Publicar para 1 cuenta" : `Publicar para ${n} cuentas`}
                 enviando="Publicando…"
                 etiqueta="Publicar álbum"
                 className="galeria-publicar"
@@ -227,11 +228,11 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
                 <input type="hidden" name="destinatarios" value={previa.map((d) => d.familia_id).join(",")} />
                 <label className="choice">
                   <input type="checkbox" name="revisado" value="si" required />
-                  Revisé las fotos, la portada y las familias
+                  Revisé las fotos, la portada y las cuentas
                 </label>
                 <label className="choice">
                   <input type="checkbox" name="autorizacion" value="si" required />
-                  Las personas que aparecen cuentan con la autorización de uso de imagen del club
+                  Las personas que aparecen cuentan con la autorización de uso de imagen del equipo
                 </label>
               </FormularioAccion>
             ) : total === 0 ? (
@@ -244,11 +245,12 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
 
         {publicado ? (
           <section className="admin-card admin-card-wide" aria-labelledby="acceso">
-            <h2 id="acceso">Familias con la publicación vigente</h2>
+            <h2 id="acceso">Cuentas con la publicación vigente</h2>
             <p className="admin-fact">
-              Si una familia se suma al grupo después de publicar, verá el álbum cuando lo vuelvas a publicar. Si un alumno se da de baja o cambia de grupo, su familia deja de verlo en el momento.
+              Si una cuenta se suma a la categoría después de publicar, verá el álbum cuando lo vuelvas a publicar. Si un alumno se da de baja o cambia de categoría, su cuenta deja de verlo en el momento.
             </p>
-            <TablaFamilias filas={vigentes} vigentes />
+            <TablaCuentas filas={vigentes} vigentes />
+            {puedeGestionar ? (
             <details className="galeria-retirar">
               <summary>Retirar álbum</summary>
               <FormularioAccion accion={retirarAlbum.bind(null, album.id)} boton="Retirar álbum" enviando="Retirando…" etiqueta="Retirar álbum">
@@ -256,9 +258,10 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
                   <label htmlFor="motivo-album">Motivo</label>
                   <input id="motivo-album" name="motivo" required maxLength={maximoMotivo} autoComplete="off" />
                 </div>
-                <p className="field-help">Las familias dejan de verlo en el momento. Las fotos se conservan para volver a publicarlo.</p>
+                <p className="field-help">Las cuentas dejan de verlo en el momento. Las fotos se conservan para volver a publicarlo.</p>
               </FormularioAccion>
             </details>
+            ) : null}
           </section>
         ) : null}
 
@@ -289,7 +292,7 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
               </ol>
             </>
           ) : null}
-          {archivado ? (
+          {!puedeGestionar ? null : archivado ? (
             <FormularioAccion accion={restaurarAlbum.bind(null, album.id)} boton="Restaurar álbum" enviando="Restaurando…" etiqueta="Restaurar álbum" />
           ) : publicado ? (
             <p className="admin-fact">Para archivar el álbum, retíralo primero.</p>

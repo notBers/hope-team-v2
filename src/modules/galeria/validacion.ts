@@ -8,7 +8,7 @@ export const maximoTitulo = 120;
 export const maximoDescripcion = 1000;
 export const maximoMotivo = 300;
 
-export type Audiencia = "academia" | "grupo" | "familias";
+export type Audiencia = "academia" | "categoria" | "familias";
 
 const recarga = "Recarga la página y vuelve a intentarlo.";
 
@@ -35,23 +35,23 @@ export function leerAlbum(form: FormData): Resultado<DatosAlbum> {
   return { datos: { id, version: version.datos, titulo, fecha, descripcion: descripcion || null } };
 }
 
-export type DatosAudiencia = { version: number; audiencia: Audiencia; grupo: string | null; familias: string[] };
+export type DatosAudiencia = { version: number; audiencia: Audiencia; categoria: string | null; familias: string[] };
 
 export function leerAudienciaAlbum(form: FormData): Resultado<DatosAudiencia> {
   const version = leerVersion(form);
   if ("error" in version) return version;
   const audiencia = form.get("audiencia");
-  if (audiencia === "academia") return { datos: { version: version.datos, audiencia, grupo: null, familias: [] } };
-  if (audiencia === "grupo") {
-    const grupo = form.get("grupo");
-    if (!esUuid(grupo)) return { error: "Elige un grupo." };
-    return { datos: { version: version.datos, audiencia, grupo, familias: [] } };
+  if (audiencia === "academia") return { datos: { version: version.datos, audiencia, categoria: null, familias: [] } };
+  if (audiencia === "categoria") {
+    const categoria = form.get("categoria");
+    if (!esUuid(categoria)) return { error: "Elige una categoría." };
+    return { datos: { version: version.datos, audiencia, categoria, familias: [] } };
   }
   if (audiencia === "familias") {
     const familias = [...new Set(form.getAll("familias"))];
-    if (familias.length === 0) return { error: "Elige al menos una familia." };
+    if (familias.length === 0) return { error: "Elige al menos una cuenta." };
     if (!familias.every(esUuid)) return { error: recarga };
-    return { datos: { version: version.datos, audiencia, grupo: null, familias } };
+    return { datos: { version: version.datos, audiencia, categoria: null, familias } };
   }
   return { error: "Elige quién puede ver el álbum." };
 }
@@ -60,8 +60,8 @@ export function leerPublicacionAlbum(form: FormData): Resultado<{ version: numbe
   const version = leerVersion(form);
   if ("error" in version) return version;
   const destinatarios = leerDestinatarios(form.get("destinatarios"));
-  if (destinatarios.length === 0) return { error: "El álbum no llega a ninguna familia. Elige otra audiencia." };
-  if (form.get("revisado") !== "si") return { error: "Confirma que revisaste las fotos y las familias." };
+  if (destinatarios.length === 0) return { error: "El álbum no llega a ninguna cuenta. Elige otra audiencia." };
+  if (form.get("revisado") !== "si") return { error: "Confirma que revisaste las fotos y las cuentas." };
   if (form.get("autorizacion") !== "si") return { error: "Confirma que las fotos cuentan con la autorización de uso de imagen." };
   return { datos: { version: version.datos, destinatarios } };
 }

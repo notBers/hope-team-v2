@@ -1,4 +1,4 @@
-import type { Categoria, Familia, Grupo } from "../../academia/admin/datos";
+import type { Categoria, Familia } from "../../academia/admin/datos";
 import { FormularioAccion } from "../../academia/admin/formulario-accion";
 import { guardarAviso } from "./acciones";
 import { maximoCuerpo, maximoTitulo, valorAudiencia, type Audiencia } from "./validacion";
@@ -11,14 +11,13 @@ type Props = {
   audiencia?: Audiencia;
   audienciaId?: string | null;
   categorias: Categoria[];
-  grupos: Grupo[];
   familias: Familia[];
 };
 
-// Alta y corrección de un borrador. La audiencia es un solo selector: toda la
-// academia, una categoría, un grupo o una familia. Los destinatarios se
+// Alta y corrección de un borrador. La audiencia es un solo selector: todo el
+// equipo, una categoría o una cuenta. Los destinatarios se
 // calculan con los vínculos vigentes y se muestran en la vista previa.
-export function FormularioAviso({ id, version, titulo, cuerpo, audiencia, audienciaId, categorias, grupos, familias }: Props) {
+export function FormularioAviso({ id, version, titulo, cuerpo, audiencia, audienciaId, categorias, familias }: Props) {
   const nuevo = version === 0;
   const prefijo = `aviso-${nuevo ? "nuevo" : "editar"}`;
   return (
@@ -36,7 +35,7 @@ export function FormularioAviso({ id, version, titulo, cuerpo, audiencia, audien
           <option value="" disabled>
             Elige a quién va dirigido
           </option>
-          <option value="academia">Toda la academia</option>
+          <option value="academia">Todo el equipo</option>
           <optgroup label="Categorías">
             {categorias
               .filter((c) => c.archivado_en === null)
@@ -46,16 +45,7 @@ export function FormularioAviso({ id, version, titulo, cuerpo, audiencia, audien
                 </option>
               ))}
           </optgroup>
-          <optgroup label="Grupos">
-            {grupos
-              .filter((g) => g.archivado_en === null)
-              .map((g) => (
-                <option key={g.id} value={valorAudiencia("grupo", g.id)}>
-                  {g.nombre}
-                </option>
-              ))}
-          </optgroup>
-          <optgroup label="Una familia">
+          <optgroup label="Una cuenta">
             {familias
               .filter((f) => f.archivado_en === null)
               .map((f) => (
@@ -81,13 +71,13 @@ export function FormularioAviso({ id, version, titulo, cuerpo, audiencia, audien
           defaultValue={cuerpo}
           aria-describedby={`${prefijo}-cuerpo-ayuda`}
         />
-        <p id={`${prefijo}-cuerpo-ayuda`} className="field-help">Escribe solo lo que pueden leer todas las familias destinatarias. No incluyas notas internas de asistencia ni planes de sesión.</p>
+        <p id={`${prefijo}-cuerpo-ayuda`} className="field-help">Escribe solo lo que pueden leer todas las cuentas destinatarias. No incluyas notas internas ni planes de sesión.</p>
       </div>
     </FormularioAccion>
   );
 }
 
-// Texto del aviso con sus párrafos, igual que lo ve la familia.
+// Texto del aviso con sus párrafos, igual que lo ve la cuenta.
 export function TextoAviso({ cuerpo }: { cuerpo: string }) {
   return (
     <div className="aviso-texto">

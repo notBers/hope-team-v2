@@ -4,7 +4,7 @@ import type { Audiencia } from "./validacion";
 import type { EstadoAlbum, FiltroAlbum } from "./reglas";
 
 // Lecturas de la galería. La administración lee las tablas con RLS; las
-// familias solo usan las funciones `familia_*`, que aplican la audiencia
+// cuentas solo usan las funciones `familia_*`, que aplican la audiencia
 // aprobada y el acceso vigente.
 
 function fallo(que: string, error: { message: string }): never {
@@ -38,7 +38,7 @@ export type AlbumAdmin = {
   descripcion: string | null;
   portada_id: string | null;
   audiencia: Audiencia | null;
-  audiencia_grupo_id: string | null;
+  audiencia_categoria_id: string | null;
   estado: EstadoAlbum;
   publicacion_id: string | null;
   archivado_en: string | null;
@@ -50,7 +50,7 @@ export async function albumAdmin(supabase: SupabaseClient, id: string): Promise<
   if (!esUuid(id)) return null;
   const { data, error } = await supabase
     .from("albumes")
-    .select("id, titulo, fecha_evento, descripcion, portada_id, audiencia, audiencia_grupo_id, estado, publicacion_id, archivado_en, version, album_familias(familia_id)")
+    .select("id, titulo, fecha_evento, descripcion, portada_id, audiencia, audiencia_categoria_id, estado, publicacion_id, archivado_en, version, album_familias(familia_id)")
     .eq("id", id)
     .maybeSingle()
     .overrideTypes<(Omit<AlbumAdmin, "familias"> & { album_familias: { familia_id: string }[] }) | null, { merge: false }>();
@@ -127,7 +127,7 @@ export type Destinatario = { familia_id: string; familia: string; alumnos: strin
 
 export async function destinatariosAlbum(supabase: SupabaseClient, albumId: string, vigentes: boolean): Promise<Destinatario[]> {
   const { data, error } = await supabase.rpc("admin_destinatarios_album", { p_album: albumId, p_vigentes: vigentes });
-  if (error) fallo("las familias del álbum", error);
+  if (error) fallo("las cuentas del álbum", error);
   return data as Destinatario[];
 }
 
@@ -135,13 +135,13 @@ export type Cambio = { id: number; accion: string; detalle: Record<string, unkno
 
 // Las cargas seguidas se muestran en una sola línea con el número de fotos.
 export function agruparCargas(cambios: Cambio[]): Cambio[] {
-  const grupos: Cambio[] = [];
+  const agrupados: Cambio[] = [];
   for (const cambio of cambios) {
-    const previo = grupos[grupos.length - 1];
+    const previo = agrupados[agrupados.length - 1];
     if (previo && previo.accion === "subir_foto" && cambio.accion === "subir_foto") previo.veces = (previo.veces ?? 1) + 1;
-    else grupos.push({ ...cambio });
+    else agrupados.push({ ...cambio });
   }
-  return grupos;
+  return agrupados;
 }
 
 export async function historialAlbum(supabase: SupabaseClient, albumId: string): Promise<Cambio[]> {
@@ -177,7 +177,7 @@ export function textoCambio(cambio: Cambio): string {
   if (cambio.accion === "subir_foto" && typeof d.nombre === "string") return `${base}: ${d.nombre}`;
   if ((cambio.accion === "retirar_foto" || cambio.accion === "retirar_album") && typeof d.motivo === "string") return `${base}. Motivo: ${d.motivo}`;
   if ((cambio.accion === "publicar_album" || cambio.accion === "publicar_cambios") && typeof d.familias === "number") {
-    return `${base} para ${d.familias} ${d.familias === 1 ? "familia" : "familias"} con ${d.fotos} ${d.fotos === 1 ? "foto" : "fotos"}`;
+    return `${base} para ${d.familias} ${d.familias === 1 ? "cuenta" : "cuentas"} con ${d.fotos} ${d.fotos === 1 ? "foto" : "fotos"}`;
   }
   return base;
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { listarCategorias, listarFamilias, listarGrupos } from "../../../../../modules/academia/admin/datos";
+import { listarCategorias, listarFamilias } from "../../../../../modules/academia/admin/datos";
 import { FormularioAccion } from "../../../../../modules/academia/admin/formulario-accion";
 import { formatearFecha } from "../../../../../modules/academia/admin/vigencia";
 import { archivarAviso, publicarAviso, restaurarAviso } from "../../../../../modules/comunicacion/avisos/acciones";
@@ -9,7 +9,7 @@ import { avisoAdmin, type Destinatario, destinatariosDeAviso, type EnvioDeAviso,
 import { FormularioAviso, TextoAviso } from "../../../../../modules/comunicacion/avisos/formulario-aviso";
 import { textoEstadoAviso } from "../../../../../modules/comunicacion/avisos/validacion";
 import { textoEstadoEnvio } from "../../../../../modules/comunicacion/envios/datos";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../../modules/areas/areas";
 
 export const metadata: Metadata = { title: "Aviso" };
 
@@ -17,10 +17,10 @@ function TablaDestinatarios({ filas, envios }: { filas: Destinatario[]; envios: 
   const porFamilia = new Map(envios?.map((e) => [e.familia_id, e]));
   return (
     <table className="admin-table">
-      <caption className="sr-only">Familias destinatarias</caption>
+      <caption className="sr-only">Cuentas destinatarias</caption>
       <thead>
         <tr>
-          <th scope="col">Familia</th>
+          <th scope="col">Cuenta</th>
           <th scope="col">Alumnos</th>
           <th scope="col">Acceso al portal</th>
           {envios ? <th scope="col">Lectura</th> : null}
@@ -59,15 +59,15 @@ function TablaDestinatarios({ filas, envios }: { filas: Destinatario[]; envios: 
 
 export default async function AvisoAdminPage({ params }: PageProps<"/admin/avisos/[id]">) {
   const { id } = await params;
-  const { supabase } = await exigirAdministrador(`/admin/avisos/${id}`);
+  const { supabase, puedeGestionar } = await exigirArea(`/admin/avisos/${id}`, "academia");
   const aviso = await avisoAdmin(supabase, id);
   if (!aviso) notFound();
   const publicado = aviso.estado === "publicado";
-  const [destinatarios, envios, categorias, grupos, familias] = await Promise.all([
+  const editable = puedeGestionar && aviso.estado === "borrador";
+  const [destinatarios, envios, categorias, familias] = await Promise.all([
     destinatariosDeAviso(supabase, id),
     publicado ? enviosDeAviso(supabase, id) : Promise.resolve(null),
     aviso.estado === "borrador" ? listarCategorias(supabase) : Promise.resolve([]),
-    aviso.estado === "borrador" ? listarGrupos(supabase) : Promise.resolve([]),
     aviso.estado === "borrador" ? listarFamilias(supabase) : Promise.resolve([]),
   ]);
   const sinAcceso = destinatarios.filter((d) => d.representantes === 0).length;
@@ -87,13 +87,13 @@ export default async function AvisoAdminPage({ params }: PageProps<"/admin/aviso
           ? `Publicado ${formatearFecha(aviso.publicado_en)} para ${aviso.audiencia_nombre}. Ya no se pueden cambiar el texto ni los destinatarios.`
           : aviso.estado === "archivado"
             ? "Este borrador está archivado. Restáuralo si quieres editarlo o publicarlo."
-            : "Es un borrador: las familias no lo verán hasta que lo publiques."}
+            : "Es un borrador: las cuentas no lo verán hasta que lo publiques."}
       </p>
 
       <div className="admin-sections">
         <section className="admin-card" aria-labelledby="vista-previa">
           <h2 id="vista-previa">{publicado ? "Texto publicado" : "Vista previa"}</h2>
-          <article className="aviso-previa" aria-label="Aviso como lo ve la familia">
+          <article className="aviso-previa" aria-label="Aviso como lo ve la cuenta">
             <h3>{aviso.titulo}</h3>
             <TextoAviso cuerpo={aviso.cuerpo} />
           </article>
@@ -103,15 +103,15 @@ export default async function AvisoAdminPage({ params }: PageProps<"/admin/aviso
           <h2 id="destinatarios">{publicado ? "Destinatarios guardados" : "Destinatarios"}</h2>
           <p className="admin-fact">
             {n === 0
-              ? "Con los vínculos vigentes de hoy, este aviso no llega a ninguna familia."
-              : `${n} ${n === 1 ? "familia" : "familias"}${publicado ? " recibieron el aviso." : " según los vínculos vigentes de hoy."}`}
+              ? "Con los vínculos vigentes de hoy, este aviso no llega a ninguna cuenta."
+              : `${n} ${n === 1 ? "cuenta" : "cuentas"}${publicado ? " recibieron el aviso." : " según los vínculos vigentes de hoy."}`}
             {sinAcceso > 0 ? ` ${sinAcceso} sin representante con acceso: no podrán leerlo en el portal hasta aceptar su invitación.` : ""}
           </p>
           {n > 0 ? <TablaDestinatarios filas={destinatarios} envios={envios} /> : null}
-          {aviso.estado === "borrador" ? (
+          {editable ? (
             <FormularioAccion
               accion={publicarAviso.bind(null, aviso.id)}
-              boton={n === 1 ? "Publicar para 1 familia" : `Publicar para ${n} familias`}
+              boton={n === 1 ? "Publicar para 1 cuenta" : `Publicar para ${n} cuentas`}
               enviando="Publicando…"
               etiqueta="Publicar aviso"
               deshabilitado={n === 0}
@@ -132,7 +132,7 @@ export default async function AvisoAdminPage({ params }: PageProps<"/admin/aviso
           ) : null}
         </section>
 
-        {aviso.estado === "borrador" ? (
+        {editable ? (
           <section className="admin-card admin-card-wide" aria-labelledby="editar">
             <h2 id="editar">Editar borrador</h2>
             <FormularioAviso
@@ -143,7 +143,6 @@ export default async function AvisoAdminPage({ params }: PageProps<"/admin/aviso
               audiencia={aviso.audiencia}
               audienciaId={aviso.audiencia_id}
               categorias={categorias}
-              grupos={grupos}
               familias={familias}
             />
             <FormularioAccion
@@ -159,7 +158,7 @@ export default async function AvisoAdminPage({ params }: PageProps<"/admin/aviso
           </section>
         ) : null}
 
-        {aviso.estado === "archivado" ? (
+        {puedeGestionar && aviso.estado === "archivado" ? (
           <section className="admin-card admin-card-wide" aria-label="Restaurar borrador">
             <FormularioAccion accion={restaurarAviso.bind(null, aviso.id)} boton="Restaurar borrador" enviando="Restaurando…" etiqueta="Restaurar borrador">
               <input type="hidden" name="version" value={aviso.version} />

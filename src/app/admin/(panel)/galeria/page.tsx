@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../modules/areas/areas";
 import { listarAlbumesAdmin } from "../../../../modules/galeria/datos";
 import { formatearDia } from "../../../../modules/galeria/fechas";
 import { FormularioAlbum } from "../../../../modules/galeria/formularios";
@@ -30,7 +30,7 @@ function ruta(filtro: FiltroAlbum, n?: number) {
 }
 
 export default async function GaleriaAdminPage({ searchParams }: PageProps<"/admin/galeria">) {
-  const { supabase } = await exigirAdministrador("/admin/galeria");
+  const { supabase, puedeGestionar } = await exigirArea("/admin/galeria", "academia");
   const parametros = await searchParams;
   const filtro = leerFiltroAlbum(parametros.estado);
   const cantidad = leerCantidad(parametros.n, porPagina, 480);
@@ -47,15 +47,17 @@ export default async function GaleriaAdminPage({ searchParams }: PageProps<"/adm
         <div>
           <h1>Galería</h1>
           <p className="admin-lead">
-            Prepara cada álbum con sus fotos, elige qué familias lo verán y publícalo después de revisar la vista previa. Las familias ven las fotos en el portal, pero no pueden descargarlas.
+            Elige qué cuentas ven cada álbum y publícalo tras revisar la vista previa. Las fotos se ven en el portal, sin descarga.
           </p>
         </div>
       </div>
 
-      <details className="admin-card galeria-nuevo">
-        <summary>Nuevo álbum</summary>
-        <FormularioAlbum id={randomUUID()} version={0} />
-      </details>
+      {puedeGestionar ? (
+        <details className="admin-card galeria-nuevo">
+          <summary>Nuevo álbum</summary>
+          <FormularioAlbum id={randomUUID()} version={0} />
+        </details>
+      ) : null}
 
       <nav className="admin-tabs" aria-label="Estado de los álbumes">
         {pestanas.map((p) => (

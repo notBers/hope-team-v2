@@ -1,6 +1,6 @@
 // Canal de envío intercambiable. En el piloto solo existe el canal simulado:
 // registra la entrega sin enviar nada fuera del sistema. Un canal real (correo
-// o WhatsApp) necesita una autorización separada del club.
+// o WhatsApp) necesita una autorización separada del equipo.
 
 export type EnvioTomado = {
   envio_id: string;

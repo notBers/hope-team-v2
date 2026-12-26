@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { formatearFecha } from "../../../../modules/academia/admin/vigencia";
 import { leerFiltrosAvisos, listarAvisos, resumen, rutaAvisos, type Aviso } from "../../../../modules/comunicacion/avisos/datos";
 import { textoEstadoAviso, type EstadoAviso } from "../../../../modules/comunicacion/avisos/validacion";
-import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../modules/areas/areas";
 import { Paginacion, ResumenResultados } from "../../../../shared/listado";
 import { esConsultaCanonica, totalPaginas } from "../../../../shared/listados";
 
@@ -22,7 +22,7 @@ function fecha(a: Aviso) {
 }
 
 export default async function AvisosAdminPage({ searchParams }: PageProps<"/admin/avisos">) {
-  const { supabase } = await exigirAdministrador("/admin/avisos");
+  const { supabase, puedeGestionar } = await exigirArea("/admin/avisos", "academia");
   const parametros = await searchParams;
   const filtros = leerFiltrosAvisos(parametros);
   if (!esConsultaCanonica(parametros, rutaAvisos(filtros))) redirect(rutaAvisos(filtros));
@@ -32,22 +32,20 @@ export default async function AvisosAdminPage({ searchParams }: PageProps<"/admi
 
   return (
     <main className="shell admin-page">
-      <div className="admin-heading">
-        <div>
-          <h1>Avisos</h1>
-          <p className="admin-lead">
-            Los avisos publicados aparecen en el portal de las familias a las que van dirigidos. Por ahora no se envían por correo ni por mensaje.
-          </p>
-        </div>
-        <div className="card-actions">
-          <Link className="primary-action admin-button" href="/admin/avisos/nuevo">
-            Nuevo aviso
-          </Link>
+      <div className="encabezado">
+        <h1>Avisos</h1>
+        <div className="encabezado-acciones">
+          {puedeGestionar ? (
+            <Link className="primary-action admin-button" href="/admin/avisos/nuevo">
+              Nuevo aviso
+            </Link>
+          ) : null}
           <Link className="secondary-action admin-button" href="/admin/avisos/envios">
             Cola de envíos
           </Link>
         </div>
       </div>
+      <p className="admin-lead">Los avisos publicados aparecen en el portal. No se envían por correo ni mensaje.</p>
       <nav className="admin-tabs" aria-label="Estado de los avisos">
         {bandejas.map((b) => (
           <Link key={b.estado} href={rutaAvisos({ estado: b.estado, pagina: 1 })} aria-current={b.estado === bandeja.estado ? "page" : undefined}>
