@@ -130,7 +130,7 @@ async function objetos(req, ruta) {
 
 serve({
   port: Number(PUERTO), hostname: "127.0.0.1",
-  async fetch(req, env) {
+  async fetch(req) {
     const ruta = new URL(req.url).pathname;
     try {
       if (ruta === "/salud") return json({ ok: true });

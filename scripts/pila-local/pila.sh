@@ -8,7 +8,13 @@ PG="$PILA_DIR/node_modules/@embedded-postgres/linux-x64/native"
 export LD_LIBRARY_PATH="$PG/lib" PGPASSWORD=postgres
 # Con PILA_NOMBRE se levanta una segunda base aislada (por ejemplo, demo), en otros puertos.
 NOMBRE="${PILA_NOMBRE:-}"; DATOS="$PILA_DIR/datos$NOMBRE"; export PILA_ALMACEN="$PILA_DIR/almacen$NOMBRE"
-PG_PUERTO=$([ -z "$NOMBRE" ] && echo 54322 || echo 55322); export PUERTO=$([ -z "$NOMBRE" ] && echo 54321 || echo 55321)
+# e2e tiene sus propios puertos para correr a la vez que la base de desarrollo y la de demostración.
+case "$NOMBRE" in
+  "") PG_PUERTO=54322; PUERTO=54321 ;;
+  e2e) PG_PUERTO=56322; PUERTO=56321 ;;
+  *) PG_PUERTO=55322; PUERTO=55321 ;;
+esac
+export PUERTO
 export DB_URL="postgresql://postgres:postgres@127.0.0.1:$PG_PUERTO/postgres"
 como() { if [ "$(id -u)" = 0 ]; then setpriv --reuid=postgres --regid=postgres --init-groups env LD_LIBRARY_PATH="$PG/lib" "$@"; else "$@"; fi; }
 sqlf() { psql "$DB_URL" -v ON_ERROR_STOP=1 -qX "$@"; }
@@ -23,7 +29,16 @@ instalar() {
   node -e 'for (const {source,target} of require(process.argv[1]+"/pg-symlinks.json")) { const fs=require("fs"),p=require("path"),t=p.join(process.argv[1],"..",target.replace(/^native\//,"native/")); if(!fs.existsSync(t)) try{fs.symlinkSync(p.relative(p.dirname(t),p.join(process.argv[1],"..",source)),t)}catch{} }' "$PG" || true
   # Un índice único parcial no hace que la relación sea de uno a uno: así lo entiende PostgREST y así debe leerlo la pila local.
   sed -i 's/idx.indisunique = true$/idx.indisunique = true AND idx.indpred IS NULL/' node_modules/@supabase/lite/dist/db/postgres/PostgresConnection.js
+  pgtap
   cd "$RAIZ"
+}
+# Los binarios incrustados no traen pgTAP. Es solo SQL: se copia del paquete del sistema (postgresql-16-pgtap).
+pgtap() {
+  local destino="$PG/share/postgresql/extension" control
+  [ -f "$destino/pgtap.control" ] && return
+  for control in /usr/share/postgresql/*/extension/pgtap.control; do
+    [ -f "$control" ] && cp "$(dirname "$control")"/pgtap* "$destino/" && return
+  done
 }
 api() {
   claves; [ -f "$PILA_DIR/api$NOMBRE.pid" ] && kill "$(cat "$PILA_DIR/api$NOMBRE.pid")" 2>/dev/null || true
