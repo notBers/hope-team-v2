@@ -1,150 +1,242 @@
+import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   archivarCategoria,
-  archivarGrupo,
+  archivarEntrenador,
+  archivarUbicacion,
+  asignarCategorias,
+  crearEntrenador,
+  crearUbicacion,
   guardarCategoria,
-  guardarGrupo,
+  invitarEntrenador,
 } from "../../../../modules/academia/admin/acciones";
-import { listarCategorias, listarGrupos, type Categoria } from "../../../../modules/academia/admin/datos";
+import { contarPorCategoria, listarCategorias, type Categoria } from "../../../../modules/academia/admin/datos";
 import { FormularioAccion } from "../../../../modules/academia/admin/formulario-accion";
+import { FormularioInvitar } from "../../../../modules/academia/admin/formulario-invitar";
 import { maximoTexto } from "../../../../modules/academia/admin/validacion";
-import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
+import { listarEntrenadores, listarUbicaciones } from "../../../../modules/actividad/calendario/datos";
+import { exigirArea } from "../../../../modules/areas/areas";
 
-export const metadata: Metadata = { title: "Categorías y grupos" };
+export const metadata: Metadata = { title: "Categorías y staff" };
 
-function SelectorCategoria({ id, categorias, valor }: { id: string; categorias: Categoria[]; valor?: string }) {
+function CamposCategoria({ categoria, orden }: { categoria?: Categoria; orden: number }) {
+  const sufijo = categoria?.id ?? "nueva";
   return (
-    <div className="field">
-      <label htmlFor={id}>Categoría</label>
-      <select id={id} name="categoria" required defaultValue={valor ?? ""}>
-        <option value="" disabled>
-          Elige una categoría
-        </option>
-        {categorias.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.nombre}
-          </option>
-        ))}
-      </select>
-    </div>
+    <>
+      {categoria ? <input type="hidden" name="id" value={categoria.id} /> : null}
+      <div className="field-pair">
+        <div className="field">
+          <label htmlFor={`categoria-nombre-${sufijo}`}>Nombre</label>
+          <input id={`categoria-nombre-${sufijo}`} name="nombre" defaultValue={categoria?.nombre} required maxLength={maximoTexto} />
+        </div>
+        <div className="field">
+          <label htmlFor={`categoria-orden-${sufijo}`}>Orden</label>
+          <input id={`categoria-orden-${sufijo}`} name="orden" type="number" min={0} max={999} defaultValue={categoria?.orden ?? orden} />
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor={`categoria-descripcion-${sufijo}`}>Descripción</label>
+        <textarea id={`categoria-descripcion-${sufijo}`} name="descripcion" rows={2} maxLength={300} defaultValue={categoria?.descripcion ?? ""} />
+      </div>
+    </>
   );
 }
 
 export default async function OrganizacionPage() {
-  const { supabase } = await exigirAdministrador("/admin/organizacion");
-  const [categorias, grupos] = await Promise.all([listarCategorias(supabase), listarGrupos(supabase)]);
+  const { supabase, puedeGestionar } = await exigirArea("/admin/organizacion", "academia");
+  const [categorias, entrenadores, ubicaciones] = await Promise.all([listarCategorias(supabase), listarEntrenadores(supabase), listarUbicaciones(supabase)]);
+  const conteos = await contarPorCategoria(supabase, categorias);
   const activas = categorias.filter((c) => c.archivado_en === null);
   const nombreCategoria = new Map(categorias.map((c) => [c.id, c.nombre]));
 
   return (
     <main className="shell admin-page">
-      <h1>Categorías y grupos</h1>
+      <div className="encabezado">
+        <h1>Categorías y staff</h1>
+      </div>
 
-      <section className="admin-block" aria-labelledby="categorias-titulo">
+      <section className="seccion" aria-labelledby="categorias-titulo">
         <h2 id="categorias-titulo">Categorías</h2>
-        <ul className="admin-rows" aria-label="Categorías">
-          {categorias.map((c) => (
-            <li key={c.id} className={c.archivado_en ? "is-archived" : undefined}>
-              <FormularioAccion
-                accion={guardarCategoria}
-                boton="Guardar"
-                enviando="Guardando…"
-                variante="secundario"
-                etiqueta={`Categoría ${c.nombre}`}
-                className="admin-inline"
-                deshabilitado={c.archivado_en !== null}
-              >
-                <input type="hidden" name="id" value={c.id} />
-                <div className="field field-grow">
-                  <label htmlFor={`cat-${c.id}-nombre`}>Nombre</label>
-                  <input id={`cat-${c.id}-nombre`} name="nombre" defaultValue={c.nombre} maxLength={maximoTexto} required disabled={c.archivado_en !== null} />
-                </div>
-                <div className="field field-small">
-                  <label htmlFor={`cat-${c.id}-orden`}>Orden</label>
-                  <input id={`cat-${c.id}-orden`} name="orden" type="number" min={0} max={999} defaultValue={c.orden} disabled={c.archivado_en !== null} />
-                </div>
-              </FormularioAccion>
-              <FormularioAccion
-                accion={archivarCategoria.bind(null, c.id, c.archivado_en === null)}
-                boton={c.archivado_en ? "Restaurar" : "Archivar"}
-                enviando="Guardando…"
-                variante="secundario"
-                etiqueta={`${c.archivado_en ? "Restaurar" : "Archivar"} ${c.nombre}`}
-                className="admin-row-action"
-              />
-            </li>
-          ))}
-        </ul>
-        <p className="field-help">
-          Puedes archivar una categoría cuando ya no tenga grupos activos. Dejará de aparecer para alumnos nuevos; quienes ya la tienen la conservan.
-        </p>
-        <h3>Nueva categoría</h3>
-        <FormularioAccion accion={guardarCategoria} boton="Crear categoría" enviando="Creando…" etiqueta="Nueva categoría" className="admin-inline" limpiarAlGuardar>
-          <input type="hidden" name="id" value="" />
-          <div className="field field-grow">
-            <label htmlFor="cat-nueva-nombre">Nombre</label>
-            <input id="cat-nueva-nombre" name="nombre" maxLength={maximoTexto} required />
-          </div>
-          <div className="field field-small">
-            <label htmlFor="cat-nueva-orden">Orden</label>
-            <input id="cat-nueva-orden" name="orden" type="number" min={0} max={999} defaultValue={0} />
-          </div>
-        </FormularioAccion>
+        {categorias.length === 0 ? (
+          <p className="empty-note">Crea la primera categoría para poder dar de alta alumnos.</p>
+        ) : (
+          <ul className="filas" aria-label="Categorías">
+            {categorias.map((c) => {
+              const archivada = c.archivado_en !== null;
+              const total = conteos.get(c.id) ?? 0;
+              return (
+                <li key={c.id} className={archivada ? "fila is-archived" : "fila"}>
+                  <div className="fila-cuerpo">
+                    <strong>
+                      {c.nombre}
+                      {archivada ? <span className="status-tag">Archivada</span> : null}
+                    </strong>
+                    <span className="muted">{[`Orden ${c.orden}`, c.descripcion].filter(Boolean).join(" · ")}</span>
+                  </div>
+                  <Link className="enlace" href={`/admin/alumnos?categoria=${c.id}`}>
+                    {total} {total === 1 ? "alumno activo" : "alumnos activos"}
+                  </Link>
+                  {puedeGestionar ? (
+                    <details className="admin-details">
+                      <summary>Editar</summary>
+                      {!archivada ? (
+                        <FormularioAccion accion={guardarCategoria} boton="Guardar categoría" enviando="Guardando…" etiqueta={`Editar ${c.nombre}`}>
+                          <CamposCategoria categoria={c} orden={c.orden} />
+                        </FormularioAccion>
+                      ) : null}
+                      <FormularioAccion
+                        accion={archivarCategoria.bind(null, c.id, !archivada)}
+                        boton={archivada ? "Restaurar" : "Archivar"}
+                        enviando="Guardando…"
+                        variante="secundario"
+                        etiqueta={`${archivada ? "Restaurar" : "Archivar"} ${c.nombre}`}
+                      />
+                    </details>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {puedeGestionar ? (
+          <details className="admin-details">
+            <summary>Nueva categoría</summary>
+            <FormularioAccion accion={guardarCategoria} boton="Crear categoría" enviando="Creando…" etiqueta="Nueva categoría" limpiarAlGuardar>
+              <CamposCategoria orden={categorias.length + 1} />
+            </FormularioAccion>
+          </details>
+        ) : null}
       </section>
 
-      <section className="admin-block" aria-labelledby="grupos-titulo">
-        <h2 id="grupos-titulo">Grupos en Puembo</h2>
-        {grupos.length === 0 ? <p className="empty-note">Todavía no hay grupos.</p> : null}
-        <ul className="admin-rows" aria-label="Grupos">
-          {grupos.map((g) => {
-            const archivado = g.archivado_en !== null;
-            const categoriaArchivada = !activas.some((c) => c.id === g.categoria_id);
-            return (
-              <li key={g.id} className={archivado ? "is-archived" : undefined}>
-                <FormularioAccion
-                  accion={guardarGrupo}
-                  boton="Guardar"
-                  enviando="Guardando…"
-                  variante="secundario"
-                  etiqueta={`Grupo ${g.nombre}`}
-                  className="admin-inline"
-                  deshabilitado={archivado}
-                >
-                  <input type="hidden" name="id" value={g.id} />
-                  <div className="field field-grow">
-                    <label htmlFor={`grupo-${g.id}-nombre`}>Nombre</label>
-                    <input id={`grupo-${g.id}-nombre`} name="nombre" defaultValue={g.nombre} maxLength={maximoTexto} required disabled={archivado} />
+      <section className="seccion" aria-labelledby="entrenadores-titulo">
+        <h2 id="entrenadores-titulo">Entrenadores</h2>
+        {entrenadores.length === 0 ? (
+          <p className="empty-note">Agrega a los entrenadores para asignarles categorías y sesiones.</p>
+        ) : (
+          <ul className="filas" aria-label="Entrenadores">
+            {entrenadores.map((e) => {
+              const archivado = e.archivado_en !== null;
+              return (
+                <li key={e.id} className={archivado ? "fila is-archived" : "fila"}>
+                  <div className="fila-cuerpo">
+                    <strong>
+                      {e.nombre}
+                      {archivado ? <span className="status-tag">Archivado</span> : null}
+                    </strong>
+                    <span className="muted">{e.categorias.map((id) => nombreCategoria.get(id)).filter(Boolean).join(", ") || "Sin categorías"}</span>
                   </div>
-                  {categoriaArchivada ? (
-                    <p className="field field-grow muted">Categoría archivada: {nombreCategoria.get(g.categoria_id)}</p>
-                  ) : (
-                    <SelectorCategoria id={`grupo-${g.id}-categoria`} categorias={activas} valor={g.categoria_id} />
-                  )}
-                </FormularioAccion>
-                <FormularioAccion
-                  accion={archivarGrupo.bind(null, g.id, !archivado)}
-                  boton={archivado ? "Restaurar" : "Archivar"}
-                  enviando="Guardando…"
-                  variante="secundario"
-                  etiqueta={`${archivado ? "Restaurar" : "Archivar"} ${g.nombre}`}
-                  className="admin-row-action"
-                />
-              </li>
-            );
-          })}
-        </ul>
-        <p className="field-help">
-          Puedes archivar un grupo cuando ya no tenga alumnos. Dejará de aparecer en matrículas y actividades nuevas; sus sesiones y su historial se conservan.
-        </p>
-        <h3>Nuevo grupo</h3>
-        <FormularioAccion accion={guardarGrupo} boton="Crear grupo" enviando="Creando…" etiqueta="Nuevo grupo" className="admin-inline" limpiarAlGuardar>
-          <input type="hidden" name="id" value="" />
-          <div className="field field-grow">
-            <label htmlFor="grupo-nuevo-nombre">Nombre</label>
-            <input id="grupo-nuevo-nombre" name="nombre" maxLength={maximoTexto} required />
-          </div>
-          <SelectorCategoria id="grupo-nuevo-categoria" categorias={activas} />
-        </FormularioAccion>
+                  <span className="estado-tag" data-tono={e.con_acceso ? "ok" : "acero"}>
+                    {e.con_acceso ? "Con acceso" : "Sin acceso"}
+                  </span>
+                  {puedeGestionar ? (
+                    <details className="admin-details">
+                      <summary>Gestionar</summary>
+                      {!archivado ? (
+                        <>
+                          <FormularioAccion
+                            accion={asignarCategorias.bind(null, e.id)}
+                            boton="Guardar categorías"
+                            enviando="Guardando…"
+                            etiqueta={`Categorías de ${e.nombre}`}
+                          >
+                            <fieldset>
+                              <legend>Categorías</legend>
+                              <div className="choice-row">
+                                {activas.map((c) => (
+                                  <label key={c.id} className="choice">
+                                    <input type="checkbox" name="categorias" value={c.id} defaultChecked={e.categorias.includes(c.id)} /> {c.nombre}
+                                  </label>
+                                ))}
+                              </div>
+                            </fieldset>
+                          </FormularioAccion>
+                          {!e.con_acceso ? (
+                            <FormularioInvitar accion={invitarEntrenador.bind(null, e.id, e.nombre)} etiqueta="Correo para invitarlo" id={`entrenador-${e.id}`} />
+                          ) : null}
+                        </>
+                      ) : null}
+                      <FormularioAccion
+                        accion={archivarEntrenador.bind(null, e.id, !archivado)}
+                        boton={archivado ? "Restaurar" : "Archivar"}
+                        enviando="Guardando…"
+                        variante="secundario"
+                        etiqueta={`${archivado ? "Restaurar" : "Archivar"} a ${e.nombre}`}
+                      />
+                    </details>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {puedeGestionar ? (
+          <details className="admin-details">
+            <summary>Nuevo entrenador</summary>
+            <FormularioAccion accion={crearEntrenador} boton="Agregar entrenador" enviando="Agregando…" etiqueta="Nuevo entrenador" limpiarAlGuardar>
+              <input type="hidden" name="id" value={randomUUID()} />
+              <div className="field">
+                <label htmlFor="entrenador-nombre">Nombre</label>
+                <input id="entrenador-nombre" name="nombre" required maxLength={maximoTexto} />
+              </div>
+            </FormularioAccion>
+          </details>
+        ) : null}
+      </section>
+
+      <section className="seccion" aria-labelledby="ubicaciones-titulo">
+        <h2 id="ubicaciones-titulo">Ubicaciones</h2>
+        {ubicaciones.length === 0 ? (
+          <p className="empty-note">Agrega los lugares donde entrena el equipo, con su enlace de mapa.</p>
+        ) : (
+          <ul className="filas" aria-label="Ubicaciones">
+            {ubicaciones.map((u) => {
+              const archivada = u.archivado_en !== null;
+              return (
+                <li key={u.id} className={archivada ? "fila is-archived" : "fila"}>
+                  <div className="fila-cuerpo">
+                    <strong>
+                      {u.nombre}
+                      {archivada ? <span className="status-tag">Archivada</span> : null}
+                    </strong>
+                    {u.enlace ? (
+                      <a className="enlace" href={u.enlace} target="_blank" rel="noopener noreferrer">
+                        Ver mapa
+                      </a>
+                    ) : (
+                      <span className="muted">Sin enlace de mapa</span>
+                    )}
+                  </div>
+                  {puedeGestionar ? (
+                    <FormularioAccion
+                      accion={archivarUbicacion.bind(null, u.id, !archivada)}
+                      boton={archivada ? "Restaurar" : "Archivar"}
+                      enviando="Guardando…"
+                      variante="secundario"
+                      etiqueta={`${archivada ? "Restaurar" : "Archivar"} ${u.nombre}`}
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {puedeGestionar ? (
+          <details className="admin-details">
+            <summary>Nueva ubicación</summary>
+            <FormularioAccion accion={crearUbicacion} boton="Agregar ubicación" enviando="Agregando…" etiqueta="Nueva ubicación" limpiarAlGuardar>
+              <input type="hidden" name="id" value={randomUUID()} />
+              <div className="field">
+                <label htmlFor="ubicacion-nombre">Nombre</label>
+                <input id="ubicacion-nombre" name="nombre" required maxLength={maximoTexto} />
+              </div>
+              <div className="field">
+                <label htmlFor="ubicacion-enlace">Enlace de mapa</label>
+                <input id="ubicacion-enlace" name="enlace" type="url" placeholder="https://maps.app.goo.gl/…" />
+              </div>
+            </FormularioAccion>
+          </details>
+        ) : null}
       </section>
     </main>
   );

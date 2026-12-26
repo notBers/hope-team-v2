@@ -5,7 +5,7 @@ import type { FiltrosFamilias } from "./listados";
 import { esUuid } from "./validacion";
 import { estaVigente } from "./vigencia";
 
-// Lecturas administrativas de familias, representantes e invitaciones con la
+// Lecturas administrativas de cuentas, representantes e invitaciones con la
 // sesión de la persona: RLS solo responde a la administración vigente.
 
 type Vigencia = { vigente_desde: string; revocado_en: string | null };
@@ -23,7 +23,7 @@ export type ResumenFamilia = { id: string; nombre: string; archivada: boolean; r
 
 type FamiliaFila = { id: string; nombre: string; archivado_en: string | null; familia_miembros: Vigencia[]; familia_alumnos: Vigencia[]; invitaciones: InvitacionFila[] };
 
-// Una página de familias filtrada en la base por su nombre visible, sin tildes ni
+// Una página de cuentas filtrada en la base por su nombre visible, sin tildes ni
 // mayúsculas. Orden por nombre con desempate por id.
 export async function buscarFamilias(supabase: SupabaseClient, filtros: FiltrosFamilias): Promise<Pagina<ResumenFamilia>> {
   const consulta = () => {
@@ -35,7 +35,7 @@ export async function buscarFamilias(supabase: SupabaseClient, filtros: FiltrosF
     for (const patron of patronesBusqueda(filtros.q)) c = c.ilike("busqueda", patron);
     return c.order("nombre").order("id");
   };
-  const pagina = await paginar<FamiliaFila>(consulta, filtros.pagina, "las familias");
+  const pagina = await paginar<FamiliaFila>(consulta, filtros.pagina, "las cuentas");
   return {
     total: pagina.total,
     filas: pagina.filas.map((f) => ({
@@ -76,7 +76,7 @@ export async function obtenerFamilia(supabase: SupabaseClient, id: string): Prom
       },
       { merge: false }
     >();
-  if (error) fallo("la familia", error);
+  if (error) fallo("la cuenta", error);
   if (!data) return null;
 
   const representantes = await supabase.rpc("admin_representantes_familia", { p_familia: id });

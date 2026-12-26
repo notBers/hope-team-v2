@@ -1,123 +1,171 @@
-import { maximoTexto } from "../../../../../modules/academia/admin/validacion";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cancelarInvitacion, corregirFamilia, invitarRepresentante } from "../../../../../modules/academia/admin/acciones";
+import { listarBicicletas, listarVouchersCuenta } from "../../../../../modules/academia/admin/datos";
 import { obtenerFamilia } from "../../../../../modules/academia/admin/familias";
 import { FormularioAccion } from "../../../../../modules/academia/admin/formulario-accion";
 import { FormularioInvitar } from "../../../../../modules/academia/admin/formulario-invitar";
-import { formatearFecha } from "../../../../../modules/academia/admin/vigencia";
-import { etiquetaInvitacion } from "../../../../../modules/cuenta/invitacion/validacion";
 import { leerRetorno } from "../../../../../modules/academia/admin/listados";
-import { exigirAdministrador } from "../../../../../modules/cuenta/sesion";
+import { maximoTexto } from "../../../../../modules/academia/admin/validacion";
+import { formatearFecha } from "../../../../../modules/academia/admin/vigencia";
+import { ListaBicicletas } from "../../../../../modules/academia/bicicletas";
+import { exigirArea } from "../../../../../modules/areas/areas";
+import { etiquetaInvitacion } from "../../../../../modules/cuenta/invitacion/validacion";
+import { textoEstado, type Estado } from "../../../../../modules/taller/estados";
 
-export const metadata: Metadata = { title: "Familia" };
+export const metadata: Metadata = { title: "Cuenta" };
 
-export default async function FamiliaAdminPage({ params, searchParams }: PageProps<"/admin/familias/[id]">) {
+export default async function CuentaAdminPage({ params, searchParams }: PageProps<"/admin/familias/[id]">) {
   const { id } = await params;
   const { volver } = await searchParams;
   const retorno = leerRetorno(typeof volver === "string" ? volver : undefined);
-  const { supabase } = await exigirAdministrador(`/admin/familias/${id}`);
-  const familia = await obtenerFamilia(supabase, id);
-  if (!familia) notFound();
+  const { supabase, area, puedeGestionar } = await exigirArea(`/admin/familias/${id}`);
+  const cuenta = await obtenerFamilia(supabase, id);
+  if (!cuenta) notFound();
+  const [bicicletas, vouchers] = await Promise.all([listarBicicletas(supabase, { familia: cuenta.id }), listarVouchersCuenta(supabase, cuenta.id)]);
+  const deportiva = area.modulos.includes("academia");
+  const taller = area.modulos.includes("taller");
+  const editable = puedeGestionar && !cuenta.archivada;
 
   return (
     <main className="shell admin-page">
       <Link className="back-link" href={retorno?.href ?? "/admin/familias"}>
-        {retorno?.texto ?? "Volver a familias"}
+        {retorno?.texto ?? "Volver a la lista"}
       </Link>
-      <h1>
-        {familia.nombre}
-        {familia.archivada ? <span className="status-tag">Archivada</span> : null}
-      </h1>
-      <p className="admin-lead">
-        {familia.alumnos.length === 1 ? "1 alumno vinculado" : `${familia.alumnos.length} alumnos vinculados`} ·{" "}
-        <Link href={`/admin/familias/${familia.id}/cuenta`}>Cuenta y cobros</Link> ·{" "}
-        <Link href={`/admin/pagos?estado=validado&familia=${familia.id}`}>Pagos de la familia</Link>
-      </p>
-
-      <div className="admin-sections">
-        {!familia.archivada && (
-          <section className="admin-card" aria-labelledby="nombre-titulo">
-            <h2 id="nombre-titulo">Nombre de la familia</h2>
-            <FormularioAccion accion={corregirFamilia.bind(null, familia.id)} boton="Guardar nombre" enviando="Guardando…" etiqueta="Corregir nombre">
-              <div className="field">
-                <label htmlFor="familia-nombre">Nombre</label>
-                <input id="familia-nombre" name="nombre" defaultValue={familia.nombre} required maxLength={maximoTexto} />
-              </div>
-            </FormularioAccion>
-          </section>
-        )}
-        <section className="admin-card" aria-labelledby="representantes-titulo">
-          <h2 id="representantes-titulo">Representantes</h2>
-          {familia.representantes.length === 0 ? (
-            <p className="admin-fact">Ningún representante tiene acceso todavía.</p>
-          ) : (
-            <ul className="admin-links" aria-label="Representantes">
-              {familia.representantes.map((r) => (
-                <li key={r.userId}>
-                  <div>
-                    <strong>{r.email}</strong>
-                    <span className="muted">{r.vigente ? `Con acceso desde ${formatearFecha(r.desde)}` : "Sin acceso"}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="admin-card" aria-labelledby="alumnos-titulo">
-          <h2 id="alumnos-titulo">Alumnos vinculados</h2>
-          {familia.alumnos.length === 0 ? (
-            <p className="admin-fact">Sin alumnos vinculados.</p>
-          ) : (
-            <ul className="admin-links" aria-label="Alumnos vinculados">
-              {familia.alumnos.map((a) => (
-                <li key={a.id}>
-                  <Link href={`/admin/alumnos/${a.id}`}>{a.nombre}</Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="admin-card admin-card-wide" aria-labelledby="invitaciones-titulo">
-          <h2 id="invitaciones-titulo">Invitaciones</h2>
-          {familia.archivada ? (
-            <p className="admin-fact">La familia está archivada. Restáurala para invitar representantes.</p>
-          ) : (
-            <FormularioInvitar accion={invitarRepresentante.bind(null, familia.id)} />
-          )}
-          {familia.invitaciones.length > 0 ? (
-            <ul className="admin-links invitation-list" aria-label="Historial de invitaciones">
-              {familia.invitaciones.map((i) => (
-                <li key={i.id}>
-                  <div>
-                    <strong>{i.email}</strong>
-                    <span className="muted">
-                      {etiquetaInvitacion[i.estado]} ·{" "}
-                      {i.estado === "usada" && i.usada_en
-                        ? `aceptada el ${formatearFecha(i.usada_en)}`
-                        : i.estado === "cancelada" && i.cancelada_en
-                          ? `cancelada el ${formatearFecha(i.cancelada_en)}`
-                          : `${i.estado === "caducada" ? "caducó" : "caduca"} el ${formatearFecha(i.caduca_en)}`}
-                    </span>
-                  </div>
-                  {i.estado === "vigente" ? (
-                    <FormularioAccion
-                      accion={cancelarInvitacion.bind(null, familia.id, i.id)}
-                      boton="Cancelar"
-                      enviando="Cancelando…"
-                      variante="secundario"
-                      etiqueta={`Cancelar invitación de ${i.email}`}
-                    />
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </section>
+      <div className="encabezado">
+        <h1>
+          {cuenta.nombre}
+          {cuenta.archivada ? <span className="status-tag">Archivada</span> : null}
+        </h1>
+        <div className="encabezado-acciones">
+          <Link className="secondary-action admin-button" href={`/admin/familias/${cuenta.id}/cuenta`}>
+            Cuenta y cobros
+          </Link>
+          <Link className="secondary-action admin-button" href={`/admin/pagos?estado=validado&familia=${cuenta.id}`}>
+            Pagos
+          </Link>
+        </div>
       </div>
+      {editable ? (
+        <details className="admin-details">
+          <summary>Corregir nombre</summary>
+          <FormularioAccion accion={corregirFamilia.bind(null, cuenta.id)} boton="Guardar nombre" enviando="Guardando…" etiqueta="Corregir nombre">
+            <div className="field">
+              <label htmlFor="cuenta-nombre">Nombre</label>
+              <input id="cuenta-nombre" name="nombre" defaultValue={cuenta.nombre} required maxLength={maximoTexto} />
+            </div>
+          </FormularioAccion>
+        </details>
+      ) : null}
+
+      <section className="seccion" aria-labelledby="contactos-titulo">
+        <h2 id="contactos-titulo">Contactos</h2>
+        {cuenta.representantes.length === 0 ? (
+          <p className="empty-note">Nadie tiene acceso a esta cuenta todavía.</p>
+        ) : (
+          <ul className="filas" aria-label="Contactos">
+            {cuenta.representantes.map((r) => (
+              <li key={r.userId} className="fila">
+                <div className="fila-cuerpo">
+                  <a className="enlace" href={`mailto:${r.email}`}>
+                    {r.email}
+                  </a>
+                  <span className="muted">{r.vigente ? `Con acceso desde ${formatearFecha(r.desde)}` : "Sin acceso"}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="seccion" aria-labelledby="alumnos-titulo">
+        <h2 id="alumnos-titulo">Alumnos</h2>
+        {cuenta.alumnos.length === 0 ? (
+          <p className="empty-note">Sin alumnos vinculados.</p>
+        ) : (
+          <ul className="filas" aria-label="Alumnos de la cuenta">
+            {cuenta.alumnos.map((a) => (
+              <li key={a.id} className="fila">
+                {deportiva ? (
+                  <Link className="enlace" href={`/admin/alumnos/${a.id}`}>
+                    {a.nombre}
+                  </Link>
+                ) : (
+                  <span>{a.nombre}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="seccion" aria-labelledby="bicicletas-titulo">
+        <h2 id="bicicletas-titulo">Bicicletas</h2>
+        <ListaBicicletas bicicletas={bicicletas} vacio="Sin bicicletas registradas." />
+      </section>
+
+      <section className="seccion" aria-labelledby="vouchers-titulo">
+        <h2 id="vouchers-titulo">Vouchers</h2>
+        {vouchers.length === 0 ? (
+          <p className="empty-note">Sin vouchers.</p>
+        ) : (
+          <ul className="filas" aria-label="Vouchers de la cuenta">
+            {vouchers.map((v) => (
+              <li key={v.id} className="fila">
+                <div className="fila-cuerpo">
+                  {taller ? (
+                    <Link className="enlace" href={`/admin/taller/${v.id}`}>
+                      V-{String(v.numero).padStart(6, "0")} · {v.titulo}
+                    </Link>
+                  ) : (
+                    <strong>
+                      V-{String(v.numero).padStart(6, "0")} · {v.titulo}
+                    </strong>
+                  )}
+                  <span className="muted">{textoEstado[v.estado as Estado] ?? v.estado}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="seccion" aria-labelledby="invitaciones-titulo">
+        <h2 id="invitaciones-titulo">Invitaciones</h2>
+        {cuenta.archivada ? <p className="muted">La cuenta está archivada: no admite invitaciones.</p> : null}
+        {editable ? <FormularioInvitar accion={invitarRepresentante.bind(null, cuenta.id)} /> : null}
+        {cuenta.invitaciones.length === 0 ? (
+          <p className="empty-note">Sin invitaciones.</p>
+        ) : (
+          <ul className="filas" aria-label="Historial de invitaciones">
+            {cuenta.invitaciones.map((i) => (
+              <li key={i.id} className="fila">
+                <div className="fila-cuerpo">
+                  <strong>{i.email}</strong>
+                  <span className="muted">
+                    {etiquetaInvitacion[i.estado]} ·{" "}
+                    {i.estado === "usada" && i.usada_en
+                      ? `aceptada el ${formatearFecha(i.usada_en)}`
+                      : i.estado === "cancelada" && i.cancelada_en
+                        ? `cancelada el ${formatearFecha(i.cancelada_en)}`
+                        : `${i.estado === "caducada" ? "caducó" : "caduca"} el ${formatearFecha(i.caduca_en)}`}
+                  </span>
+                </div>
+                {puedeGestionar && i.estado === "vigente" ? (
+                  <FormularioAccion
+                    accion={cancelarInvitacion.bind(null, cuenta.id, i.id)}
+                    boton="Cancelar invitación"
+                    enviando="Cancelando…"
+                    variante="secundario"
+                    etiqueta={`Cancelar invitación de ${i.email}`}
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }

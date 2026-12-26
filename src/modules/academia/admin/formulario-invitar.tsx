@@ -7,8 +7,8 @@ import { formatearFecha } from "./vigencia";
 type Accion = (previo: EstadoInvitar, form: FormData) => Promise<EstadoInvitar>;
 
 // Crea la invitación y muestra el enlace de un solo uso para copiarlo y
-// entregarlo al representante por el canal que use el club.
-export function FormularioInvitar({ accion }: { accion: Accion }) {
+// entregarlo por el canal que use el equipo.
+export function FormularioInvitar({ accion, etiqueta = "Correo de quien usará la cuenta", id = "invitar" }: { accion: Accion; etiqueta?: string; id?: string }) {
   const [estado, ejecutar, pendiente] = useActionState<EstadoInvitar, FormData>(accion, {});
   const [copiado, setCopiado] = useState<string | null>(null);
   const formulario = useRef<HTMLFormElement>(null);
@@ -29,10 +29,10 @@ export function FormularioInvitar({ accion }: { accion: Accion }) {
 
   return (
     <div className="admin-form">
-      <form ref={formulario} onSubmit={enviar} className="admin-inline" aria-label="Invitar representante" noValidate>
+      <form ref={formulario} onSubmit={enviar} className="admin-inline" aria-label="Crear invitación" noValidate>
         <div className="field field-grow">
-          <label htmlFor="invitar-email">Correo del representante</label>
-          <input id="invitar-email" name="email" type="email" autoComplete="off" required />
+          <label htmlFor={`${id}-email`}>{etiqueta}</label>
+          <input id={`${id}-email`} name="email" type="email" autoComplete="off" required />
         </div>
         <div className="admin-form-actions">
           <button type="submit" className="primary-action admin-button" disabled={pendiente}>
@@ -48,12 +48,12 @@ export function FormularioInvitar({ accion }: { accion: Accion }) {
       {estado.enlace && enlace && !pendiente ? (
         <div className="admin-notice invitation-link" role="status">
           <p>
-            Invitación para <strong>{estado.enlace.email}</strong>. Copia el enlace y entrégalo al representante. Sirve una sola vez, caduca el{" "}
+            Invitación para <strong>{estado.enlace.email}</strong>. Copia el enlace y entrégalo. Sirve una sola vez, caduca el{" "}
             {formatearFecha(estado.enlace.caduca)} y no se vuelve a mostrar.
           </p>
           <div className="field">
-            <label htmlFor="enlace-invitacion">Enlace de invitación</label>
-            <input id="enlace-invitacion" value={enlace} readOnly onFocus={(e) => e.currentTarget.select()} />
+            <label htmlFor={`${id}-enlace`}>Enlace de invitación</label>
+            <input id={`${id}-enlace`} value={enlace} readOnly onFocus={(e) => e.currentTarget.select()} />
           </div>
           <button
             type="button"

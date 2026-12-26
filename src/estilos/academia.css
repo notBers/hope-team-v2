@@ -1,0 +1,28 @@
+/* Alumnos, cuentas y organización: filas con separador y fichas por secciones. */
+.seccion { padding-block: 24px; border-top: 1px solid var(--linea); scroll-margin-top: 72px; }
+.seccion > h2 { margin-bottom: 14px; }
+.seccion > h3, .seccion h3 { margin: 20px 0 10px; }
+.filas { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--linea); }
+.fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 52px; padding: 10px 4px; border-bottom: 1px solid var(--linea); }
+.fila-cuerpo { display: grid; flex: 1 1 200px; min-width: 0; gap: 2px; overflow-wrap: anywhere; }
+.fila-cuerpo .muted { font-size: 14px; }
+.fila > details { flex-basis: 100%; margin: 0; }
+.fila.is-archived { opacity: 0.65; }
+.fila-inicial, .fila-foto { display: grid; place-items: center; flex: none; width: 36px; height: 44px; background: var(--s3); object-fit: cover; font-size: 13px; font-weight: 650; }
+.alumno-celda { display: inline-flex; align-items: center; gap: 12px; }
+.ficha-indice { position: sticky; top: 0; z-index: 5; background: var(--fondo); }
+.datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px 24px; margin: 0 0 16px; }
+.datos dt { color: var(--tenue); font-size: 13px; }
+.datos dd { margin: 0; overflow-wrap: anywhere; }
+.texto-libre { max-width: 68ch; white-space: pre-line; overflow-wrap: anywhere; }
+.cuenta-alta:not(:has(input[value="familia"]:checked)) .cuenta-si-familia { display: none; }
+.cuenta-alta:not(:has(input[value="existente"]:checked)) .cuenta-si-existente { display: none; }
+.cuenta-alta > .choice { display: flex; }
+.duracion { display: flex; gap: 6px; }
+.field .duracion input { width: 90px; }
+.field .duracion select { width: auto; }
+
+@media (max-width: 1000px) {
+  .ficha-indice { top: 56px; }
+  .seccion { scroll-margin-top: 120px; }
+}

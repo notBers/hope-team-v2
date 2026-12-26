@@ -6,24 +6,24 @@ const alumno = "b0000000-0000-4000-8000-0000000000a1";
 
 describe("filtros en la URL", () => {
   it("lee los filtros de alumnos y descarta valores desconocidos", () => {
-    expect(leerFiltrosAlumnos({ estado: "archivados", q: " Cárdenas ", categoria, pagina: "2" })).toEqual({
-      estado: "archivados",
+    expect(leerFiltrosAlumnos({ estado: "suspendido", q: " Cárdenas ", categoria, pagina: "2" })).toEqual({
+      estado: "suspendido",
       q: "Cárdenas",
       categoria,
       pagina: 2,
     });
-    expect(leerFiltrosAlumnos({ estado: "todos", categoria: "1 or 1=1", pagina: "x" })).toEqual({ estado: "activos", q: "", categoria: null, pagina: 1 });
+    expect(leerFiltrosAlumnos({ estado: "expulsado", categoria: "1 or 1=1", pagina: "x" })).toEqual({ estado: "activo", q: "", categoria: null, pagina: 1 });
     expect(leerFiltrosAlumnos({ q: ["uno", "dos"] }).q).toBe("uno");
   });
 
-  it("lee las bandejas de documentos y familias", () => {
+  it("lee las bandejas de documentos y cuentas", () => {
     expect(leerFiltrosDocumentos({ estado: "sustituida" }).estado).toBe("pendiente");
     expect(leerFiltrosDocumentos({ estado: "aprobada", tipo: categoria.toUpperCase() })).toMatchObject({ estado: "aprobada", tipo: categoria });
     expect(leerFiltrosFamilias({ q: "Pérez", pagina: "4" })).toEqual({ q: "Pérez", pagina: 4 });
   });
 
   it("escribe la ruta canónica", () => {
-    expect(rutaAlumnos({ estado: "activos", q: "", categoria: null, pagina: 1 })).toBe("/admin/alumnos");
+    expect(rutaAlumnos({ estado: "activo", q: "", categoria: null, pagina: 1 })).toBe("/admin/alumnos");
     expect(rutaAlumnos({ estado: "archivados", q: "ana", categoria, pagina: 3 })).toBe(`/admin/alumnos?estado=archivados&q=ana&categoria=${categoria}&pagina=3`);
     expect(rutaDocumentos({ estado: "pendiente", q: "", tipo: null, pagina: 1 })).toBe("/admin/documentos");
   });
@@ -44,7 +44,7 @@ describe("regreso desde una ficha", () => {
   });
 
   it("reescribe los filtros y descarta anclas o parámetros extraños", () => {
-    expect(leerRetorno("/admin/familias?q=paz&pagina=0&otro=1#<script>")).toEqual({ href: "/admin/familias?q=paz", texto: "Volver a familias" });
+    expect(leerRetorno("/admin/familias?q=paz&pagina=0&otro=1#<script>")).toEqual({ href: "/admin/familias?q=paz", texto: "Volver a cuentas" });
   });
 
   it("rechaza destinos que no son un listado administrativo", () => {

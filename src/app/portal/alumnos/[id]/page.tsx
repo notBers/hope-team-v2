@@ -3,14 +3,28 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { type Alumno, listarAlumnosVinculados, obtenerAlumnoVinculado, obtenerResumenAlumno } from "../../../../modules/academia/alumnos";
+import { guardarDatosDeMiAlumno } from "../../../../modules/academia/admin/acciones";
+import { CamposMedicos, CamposPersonales } from "../../../../modules/academia/admin/campos";
+import { listarBicicletas } from "../../../../modules/academia/admin/datos";
+import { FormularioAccion } from "../../../../modules/academia/admin/formulario-accion";
+import {
+  type Alumno,
+  listarAlumnosVinculados,
+  obtenerAlumnoVinculado,
+  obtenerResumenAlumno,
+  textoEstadoAlumno,
+  tonoEstadoAlumno,
+} from "../../../../modules/academia/alumnos";
+import { ListaBicicletas } from "../../../../modules/academia/bicicletas";
+import { obtenerDatosPersonales } from "../../../../modules/academia/datos-personales";
 import { exigirSesionFamiliar } from "../../../../modules/cuenta/sesion";
 import { fichasDelAlumno, listarDocumentosFamilia, listarTiposDocumento } from "../../../../modules/documentos/datos";
-import { describirResumenBreve, etiquetaEstado, resumirDocumentos } from "../../../../modules/documentos/estado";
-import { obtenerFotoVigente } from "../../../../modules/fotos/datos";
+import { ListaDocumentos } from "../../../../modules/documentos/lista-cuenta";
+import { obtenerFotoVigente, type FotoVigente } from "../../../../modules/fotos/datos";
 import { FotoAlumno } from "../../../../modules/fotos/foto-alumno";
+import { TarjetaFoto } from "../../../../modules/fotos/tarjeta-foto";
 
-export const metadata: Metadata = { title: "Alumno" };
+export const metadata: Metadata = { title: "Perfil" };
 
 export default async function AlumnoPage({ params }: PageProps<"/portal/alumnos/[id]">) {
   const { id } = await params;
@@ -19,19 +33,22 @@ export default async function AlumnoPage({ params }: PageProps<"/portal/alumnos/
   const alumno = await obtenerAlumnoVinculado(supabase, id);
   if (!alumno) notFound();
 
-  const nombre = `${alumno.nombres} ${alumno.apellidos}`;
   const foto = await obtenerFotoVigente(supabase, alumno.id);
 
   return (
-    <main className="shell dashboard">
-      <Link className="back-link" href="/portal/inicio">
-        Volver al inicio
-      </Link>
+    <main className="shell admin-page">
       <section className="welcome ficha-encabezado" aria-labelledby="student-title">
         <FotoAlumno foto={foto} nombres={alumno.nombres} apellidos={alumno.apellidos} tamano="grande" />
         <div>
-          <h1 id="student-title">{nombre}</h1>
-          <p>{alumno.categoria}</p>
+          <h1 id="student-title">
+            {alumno.nombres} {alumno.apellidos}
+          </h1>
+          <p>
+            {alumno.matricula} · {alumno.categoria}{" "}
+            <span className="estado-tag" data-tono={tonoEstadoAlumno[alumno.estado]}>
+              {textoEstadoAlumno[alumno.estado]}
+            </span>
+          </p>
         </div>
       </section>
 
@@ -42,27 +59,25 @@ export default async function AlumnoPage({ params }: PageProps<"/portal/alumnos/
           </p>
         }
       >
-        <DetalleAlumno supabase={supabase} alumno={alumno} />
+        <DetalleAlumno supabase={supabase} alumno={alumno} foto={foto} />
       </Suspense>
     </main>
   );
 }
 
-// Grupo, planes y documentos se consultan después de confirmar el vínculo:
-// un alumno ajeno responde 404 antes de que empiece la carga.
-async function DetalleAlumno({ supabase, alumno }: { supabase: SupabaseClient; alumno: Alumno }) {
-  const [resumen, alumnos, tipos, documentos] = await Promise.all([
+// El resto se consulta después de confirmar el vínculo: un alumno ajeno
+// responde 404 antes de que empiece la carga.
+async function DetalleAlumno({ supabase, alumno, foto }: { supabase: SupabaseClient; alumno: Alumno; foto: FotoVigente | null }) {
+  const [resumen, alumnos, datos, tipos, documentos, bicicletas] = await Promise.all([
     obtenerResumenAlumno(supabase, alumno.id),
     listarAlumnosVinculados(supabase),
+    obtenerDatosPersonales(supabase, alumno.id),
     listarTiposDocumento(supabase),
     listarDocumentosFamilia(supabase, alumno.id),
+    listarBicicletas(supabase, { alumno: alumno.id }),
   ]);
   // El vínculo pudo revocarse entre las dos lecturas: se responde como ajeno.
   if (!resumen) notFound();
-
-  const nombre = `${alumno.nombres} ${alumno.apellidos}`;
-  const fichas = fichasDelAlumno(tipos, documentos, alumno.id);
-  const estados = fichas.map((f) => f.vigente?.estado ?? null);
 
   return (
     <>
@@ -75,49 +90,46 @@ async function DetalleAlumno({ supabase, alumno }: { supabase: SupabaseClient; a
           ))}
         </nav>
       ) : null}
-      <dl className="receipt-data ficha-datos" aria-label={`Datos de ${nombre}`}>
-        <div>
-          <dt>Grupo</dt>
-          <dd>{resumen.grupo ?? "Sin grupo asignado"}</dd>
-        </div>
-        <div>
-          <dt>{resumen.planes.length > 1 ? "Planes" : "Plan"}</dt>
-          <dd>{resumen.planes.length > 0 ? resumen.planes.join(" · ") : "Sin plan asignado"}</dd>
-        </div>
-      </dl>
+      <p className="muted">
+        {resumen.planes.length > 0 ? `${resumen.planes.length > 1 ? "Planes" : "Plan"}: ${resumen.planes.join(" · ")}` : "Sin plan asignado"} ·{" "}
+        <Link className="enlace" href={`/portal/pagos#alumno-${alumno.id}`}>
+          Pagos
+        </Link>{" "}
+        ·{" "}
+        <Link className="enlace" href="/portal/calendario">
+          Calendario
+        </Link>
+      </p>
 
-      <section className="admin-card ficha-seccion" aria-labelledby="ficha-documentos">
-        <h2 id="ficha-documentos">Documentos</h2>
-        <p className="summary-support">{describirResumenBreve(resumirDocumentos(estados))}</p>
-        {fichas.length > 0 ? (
-          <ul className="ficha-estados" aria-label={`Estado de los documentos de ${alumno.nombres}`}>
-            {fichas.map(({ tipo, vigente }) => (
-              <li key={tipo.id}>
-                <span>{tipo.nombre}</span>
-                <span className={`estado-tag estado-${vigente?.estado ?? "falta"}`}>{vigente ? etiquetaEstado[vigente.estado] : "Por subir"}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+      <section className="seccion" aria-labelledby="ficha-datos">
+        <h2 id="ficha-datos">Datos y emergencia</h2>
+        <FormularioAccion accion={guardarDatosDeMiAlumno.bind(null, alumno.id)} boton="Guardar datos" enviando="Guardando…" etiqueta="Datos del alumno">
+          <CamposPersonales valores={datos} />
+          {/* La base guarda el conjunto completo: ambos grupos van en el mismo formulario. */}
+          <details className="admin-details">
+            <summary>Expediente médico</summary>
+            <p className="field-help">Acceso restringido: solo tu cuenta y el área deportiva.</p>
+            <CamposMedicos valores={datos} />
+          </details>
+        </FormularioAccion>
       </section>
 
-      <nav className="admin-card ficha-seccion" aria-labelledby="ficha-tramites">
-        <h2 id="ficha-tramites">Trámites</h2>
-        <div className="card-actions">
-          <Link className="secondary-action card-action" href={`/portal/documentos?alumno=${alumno.id}`}>
-            Documentos
-          </Link>
-          <Link className="secondary-action card-action" href={`/portal/pagos#alumno-${alumno.id}`}>
-            Pagos
-          </Link>
-          <Link className="secondary-action card-action" href="/portal/calendario">
-            Calendario
-          </Link>
-          <Link className="secondary-action card-action" href={`/portal/asistencia#alumno-${alumno.id}`}>
-            Asistencia
-          </Link>
-        </div>
-      </nav>
+      <section className="seccion" aria-labelledby="ficha-foto">
+        <h2 id="ficha-foto" className="sr-only">
+          Foto
+        </h2>
+        <TarjetaFoto alumno={alumno} foto={foto} />
+      </section>
+
+      <section className="seccion" aria-labelledby="ficha-documentos">
+        <h2 id="ficha-documentos">Documentos</h2>
+        <ListaDocumentos alumno={alumno} fichas={fichasDelAlumno(tipos, documentos, alumno.id)} />
+      </section>
+
+      <section className="seccion" aria-labelledby="ficha-bicicletas">
+        <h2 id="ficha-bicicletas">Bicicletas</h2>
+        <ListaBicicletas bicicletas={bicicletas} vacio="Sin bicicletas registradas." />
+      </section>
     </>
   );
 }

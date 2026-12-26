@@ -6,7 +6,7 @@ import { PanelFoto } from "./panel-foto";
 
 type Props = { alumno: { id: string; nombres: string; apellidos: string }; foto: FotoVigente | null };
 
-// Tarjeta «Foto de perfil» de Documentos: la familia la carga, la sustituye o
+// «Foto de perfil» de la ficha y de Documentos: la cuenta la carga, la sustituye o
 // la retira. El cambio es directo y se ve en las fichas familiar y administrativa.
 export function TarjetaFoto({ alumno, foto }: Props) {
   return (
@@ -18,7 +18,7 @@ export function TarjetaFoto({ alumno, foto }: Props) {
       <div className="foto-card-cuerpo">
         <FotoAlumno foto={foto} nombres={alumno.nombres} apellidos={alumno.apellidos} tamano="grande" />
         <div>
-          {foto ? <p className="muted">Guardada el {formatearFecha(foto.subida_en)}. Solo tu familia y la administración del club pueden verla.</p> : null}
+          {foto ? <p className="muted">Guardada el {formatearFecha(foto.subida_en)}. Solo tu cuenta y el equipo pueden verla.</p> : null}
           <PanelFoto
             guardar={guardarFoto.bind(null, alumno.id)}
             retirar={retirarFotoFamilia.bind(null, alumno.id)}

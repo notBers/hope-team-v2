@@ -1,11 +1,11 @@
 import { formatMxn } from "../../../shared/format-mxn";
+import { textoEstadoAlumno } from "../alumnos";
 import { describirPeriodo, numeroRecibo } from "../../finanzas/cobros/saldos";
 import { describirValor, formatearDia, textoTipoBeneficio, type BeneficioValor } from "../../finanzas/planes/vigencia";
 
 // Texto legible para cada entrada del registro de cambios de un alumno.
 type Nombres = {
   familias: Map<string, string>;
-  grupos: Map<string, string>;
   categorias: Map<string, string>;
   tipos?: Map<string, string>;
   planes?: Map<string, string>;
@@ -46,7 +46,7 @@ function texto(valor: unknown): string | null {
 }
 
 export function describirCambio(accion: string, detalle: Record<string, unknown>, nombres: Nombres): string {
-  const familia = nombres.familias.get(texto(detalle.familia_id) ?? "") ?? "una familia";
+  const familia = nombres.familias.get(texto(detalle.familia_id) ?? "") ?? "una cuenta";
   const plan = nombres.planes?.get(texto(detalle.plan_id) ?? "") ?? "un plan";
   switch (accion) {
     case "crear":
@@ -69,19 +69,18 @@ export function describirCambio(accion: string, detalle: Record<string, unknown>
       return `Vínculo con ${familia}`;
     case "desvincular_familia":
       return `Fin del vínculo con ${familia}`;
-    case "matricular":
-      return "Matrícula en la sede";
-    case "asignar_grupo": {
-      const hasta = nombres.grupos.get(texto(detalle.hasta) ?? "") ?? "otro grupo";
-      const desde = texto(detalle.desde);
-      return desde ? `Cambio de grupo: ${nombres.grupos.get(desde) ?? "otro grupo"} → ${hasta}` : `Asignación al grupo ${hasta}`;
+    case "cambiar_estado": {
+      const estado = (v: unknown) => textoEstadoAlumno[v as keyof typeof textoEstadoAlumno] ?? "Sin estado";
+      return `Estado: ${estado(detalle.antes)} → ${estado(detalle.despues)}${motivo(detalle)}`;
     }
+    case "actualizar_datos":
+      return "Datos personales o médicos actualizados";
     case "subir_foto":
-      return "Foto de perfil cargada por la familia";
+      return "Foto de perfil cargada por la cuenta";
     case "sustituir_foto":
-      return "Foto de perfil sustituida por la familia";
+      return "Foto de perfil sustituida por la cuenta";
     case "retirar_foto":
-      return detalle.por === "administración" ? `Foto de perfil retirada por la administración${motivo(detalle)}` : "Foto de perfil retirada por la familia";
+      return detalle.por === "administración" ? `Foto de perfil retirada por la administración${motivo(detalle)}` : "Foto de perfil retirada por la cuenta";
     case "subir_documento":
     case "sustituir_documento":
     case "aprobar_documento":

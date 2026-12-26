@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { FormularioAccion } from "../../../../modules/academia/admin/formulario-accion";
 import { conRetorno, leerFiltrosDocumentos, rutaDocumentos, type FiltrosDocumentos } from "../../../../modules/academia/admin/listados";
 import { formatearFecha } from "../../../../modules/academia/admin/vigencia";
-import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../modules/areas/areas";
 import { revisarDocumento } from "../../../../modules/documentos/acciones";
 import { formatearTamano } from "../../../../modules/documentos/archivo";
 import { buscarEnBandeja, listarTiposDocumento } from "../../../../modules/documentos/datos";
@@ -21,7 +21,7 @@ const bandejas = [
 ] as const;
 
 export default async function DocumentosAdminPage({ searchParams }: PageProps<"/admin/documentos">) {
-  const { supabase } = await exigirAdministrador("/admin/documentos");
+  const { supabase, puedeGestionar } = await exigirArea("/admin/documentos", "academia");
   const parametros = await searchParams;
   const filtros = leerFiltrosDocumentos(parametros);
   if (!esConsultaCanonica(parametros, rutaDocumentos(filtros))) redirect(rutaDocumentos(filtros));
@@ -35,7 +35,7 @@ export default async function DocumentosAdminPage({ searchParams }: PageProps<"/
   return (
     <main className="shell admin-page">
       <h1>Documentos</h1>
-      <p className="admin-lead">Al pedir una corrección, la familia ve tu observación y puede subir un archivo nuevo.</p>
+      <p className="admin-lead">Al pedir una corrección, la cuenta ve tu observación y puede subir un archivo nuevo.</p>
       <nav className="admin-tabs" aria-label="Estado de los documentos">
         {bandejas.map((b) => (
           <Link key={b.estado} href={ruta({ estado: b.estado, pagina: 1 })} aria-current={b.estado === bandeja.estado ? "page" : undefined}>
@@ -80,7 +80,7 @@ export default async function DocumentosAdminPage({ searchParams }: PageProps<"/
                     <strong>Corrección pedida:</strong> {v.observacion}
                   </p>
                 ) : null}
-                {v.estado === "pendiente" ? (
+                {v.estado === "pendiente" && puedeGestionar ? (
                   <div className="document-review">
                     <FormularioAccion accion={revisarDocumento.bind(null, v.id, true)} boton="Aprobar" enviando="Aprobando…" etiqueta={`Aprobar ${v.tipo} de ${alumno}`} />
                     <FormularioAccion
@@ -91,7 +91,7 @@ export default async function DocumentosAdminPage({ searchParams }: PageProps<"/
                       etiqueta={`Pedir corrección de ${v.tipo} de ${alumno}`}
                     >
                       <div className="field">
-                        <label htmlFor={`observacion-${v.id}`}>Qué debe corregir la familia</label>
+                        <label htmlFor={`observacion-${v.id}`}>Qué debe corregir la cuenta</label>
                         <textarea id={`observacion-${v.id}`} name="observacion" rows={2} maxLength={500} required />
                       </div>
                     </FormularioAccion>

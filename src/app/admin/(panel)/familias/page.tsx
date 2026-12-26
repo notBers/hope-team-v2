@@ -3,61 +3,66 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { buscarFamilias } from "../../../../modules/academia/admin/familias";
 import { conRetorno, leerFiltrosFamilias, rutaFamilias } from "../../../../modules/academia/admin/listados";
-import { exigirAdministrador } from "../../../../modules/cuenta/sesion";
+import { exigirArea } from "../../../../modules/areas/areas";
 import { FormularioBusqueda, Paginacion, ResumenResultados } from "../../../../shared/listado";
 import { esConsultaCanonica, totalPaginas } from "../../../../shared/listados";
 import { VolverAFila } from "../../../../shared/volver-a-fila";
 
-export const metadata: Metadata = { title: "Familias" };
+export const metadata: Metadata = { title: "Cuentas" };
 
-export default async function FamiliasAdminPage({ searchParams }: PageProps<"/admin/familias">) {
-  const { supabase } = await exigirAdministrador("/admin/familias");
+export default async function CuentasAdminPage({ searchParams }: PageProps<"/admin/familias">) {
+  const { supabase, area, puedeGestionar } = await exigirArea("/admin/familias");
   const parametros = await searchParams;
   const filtros = leerFiltrosFamilias(parametros);
   if (!esConsultaCanonica(parametros, rutaFamilias(filtros))) redirect(rutaFamilias(filtros));
-  const { filas: familias, total } = await buscarFamilias(supabase, filtros);
-  if (familias.length === 0 && total > 0) redirect(rutaFamilias({ ...filtros, pagina: totalPaginas(total) }));
+  const { filas: cuentas, total } = await buscarFamilias(supabase, filtros);
+  if (cuentas.length === 0 && total > 0) redirect(rutaFamilias({ ...filtros, pagina: totalPaginas(total) }));
   const actual = rutaFamilias(filtros);
+  const titulo = area.modulos.includes("academia") ? "Cuentas" : "Clientes";
 
   return (
     <main className="shell admin-page">
-      <div className="admin-heading">
-        <h1>Familias</h1>
-        <Link className="primary-action admin-button" href="/admin/familias/nueva">
-          Nueva familia
-        </Link>
+      <div className="encabezado">
+        <h1>{titulo}</h1>
+        {puedeGestionar ? (
+          <div className="encabezado-acciones">
+            <Link className="primary-action admin-button" href="/admin/familias/nueva">
+              Nueva cuenta
+            </Link>
+          </div>
+        ) : null}
       </div>
-      <FormularioBusqueda key={actual} ruta="/admin/familias" etiqueta="Buscar por nombre de familia" q={filtros.q} restablecer={filtros.q ? "/admin/familias" : null} />
-      <ResumenResultados total={total} pagina={filtros.pagina} unidad={["familia", "familias"]} />
-      {familias.length === 0 ? (
-        <p className="empty-note">{filtros.q ? "Ninguna familia coincide con la búsqueda." : "Todavía no hay familias."}</p>
+      <FormularioBusqueda key={actual} ruta="/admin/familias" etiqueta="Buscar por nombre de la cuenta" q={filtros.q} restablecer={filtros.q ? "/admin/familias" : null} />
+      <ResumenResultados total={total} pagina={filtros.pagina} unidad={["cuenta", "cuentas"]} />
+      {cuentas.length === 0 ? (
+        <p className="empty-note">{filtros.q ? "Ninguna cuenta coincide con la búsqueda." : "Todavía no hay cuentas."}</p>
       ) : (
         <table className="admin-table">
-          <caption className="sr-only">Familias</caption>
+          <caption className="sr-only">{titulo}</caption>
           <thead>
             <tr>
-              <th scope="col">Familia</th>
-              <th scope="col">Representantes</th>
+              <th scope="col">Cuenta</th>
+              <th scope="col">Contactos</th>
               <th scope="col">Alumnos</th>
               <th scope="col">Invitaciones pendientes</th>
             </tr>
           </thead>
           <tbody>
-            {familias.map((f) => (
-              <tr key={f.id} id={`familia-${f.id}`}>
+            {cuentas.map((c) => (
+              <tr key={c.id} id={`familia-${c.id}`}>
                 <th scope="row">
-                  <Link href={conRetorno(`/admin/familias/${f.id}`, actual, `familia-${f.id}`)}>{f.nombre}</Link>
-                  {f.archivada ? <span className="status-tag">Archivada</span> : null}
+                  <Link href={conRetorno(`/admin/familias/${c.id}`, actual, `familia-${c.id}`)}>{c.nombre}</Link>
+                  {c.archivada ? <span className="status-tag">Archivada</span> : null}
                 </th>
-                <td data-etiqueta="Representantes">{f.representantes}</td>
-                <td data-etiqueta="Alumnos">{f.alumnos}</td>
-                <td data-etiqueta="Invitaciones pendientes">{f.invitacionesPendientes}</td>
+                <td data-etiqueta="Contactos">{c.representantes}</td>
+                <td data-etiqueta="Alumnos">{c.alumnos}</td>
+                <td data-etiqueta="Invitaciones pendientes">{c.invitacionesPendientes}</td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
-      <Paginacion pagina={filtros.pagina} total={total} enlace={(pagina) => rutaFamilias({ ...filtros, pagina })} etiqueta="Páginas de familias" />
+      <Paginacion pagina={filtros.pagina} total={total} enlace={(pagina) => rutaFamilias({ ...filtros, pagina })} etiqueta="Páginas de cuentas" />
       <VolverAFila />
     </main>
   );

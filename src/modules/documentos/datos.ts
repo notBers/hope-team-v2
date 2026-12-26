@@ -3,7 +3,7 @@ import { paginar, patronesBusqueda, type Pagina } from "../../shared/listados";
 import type { FiltrosDocumentos } from "../academia/admin/listados";
 import type { EstadoVersion } from "./estado";
 
-// Lecturas con la sesión de quien consulta: RLS devuelve a la familia solo los
+// Lecturas con la sesión de quien consulta: RLS devuelve a la cuenta solo los
 // documentos de sus alumnos vigentes y a la administración todos.
 
 export type TipoDocumento = { id: string; nombre: string };

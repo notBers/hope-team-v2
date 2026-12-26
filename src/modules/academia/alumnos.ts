@@ -1,10 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type Alumno = { id: string; nombres: string; apellidos: string; categoria: string };
+export type Alumno = { id: string; nombres: string; apellidos: string; categoria: string; matricula: string; estado: EstadoAlumno };
+export type EstadoAlumno = "activo" | "suspendido" | "baja";
 
-// La categoría es una referencia estable; la familia ve su nombre vigente.
-const columnas = "id, nombres, apellidos, categoria:categorias(nombre)";
-type Fila = { id: string; nombres: string; apellidos: string; categoria: { nombre: string } | null };
+export const textoEstadoAlumno: Record<EstadoAlumno, string> = { activo: "Activo", suspendido: "Suspendido", baja: "Baja" };
+export const tonoEstadoAlumno: Record<EstadoAlumno, "ok" | "alerta" | "peligro"> = { activo: "ok", suspendido: "alerta", baja: "peligro" };
+
+// La categoría es una referencia estable; la cuenta ve su nombre vigente.
+const columnas = "id, nombres, apellidos, matricula, estado, categoria:categorias(nombre)";
+type Fila = Omit<Alumno, "categoria"> & { categoria: { nombre: string } | null };
 
 function aAlumno({ categoria, ...alumno }: Fila): Alumno {
   return { ...alumno, categoria: categoria?.nombre ?? "" };
@@ -15,7 +19,7 @@ export function esIdValido(id: string): boolean {
   return uuid.test(id);
 }
 
-// Las consultas usan la sesión de la familia: RLS decide qué filas existen para ella.
+// Las consultas usan la sesión de la cuenta: RLS decide qué filas existen para ella.
 export async function listarAlumnosVinculados(supabase: SupabaseClient): Promise<Alumno[]> {
   const { data, error } = await supabase.from("alumnos").select(columnas).order("nombres").overrideTypes<Fila[], { merge: false }>();
   if (error) throw new Error(`No se pudieron cargar los alumnos: ${error.message}`);
@@ -24,32 +28,26 @@ export async function listarAlumnosVinculados(supabase: SupabaseClient): Promise
 
 export async function obtenerAlumnoVinculado(supabase: SupabaseClient, id: string): Promise<Alumno | null> {
   if (!esIdValido(id)) return null;
-  const { data, error } = await supabase
-    .from("alumnos")
-    .select(columnas)
-    .eq("id", id)
-    .maybeSingle()
-    .overrideTypes<Fila, { merge: false }>();
+  const { data, error } = await supabase.from("alumnos").select(columnas).eq("id", id).maybeSingle().overrideTypes<Fila, { merge: false }>();
   if (error) throw new Error(`No se pudo cargar el alumno: ${error.message}`);
   return data ? aAlumno(data) : null;
 }
 
 export async function obtenerNombreFamilia(supabase: SupabaseClient): Promise<string | null> {
   const { data, error } = await supabase.from("familias").select("nombre").order("nombre").limit(1).maybeSingle();
-  if (error) throw new Error(`No se pudo cargar la familia: ${error.message}`);
+  if (error) throw new Error(`No se pudo cargar la cuenta: ${error.message}`);
   return data?.nombre ?? null;
 }
 
-export type ResumenAlumno = { grupo: string | null; planes: string[] };
+export type ResumenAlumnoCuenta = { categoria: string; matricula: string; estado: EstadoAlumno; planes: string[] };
 
-// Grupo actual y nombres de los planes del alumno, sin importes. La función
-// comprueba el vínculo vigente con la sesión de la familia.
-export async function obtenerResumenAlumno(supabase: SupabaseClient, id: string): Promise<ResumenAlumno | null> {
+// Categoría, matrícula y nombres de los planes, sin importes. La función comprueba el vínculo vigente.
+export async function obtenerResumenAlumno(supabase: SupabaseClient, id: string): Promise<ResumenAlumnoCuenta | null> {
   if (!esIdValido(id)) return null;
   const { data, error } = await supabase
     .rpc("familia_ficha_alumno", { p_alumno: id })
     .maybeSingle()
-    .overrideTypes<{ grupo: string | null; planes: string[] | null }, { merge: false }>();
+    .overrideTypes<Omit<ResumenAlumnoCuenta, "planes"> & { planes: string[] | null }, { merge: false }>();
   if (error) throw new Error(`No se pudo cargar la ficha del alumno: ${error.message}`);
-  return data ? { grupo: data.grupo, planes: data.planes ?? [] } : null;
+  return data ? { ...data, planes: data.planes ?? [] } : null;
 }

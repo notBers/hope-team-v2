@@ -7,7 +7,7 @@ export const etiquetaEstado: Record<EstadoVersion, string> = {
   sustituida: "Sustituido",
 };
 
-// La familia puede subir o sustituir mientras no esté aprobado.
+// La cuenta puede subir o sustituir mientras no esté aprobado.
 export function admiteSubida(estado: EstadoVersion | null): boolean {
   return estado === null || estado === "pendiente" || estado === "observada";
 }

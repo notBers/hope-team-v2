@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createPrivilegedSupabaseClient } from "../../shared/supabase/privileged";
 import { createSupabaseServerClient } from "../../shared/supabase/server";
 import type { EstadoFormulario } from "../academia/admin/acciones";
+import { exigirAdministrador } from "../cuenta/sesion";
 import { esUuid, limpiarTexto, mensajeDeError } from "../academia/admin/validacion";
 import { leerRecorte, procesarFoto } from "./imagen";
 import { bucketFotos, rutaFoto } from "./reglas";
@@ -77,7 +78,7 @@ export async function retirarFotoAdmin(alumnoId: string, _previo: EstadoFormular
   const motivo = limpiarTexto(form.get("motivo"));
   if (!motivo) return error("Escribe el motivo del retiro.");
   if (motivo.length > 300) return error("Usa como máximo 300 caracteres en el motivo.");
-  const supabase = await createSupabaseServerClient();
+  const { supabase } = await exigirAdministrador(`/admin/alumnos/${alumnoId}`);
   const { data: ruta, error: fallo } = await supabase.rpc("admin_retirar_foto", { p_alumno: alumnoId, p_motivo: motivo });
   if (fallo) return error(mensajeDeError(fallo));
   await eliminarObjeto(ruta);

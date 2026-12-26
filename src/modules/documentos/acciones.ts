@@ -6,6 +6,7 @@ import { createPrivilegedSupabaseClient } from "../../shared/supabase/privileged
 import { createSupabaseServerClient } from "../../shared/supabase/server";
 import type { EstadoFormulario } from "../academia/admin/acciones";
 import { esUuid, limpiarTexto, mensajeDeError } from "../academia/admin/validacion";
+import { exigirAdministrador } from "../cuenta/sesion";
 import { bucketDocumentos, leerArchivo, rutaArchivo } from "./archivo";
 
 function error(mensaje: string): EstadoFormulario {
@@ -43,18 +44,19 @@ export async function subirDocumento(alumnoId: string, tipoId: string, _previo: 
 
   revalidatePath("/portal/documentos");
   revalidatePath("/portal/inicio");
-  return { ok: "Documento recibido. La administración lo revisará.", vez: Date.now() };
+  revalidatePath(`/portal/alumnos/${alumnoId}`);
+  return { ok: "Documento recibido. El equipo lo revisará.", vez: Date.now() };
 }
 
 export async function revisarDocumento(versionId: string, aprobar: boolean, _previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
   if (!esUuid(versionId)) return error("El documento no es válido.");
   const observacion = aprobar ? null : limpiarTexto(form.get("observacion"));
-  if (!aprobar && !observacion) return error("Escribe qué debe corregir la familia.");
+  if (!aprobar && !observacion) return error("Escribe qué debe corregir la cuenta.");
   if (observacion && observacion.length > 500) return error("Usa como máximo 500 caracteres en la observación.");
 
-  const supabase = await createSupabaseServerClient();
+  const { supabase } = await exigirAdministrador("/admin/documentos");
   const { error: fallo } = await supabase.rpc("admin_revisar_documento", { p_version: versionId, p_aprobar: aprobar, p_observacion: observacion });
   if (fallo) return error(mensajeDeError(fallo));
   revalidatePath("/admin/documentos");
-  return { ok: aprobar ? "Documento aprobado." : "Corrección pedida a la familia.", vez: Date.now() };
+  return { ok: aprobar ? "Documento aprobado." : "Corrección pedida a la cuenta.", vez: Date.now() };
 }

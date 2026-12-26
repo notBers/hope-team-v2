@@ -3,11 +3,14 @@ import { leerFiltrosMovimientos, leerFiltrosPagos, rutaCaja, rutaPagos } from ".
 import { familiaDeRutaCuenta, leerFiltrosCobros, leerFiltrosCuenta, rutaCobros, rutaCuentaFamilia } from "../../finanzas/cobros/listado-cobros";
 import { esUuid } from "./validacion";
 
-// Filtros de los listados administrativos de alumnos, familias y documentos.
+// Filtros de los listados administrativos de alumnos, cuentas y documentos.
 // Se leen de la URL, se validan y se vuelven a escribir en forma canónica,
 // de modo que los enlaces con estado y el regreso desde una ficha usan solo valores conocidos.
 
-export type FiltrosAlumnos = { estado: "activos" | "archivados"; q: string; categoria: string | null; pagina: number };
+export const estadosLista = ["activo", "suspendido", "baja", "todos", "archivados"] as const;
+export type EstadoLista = (typeof estadosLista)[number];
+
+export type FiltrosAlumnos = { estado: EstadoLista; q: string; categoria: string | null; pagina: number };
 export type FiltrosFamilias = { q: string; pagina: number };
 export type EstadoBandeja = "pendiente" | "observada" | "aprobada";
 export type FiltrosDocumentos = { estado: EstadoBandeja; q: string; tipo: string | null; pagina: number };
@@ -19,8 +22,9 @@ function uuidOpcional(texto: string | undefined) {
 }
 
 export function leerFiltrosAlumnos(p: ParametrosUrl): FiltrosAlumnos {
+  const estado = valor(p, "estado");
   return {
-    estado: valor(p, "estado") === "archivados" ? "archivados" : "activos",
+    estado: estadosLista.find((e) => e === estado) ?? "activo",
     q: leerBusqueda(valor(p, "q")),
     categoria: uuidOpcional(valor(p, "categoria")),
     pagina: leerPagina(valor(p, "pagina")),
@@ -28,12 +32,7 @@ export function leerFiltrosAlumnos(p: ParametrosUrl): FiltrosAlumnos {
 }
 
 export function rutaAlumnos(f: FiltrosAlumnos): string {
-  return construirRuta("/admin/alumnos", {
-    estado: f.estado === "archivados" ? "archivados" : null,
-    q: f.q,
-    categoria: f.categoria,
-    pagina: f.pagina,
-  });
+  return construirRuta("/admin/alumnos", { estado: f.estado === "activo" ? null : f.estado, q: f.q, categoria: f.categoria, pagina: f.pagina });
 }
 
 export function leerFiltrosFamilias(p: ParametrosUrl): FiltrosFamilias {
@@ -67,7 +66,7 @@ const anclaValida = /^#(alumno|familia|documento|pago|movimiento|cargo|pedido)-[
 
 const listados = {
   "/admin/alumnos": { texto: "Volver a alumnos", ruta: (p: ParametrosUrl) => rutaAlumnos(leerFiltrosAlumnos(p)) },
-  "/admin/familias": { texto: "Volver a familias", ruta: (p: ParametrosUrl) => rutaFamilias(leerFiltrosFamilias(p)) },
+  "/admin/familias": { texto: "Volver a cuentas", ruta: (p: ParametrosUrl) => rutaFamilias(leerFiltrosFamilias(p)) },
   "/admin/documentos": { texto: "Volver a documentos", ruta: (p: ParametrosUrl) => rutaDocumentos(leerFiltrosDocumentos(p)) },
   "/admin/pagos": { texto: "Volver a pagos", ruta: (p: ParametrosUrl) => rutaPagos(leerFiltrosPagos(p)) },
   "/admin/caja-bancos": { texto: "Volver a caja y bancos", ruta: (p: ParametrosUrl) => rutaCaja(leerFiltrosMovimientos(p)) },
@@ -86,7 +85,7 @@ export function leerRetorno(texto: string | undefined): { href: string; texto: s
   }
   if (url.origin !== "http://local.invalid") return null;
   const ancla = anclaValida.test(url.hash) ? url.hash : "";
-  // La cuenta de una familia es una ruta con identificador: se reescribe igual.
+  // La cuenta es una ruta con identificador: se reescribe igual.
   const familia = familiaDeRutaCuenta(url.pathname);
   if (familia) return { href: `${rutaCuentaFamilia(leerFiltrosCuenta(familia, Object.fromEntries(url.searchParams)))}${ancla}`, texto: "Volver a la cuenta" };
   if (!(url.pathname in listados)) return null;

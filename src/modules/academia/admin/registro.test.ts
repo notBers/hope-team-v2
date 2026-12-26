@@ -3,29 +3,24 @@ import { describirCambio } from "./registro";
 
 const nombres = {
   familias: new Map([["f1", "Familia Carrera"]]),
-  grupos: new Map([
-    ["g1", "Sub 12 A"],
-    ["g2", "Sub 12 B"],
-  ]),
   categorias: new Map([
-    ["c1", "Sub 12 masculino"],
-    ["c2", "Sub 14 masculino"],
+    ["c1", "Selección A"],
+    ["c2", "Selección B"],
   ]),
 };
 
 describe("registro de cambios", () => {
   it("describe la carga, la sustitución y el retiro de la foto con su motivo", () => {
-    expect(describirCambio("subir_foto", {}, nombres)).toBe("Foto de perfil cargada por la familia");
-    expect(describirCambio("sustituir_foto", {}, nombres)).toBe("Foto de perfil sustituida por la familia");
-    expect(describirCambio("retirar_foto", { por: "familia", motivo: null }, nombres)).toBe("Foto de perfil retirada por la familia");
-    expect(describirCambio("retirar_foto", { por: "administración", motivo: "Pedido de la familia" }, nombres)).toBe(
-      "Foto de perfil retirada por la administración. Motivo: Pedido de la familia",
+    expect(describirCambio("subir_foto", {}, nombres)).toBe("Foto de perfil cargada por la cuenta");
+    expect(describirCambio("sustituir_foto", {}, nombres)).toBe("Foto de perfil sustituida por la cuenta");
+    expect(describirCambio("retirar_foto", { por: "familia", motivo: null }, nombres)).toBe("Foto de perfil retirada por la cuenta");
+    expect(describirCambio("retirar_foto", { por: "administración", motivo: "Pedido de la cuenta" }, nombres)).toBe(
+      "Foto de perfil retirada por la administración. Motivo: Pedido de la cuenta",
     );
   });
 
-  it("describe el cambio de grupo con origen y destino", () => {
-    expect(describirCambio("asignar_grupo", { desde: "g1", hasta: "g2" }, nombres)).toBe("Cambio de grupo: Sub 12 A → Sub 12 B");
-    expect(describirCambio("asignar_grupo", { desde: null, hasta: "g1" }, nombres)).toBe("Asignación al grupo Sub 12 A");
+  it("describe el cambio de estado con su motivo", () => {
+    expect(describirCambio("cambiar_estado", { antes: "activo", despues: "suspendido", motivo: "Lesión" }, nombres)).toBe("Estado: Activo → Suspendido. Motivo: Lesión");
   });
 
   it("describe correcciones de nombre y categoría", () => {
@@ -38,12 +33,12 @@ describe("registro de cambios", () => {
         },
         nombres,
       ),
-    ).toBe("Corrección de nombre: Emilia Carrera → Emilia Sofía Carrera; categoría: Sub 12 masculino → Sub 14 masculino");
+    ).toBe("Corrección de nombre: Emilia Carrera → Emilia Sofía Carrera; categoría: Selección A → Selección B");
   });
 
-  it("nombra la familia del vínculo", () => {
+  it("nombra la cuenta del vínculo", () => {
     expect(describirCambio("vincular_familia", { familia_id: "f1" }, nombres)).toBe("Vínculo con Familia Carrera");
-    expect(describirCambio("desvincular_familia", { familia_id: "otra" }, nombres)).toBe("Fin del vínculo con una familia");
+    expect(describirCambio("desvincular_familia", { familia_id: "otra" }, nombres)).toBe("Fin del vínculo con una cuenta");
   });
 });
 

@@ -14,8 +14,8 @@ export default function ErrorAlumno({ retry }: { error: unknown; retry: () => vo
         <button type="button" className="secondary-action card-action" onClick={() => retry()}>
           Reintentar
         </button>
-        <Link className="secondary-action card-action" href="/portal/inicio">
-          Volver al inicio
+        <Link className="secondary-action card-action" href="/portal/alumnos">
+          Volver a perfil
         </Link>
       </div>
     </main>
