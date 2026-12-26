@@ -623,7 +623,8 @@ begin
   end if;
   select * into v_previa from public.devoluciones where clave_operacion = p_clave;
   if found then
-    if (v_previa.pago_id, v_previa.importe_centavos, v_previa.motivo) is distinct from (p_pago, p_importe_centavos, v_motivo) then
+    if (v_previa.pago_id, v_previa.importe_centavos, v_previa.motivo, v_previa.fecha) is distinct from (p_pago, p_importe_centavos, v_motivo, p_fecha)
+      or (select cuenta_id from public.movimientos_financieros where id = v_previa.movimiento_id) is distinct from p_cuenta then
       perform privado.clave_reutilizada();
     end if;
     return v_previa.id;

@@ -377,14 +377,16 @@ begin
   if v_cargo is null or v_anterior.total_centavos <> v_p.total_centavos then
     if v_cargo is not null then
       v_liberado := privado.liberar_cargo(v_cargo, 'Cambio de presupuesto del voucher ' || v.numero, p_actor, p_clave);
-      update public.vouchers set cargo_id = null where id = v.id;
+      -- Las restricciones exigen cargo en un trabajo aprobado y la anulación exige soltarlo antes:
+      -- dentro de la transacción pasa por «cotizado» y la actualización final repone su estado.
+      update public.vouchers set estado = 'cotizado', cargo_id = null where id = v.id;
       update public.cargos set anulado_en = now(), anulado_por = p_actor, motivo_anulacion = 'Cambio de presupuesto del voucher ' || v.numero where id = v_cargo;
     end if;
     v_cargo := privado.cargo_de_cuenta(v.area_id, 'taller', v.familia_id, left('Taller · Voucher ' || v.numero || ' · ' || v.titulo, 120), v_p.total_centavos,
       privado.hoy() + (select dias_vencimiento_taller from public.taller_configuracion), 'Presupuesto ' || v_p.numero || ' aprobado', v.id, null, p_actor, md5(p_clave::text || ':cargo')::uuid);
   end if;
   update public.voucher_presupuestos set estado = 'aprobado', respondido_por = p_actor, respondido_en = now(), motivo_respuesta = p_nota, clave_respuesta = p_clave where id = p_presupuesto;
-  update public.vouchers set estado = case when estado = 'cotizado' then 'aprobado' else estado end, cargo_id = v_cargo, version = version + 1, actualizado_en = now() where id = v.id;
+  update public.vouchers set estado = case when v.estado = 'cotizado' then 'aprobado' else v.estado end, cargo_id = v_cargo, version = version + 1, actualizado_en = now() where id = v.id;
   perform privado.evento_voucher(v.id, 'presupuesto', case when v.estado = 'cotizado' then v.estado end, case when v.estado = 'cotizado' then 'aprobado' end,
     'Presupuesto aprobado por ' || privado.mxn(v_p.total_centavos) || coalesce('. ' || p_nota, ''), true, p_actor);
   perform privado.registrar('voucher', v.id, v.alumno_id, 'aprobar_presupuesto', jsonb_build_object('presupuesto_id', p_presupuesto, 'total_centavos', v_p.total_centavos,
