@@ -3,7 +3,7 @@
 #   pila.sh iniciar | detener | reset [--sin-datos] | sql <archivo> | psql | prueba [archivos]
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
-export PILA_DIR="${PILA_DIR:-/home/claude/tools/stack}"
+export PILA_DIR="${PILA_DIR:-$([ -d /home/claude/tools/stack ] && echo /home/claude/tools/stack || echo "$HOME/.pila-hope")}"
 PG="$PILA_DIR/node_modules/@embedded-postgres/linux-x64/native"
 export LD_LIBRARY_PATH="$PG/lib" PGPASSWORD=postgres
 export DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
