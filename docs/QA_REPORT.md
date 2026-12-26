@@ -10,6 +10,8 @@ Todo se ejecutó en local. Lo que depende del sitio publicado está marcado como
 | Lint, tipos y compilación | Sin errores |
 | axe, WCAG 2.1 A y AA, unas 90 pantallas a 1366 px | 0 infracciones; 227 contrastes no decidibles en las 60 pantallas de la segunda corrida |
 | Instalación completa de la base por la ruta del despliegue | Correcta en una base local vacía |
+| GitHub Actions (lint, tipos, unitarias, pgTAP, compilación y navegador) | Correcta en `main`, corrida 51919637260 |
+| Lectura y escritura cruzadas por la API REST con siete sesiones (sin cuenta, Tata, Ursu, entrenador, dos mecánicos, rider) | Ningún registro ajeno; ninguna escritura directa |
 | Sitio publicado | **Pendiente** |
 
 La línea base de Leones pasaba 2030 comprobaciones antes de transformarla.
@@ -30,5 +32,4 @@ Ronda 1: 1366 y 390 px, todas las rutas principales por rol. Ronda 2: las mismas
 
 ## Límites
 - La API local imita a Supabase; las lecturas anidadas deben repetirse contra el proyecto alojado.
-- El flujo de GitHub Actions se simuló en local; su primera corrida real se ve en la pestaña Actions.
 - No hubo prueba de carga ni revisión con lector de pantalla.
