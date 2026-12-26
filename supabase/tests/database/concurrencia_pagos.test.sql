@@ -31,8 +31,8 @@ begin
 end;
 $$;
 
--- Familia con un alumno, plan de USD 60 desde enero, cargos de enero y
--- febrero y un pago validado de USD 100. Carrera es su representante.
+-- Familia con un alumno, plan de MXN 60 desde enero, cargos de enero y
+-- febrero y un pago validado de MXN 100. Carrera es su representante.
 create function pg_temp.preparar() returns void language plpgsql as $$
 begin
   perform pg_temp.limpiar();
@@ -40,11 +40,11 @@ begin
     insert into public.familias (id, nombre) values ('97000000-0000-4000-8000-0000000000f1', 'Familia Concurrencia');
     insert into public.familia_miembros (familia_id, user_id) values ('97000000-0000-4000-8000-0000000000f1', 'c0000000-0000-4000-8000-000000000002');
     insert into public.alumnos (id, nombres, apellidos, categoria_id)
-    select '97000000-0000-4000-8000-0000000000a1', 'Concurrencia', 'Pagos', id from public.categorias where nombre = 'Sub 12 masculino';
+    select '97000000-0000-4000-8000-0000000000a1', 'Concurrencia', 'Pagos', id from public.categorias where nombre = 'Prueba Juvenil';
     insert into public.familia_alumnos (familia_id, alumno_id) values ('97000000-0000-4000-8000-0000000000f1', '97000000-0000-4000-8000-0000000000a1');
-    insert into public.matriculas (id, alumno_id, sede_id)
-    select '97000000-0000-4000-8000-0000000000e1', '97000000-0000-4000-8000-0000000000a1', id from public.sedes where nombre = 'Puembo';
-    insert into public.planes (id, nombre, tipo, periodicidad) values ('97000000-0000-4000-8000-0000000000b1', 'Plan de concurrencia de pagos', 'mensualidad', 'mensual');
+    insert into public.matriculas (id, alumno_id)
+    select '97000000-0000-4000-8000-0000000000e1', '97000000-0000-4000-8000-0000000000a1';
+    insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('97000000-0000-4000-8000-0000000000b1', 'Plan de concurrencia de pagos', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
     insert into public.tarifas (plan_id, importe_centavos, vigente_desde) values ('97000000-0000-4000-8000-0000000000b1', 6000, '2026-01-01');
     insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
     values ('97000000-0000-4000-8000-0000000000c1', '97000000-0000-4000-8000-0000000000e1', '97000000-0000-4000-8000-0000000000b1', '2026-01-01');
@@ -83,7 +83,7 @@ select extensions.dblink_connect(c, format('host=%s port=%s dbname=postgres user
 from unnest(array['limpieza', 'a', 'b']) as c;
 -- Desde T027 D estas dos funciones son internas. Las sesiones de la prueba
 -- las llaman directamente: se concede el permiso confirmado y se retira al final.
-select extensions.dblink_exec('limpieza', $sql$grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) to authenticated$sql$);
+select extensions.dblink_exec('limpieza', $sql$grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated$sql$);
 select extensions.dblink_exec(c, $sql$set role authenticated; set request.jwt.claims = '{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}'$sql$)
 from unnest(array['a', 'b']) as c;
 
@@ -128,7 +128,7 @@ select extensions.dblink_exec('b', 'commit');
 select results_eq(
   $$select count(*)::int, sum(importe_centavos)::int from public.aplicaciones_pago where pago_id = pg_temp.pago('97000000-0000-4000-8000-000000000201')$$,
   $$values (1, 6000)$$,
-  'el doble clic deja una sola aplicación de USD 60'
+  'el doble clic deja una sola aplicación de MXN 60'
 );
 
 -- Escenario 3: el mismo crédito aplicado a dos cargos a la vez con claves distintas.
@@ -142,7 +142,7 @@ select pg_sleep(0.3);
 select is(extensions.dblink_is_busy('b'), 1, 'la aplicación al segundo cargo espera a la primera');
 select extensions.dblink_exec('a', 'commit');
 select is_empty($$select * from extensions.dblink_get_result('b', false) as r (x uuid)$$, 'la segunda aplicación no termina con éxito');
-select matches(extensions.dblink_error_message('b'), 'El pago solo tiene USD 40.00 disponibles', 'la segunda aplicación ve los USD 40 restantes');
+select matches(extensions.dblink_error_message('b'), 'El pago solo tiene $40.00 disponibles', 'la segunda aplicación ve los MXN 40 restantes');
 select * from extensions.dblink_get_result('b', false) as r (x uuid);
 select extensions.dblink_exec('b', 'commit');
 select is(pg_temp.sobreaplicado(), 0, 'el crédito no se aplica dos veces');
@@ -194,10 +194,10 @@ $sql$);
 select extensions.dblink_exec(c, 'begin') from unnest(array['a', 'b']) as c;
 select * from extensions.dblink('a', $sql$select pago_id, nuevo from public.familia_registrar_comprobante('c0000000-0000-4000-8000-000000000002',
   '97000000-0000-4000-8000-0000000000f1', '97000000-0000-4000-8000-0000000000f1/97000000-0000-4000-8000-000000000501.pdf', 'a.pdf', 4000, '2026-01-05', null,
-  '97000000-0000-4000-8000-000000000601', repeat('a', 64))$sql$) as r (x uuid, nuevo boolean);
+  '97000000-0000-4000-8000-000000000601', repeat('a', 64), '0a000000-0000-4000-8000-000000000001')$sql$) as r (x uuid, nuevo boolean);
 select extensions.dblink_send_query('b', $sql$select pago_id, nuevo from public.familia_registrar_comprobante('c0000000-0000-4000-8000-000000000002',
   '97000000-0000-4000-8000-0000000000f1', '97000000-0000-4000-8000-0000000000f1/97000000-0000-4000-8000-000000000502.pdf', 'a.pdf', 4000, '2026-01-05', null,
-  '97000000-0000-4000-8000-000000000601', repeat('a', 64))$sql$);
+  '97000000-0000-4000-8000-000000000601', repeat('a', 64), '0a000000-0000-4000-8000-000000000001')$sql$);
 select pg_sleep(0.3);
 select is(extensions.dblink_is_busy('b'), 1, 'el segundo comprobante espera al primero');
 select extensions.dblink_exec('a', 'commit');
@@ -214,6 +214,6 @@ select is((select count(*)::int from public.pagos where clave_operacion = '97000
 select pg_temp.limpiar();
 select is((select count(*)::int from public.familias where id = '97000000-0000-4000-8000-0000000000f1'), 0, 'la prueba no deja datos');
 
-select extensions.dblink_exec('limpieza', $sql$revoke execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) from authenticated$sql$);
+select extensions.dblink_exec('limpieza', $sql$revoke execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) from authenticated$sql$);
 select * from finish();
 rollback;

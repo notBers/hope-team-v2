@@ -329,6 +329,14 @@ begin
   if not found or privado.estado_invitacion(v_inv) <> 'vigente' then
     raise exception 'La invitación no existe o ya no está vigente.' using errcode = 'P0001';
   end if;
+  -- Las invitaciones de personal solo las cancela quien podría haberlas creado.
+  if v_inv.personal is not null then
+    if v_inv.personal ->> 'rol' = 'administrador' then
+      perform privado.exigir_general();
+    else
+      perform privado.exigir_modulo(case when v_inv.personal ->> 'rol' = 'mecanico' then 'taller' else 'academia' end);
+    end if;
+  end if;
   update public.invitaciones set cancelada_en = now() where id = p_invitacion;
   perform privado.registrar('invitacion', p_invitacion, null, 'cancelar_invitacion',
     jsonb_build_object('familia_id', v_inv.familia_id, 'email', v_inv.email), v_actor);

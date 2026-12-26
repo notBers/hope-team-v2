@@ -3,7 +3,7 @@ begin;
 -- Desde T027 D estas dos funciones son internas (las componen admin_cobrar y
 -- admin_cerrar_comprobante). La prueba las ejercita directamente con un permiso
 -- que se deshace con la transacción.
-grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) to authenticated;
+grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated;
 create extension if not exists pgtap with schema extensions;
 select plan(43);
 
@@ -35,17 +35,17 @@ select pg_temp.guardar('a', public.admin_registrar_pago('20200000-0000-4000-8000
   '20200000-0000-4000-8000-000000000001')::text);
 select throws_ok(
   $$select public.admin_registrar_pago('20200000-0000-4000-8000-0000000000f1', 6000, '2026-11-02', 'transferencia', 'TRF-0042', '20200000-0000-4000-8000-000000000002')$$,
-  'LFC01', 'Hay un pago parecido de esta familia. Revisa si es el mismo abono antes de continuar.',
+  'HTM01', 'Hay un pago parecido de esta familia. Revisa si es el mismo abono antes de continuar.',
   'el mismo abono con otra clave ya no crea un segundo pago validado'
 );
 select is(pg_temp.pagos('20200000-0000-4000-8000-0000000000f1'), 1, 'después del intento queda un solo pago');
 select throws_ok(
   $$select public.admin_registrar_pago('20200000-0000-4000-8000-0000000000f1', 6000, '2026-11-05', 'transferencia', 'trf 0042', '20200000-0000-4000-8000-000000000003')$$,
-  'LFC01', null, 'la referencia se compara normalizada aunque cambie la fecha'
+  'HTM01', null, 'la referencia se compara normalizada aunque cambie la fecha'
 );
 select throws_ok(
   $$select public.admin_registrar_pago('20200000-0000-4000-8000-0000000000f1', 6000, '2026-11-02', 'transferencia', null, '20200000-0000-4000-8000-000000000004')$$,
-  'LFC01', null, 'una transferencia sin referencia del mismo día e importe también se detiene'
+  'HTM01', null, 'una transferencia sin referencia del mismo día e importe también se detiene'
 );
 select is(public.admin_registrar_pago('20200000-0000-4000-8000-0000000000f1', 6000, '2026-11-02', 'transferencia', 'TRF-0042',
   '20200000-0000-4000-8000-000000000001'), pg_temp.id('a'), 'el reintento con la misma clave devuelve el mismo pago sin pedir motivo');
@@ -84,7 +84,7 @@ select lives_ok(
 -- Confirmación motivada de un pago distinto.
 select throws_ok(
   $$select public.admin_registrar_pago('20200000-0000-4000-8000-0000000000f1', 6000, '2026-11-02', 'transferencia', 'TRF-0042', '20200000-0000-4000-8000-000000000020', '   ')$$,
-  'LFC01', null, 'un motivo en blanco no confirma'
+  'HTM01', null, 'un motivo en blanco no confirma'
 );
 select throws_ok(
   format($$select public.admin_registrar_pago('20200000-0000-4000-8000-0000000000f1', 6000, '2026-11-02', 'transferencia', 'TRF-0042', '20200000-0000-4000-8000-000000000020', %L)$$, repeat('x', 301)),
@@ -115,19 +115,19 @@ select is(
 
 -- ─── Comprobante que la administración ya registró ─────────────────────────
 insert into public.pagos (id, familia_id, origen, medio, importe_declarado_centavos, fecha_pago, referencia, estado,
-  ruta, nombre_original, huella_archivo, tipo_mime, tamano_bytes, registrado_por, clave_operacion) values
+  ruta, nombre_original, huella_archivo, tipo_mime, tamano_bytes, registrado_por, clave_operacion, area_id) values
   ('20200000-0000-4000-8000-0000000000c1', '20200000-0000-4000-8000-0000000000f1', 'familia', 'transferencia', 6000, '2026-11-02', 'TRF 0042', 'en_revision',
-   '20200000-0000-4000-8000-0000000000f1/c1.pdf', 'c1.pdf', repeat('c', 64), 'application/pdf', 1000, 'c0000000-0000-4000-8000-000000000002', gen_random_uuid()),
+   '20200000-0000-4000-8000-0000000000f1/c1.pdf', 'c1.pdf', repeat('c', 64), 'application/pdf', 1000, 'c0000000-0000-4000-8000-000000000002', gen_random_uuid(), '0a000000-0000-4000-8000-000000000001'),
   ('20200000-0000-4000-8000-0000000000c2', '20200000-0000-4000-8000-0000000000f1', 'familia', 'transferencia', 3100, '2026-11-20', 'NUEVA-1', 'en_revision',
-   '20200000-0000-4000-8000-0000000000f1/c2.pdf', 'c2.pdf', repeat('d', 64), 'application/pdf', 1000, 'c0000000-0000-4000-8000-000000000002', gen_random_uuid()),
+   '20200000-0000-4000-8000-0000000000f1/c2.pdf', 'c2.pdf', repeat('d', 64), 'application/pdf', 1000, 'c0000000-0000-4000-8000-000000000002', gen_random_uuid(), '0a000000-0000-4000-8000-000000000001'),
   ('20200000-0000-4000-8000-0000000000c3', '20200000-0000-4000-8000-0000000000f1', 'familia', 'transferencia', 3100, '2026-11-21', 'OTRA-2', 'en_revision',
-   '20200000-0000-4000-8000-0000000000f1/c3.pdf', 'c3.pdf', repeat('d', 64), 'application/pdf', 1000, 'c0000000-0000-4000-8000-000000000002', gen_random_uuid());
+   '20200000-0000-4000-8000-0000000000f1/c3.pdf', 'c3.pdf', repeat('d', 64), 'application/pdf', 1000, 'c0000000-0000-4000-8000-000000000002', gen_random_uuid(), '0a000000-0000-4000-8000-000000000001');
 
 set local role authenticated;
 select pg_temp.como('d0000000-0000-4000-8000-000000000001');
 select throws_ok(
   $$select public.admin_validar_pago('20200000-0000-4000-8000-0000000000c1', 6000)$$,
-  'LFC01', null, 'validar un comprobante de un abono ya registrado pide confirmación'
+  'HTM01', null, 'validar un comprobante de un abono ya registrado pide confirmación'
 );
 select is((select estado from public.pagos where id = '20200000-0000-4000-8000-0000000000c1'), 'en_revision', 'el comprobante sigue en revisión');
 select lives_ok(
@@ -138,7 +138,7 @@ select lives_ok($$select public.admin_validar_pago('20200000-0000-4000-8000-0000
   'un comprobante sin coincidencias se valida como antes');
 select throws_ok(
   $$select public.admin_validar_pago('20200000-0000-4000-8000-0000000000c3', 3100)$$,
-  'LFC01', null, 'el mismo archivo enviado otra vez se detecta aunque cambien fecha y referencia'
+  'HTM01', null, 'el mismo archivo enviado otra vez se detecta aunque cambien fecha y referencia'
 );
 select lives_ok(
   $$select public.admin_validar_pago('20200000-0000-4000-8000-0000000000c3', 3100, 'La familia usó la misma plantilla de comprobante para dos abonos.')$$,
@@ -152,9 +152,9 @@ select is(public.admin_validar_pago('20200000-0000-4000-8000-0000000000c3', 3100
 reset role;
 -- Un duplicado histórico, anterior a esta regla, sin confirmación.
 insert into public.pagos (id, familia_id, origen, medio, importe_declarado_centavos, importe_centavos, fecha_pago, referencia, estado,
-  registrado_por, revisado_por, revisado_en, recibo_numero, clave_operacion) values
+  registrado_por, revisado_por, revisado_en, recibo_numero, clave_operacion, area_id) values
   ('20200000-0000-4000-8000-0000000000d1', '20200000-0000-4000-8000-0000000000f2', 'administracion', 'transferencia', 6000, 6000, '2026-11-02', 'trf.0042', 'validado',
-   'd0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', now(), 990001, gen_random_uuid());
+   'd0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', now(), 990001, gen_random_uuid(), '0a000000-0000-4000-8000-000000000001');
 set local role authenticated;
 select pg_temp.como('d0000000-0000-4000-8000-000000000001');
 select set_eq(

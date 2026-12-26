@@ -15,16 +15,16 @@ select ('9e270000-0000-4000-8000-0000000000a' || n)::uuid, (array['Mateo', 'Luc�
 from generate_series(1, 2) n;
 insert into public.familia_alumnos (familia_id, alumno_id, vigente_desde)
 select '9e270000-0000-4000-8000-0000000000f1', ('9e270000-0000-4000-8000-0000000000a' || n)::uuid, '2026-01-01' from generate_series(1, 2) n;
-insert into public.planes (id, nombre, tipo, periodicidad) values ('9e270000-0000-4000-8000-0000000000b1', 'Plan Pausa', 'mensualidad', 'mensual');
-insert into public.matriculas (id, alumno_id, sede_id, fecha_alta)
-select ('9e270000-0000-4000-8000-0000000000c' || n)::uuid, ('9e270000-0000-4000-8000-0000000000a' || n)::uuid, (select id from public.sedes limit 1), '2026-01-01'
+insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('9e270000-0000-4000-8000-0000000000b1', 'Plan Pausa', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
+insert into public.matriculas (id, alumno_id, fecha_alta)
+select ('9e270000-0000-4000-8000-0000000000c' || n)::uuid, ('9e270000-0000-4000-8000-0000000000a' || n)::uuid, '2026-01-01'
 from generate_series(1, 2) n;
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
 select ('9e270000-0000-4000-8000-0000000000d' || n)::uuid, ('9e270000-0000-4000-8000-0000000000c' || n)::uuid, '9e270000-0000-4000-8000-0000000000b1', '2026-01-01'
 from generate_series(1, 2) n;
-insert into public.cargos (id, matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el,
+insert into public.cargos (area_id, id, matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el,
   modo, motivo_importe, importe_centavos, emitido_por, clave_operacion)
-select ('9e270000-0000-4000-8000-0000000000e' || n)::uuid, ('9e270000-0000-4000-8000-0000000000c' || n)::uuid,
+select '0a000000-0000-4000-8000-000000000001'::uuid, ('9e270000-0000-4000-8000-0000000000e' || n)::uuid, ('9e270000-0000-4000-8000-0000000000c' || n)::uuid,
   ('9e270000-0000-4000-8000-0000000000a' || n)::uuid, ('9e270000-0000-4000-8000-0000000000d' || n)::uuid,
   '9e270000-0000-4000-8000-0000000000b1', 'Plan Pausa', '2030-06-01', '2030-06-30', '2030-06-20',
   'manual', 'Dato ficticio', 6000, 'd0000000-0000-4000-8000-000000000001', gen_random_uuid()
@@ -40,9 +40,9 @@ values
     'fecha:2030-06-17', '2030-06-17 13:00+00', '2030-06-17 13:00+00', '2030-06-18 13:00+00', '{"tipo":"texto","texto":"x"}', '{}');
 
 -- Recordatorio del portal (T010) en cola para el mes.
-insert into public.envios (id, clave, tipo, familia_id, periodo, creado_por)
+insert into public.envios (id, clave, tipo, familia_id, periodo, creado_por, area_id)
 values ('9e270000-0000-4000-8000-000000000201', 'recordatorio:pausa', 'recordatorio', '9e270000-0000-4000-8000-0000000000f1',
-  '2030-06-01', 'd0000000-0000-4000-8000-000000000001');
+  '2030-06-01', 'd0000000-0000-4000-8000-000000000001', '0a000000-0000-4000-8000-000000000001');
 create function pg_temp.vista() returns integer language sql as $$
   select pendiente_centavos from public.admin_vista_previa_recordatorios() where familia_id = '9e270000-0000-4000-8000-0000000000f1'
 $$;
@@ -83,8 +83,8 @@ select is(pg_temp.en_pausa('9e270000-0000-4000-8000-0000000000e1'), true, 'pausa
 select is(pg_temp.en_pausa('9e270000-0000-4000-8000-0000000000e2'), false, 'pausar: el de Lucía, sin propuesta, sí');
 select is(pg_temp.motivo('9e270000-0000-4000-8000-000000000101'), 'esperar', 'pausar: el recordatorio del cargo en revisión espera en la cola');
 select is(pg_temp.motivo('9e270000-0000-4000-8000-000000000102'), null, 'pausar: el de fecha sale porque queda Lucía por pagar');
-select is(pg_temp.vista(), 6000, 'pausar: el recordatorio del portal reclama solo los USD 60 de Lucía');
-select ok(pg_temp.texto() like '%USD 60.00%', 'pausar: y su texto también');
+select is(pg_temp.vista(), 6000, 'pausar: el recordatorio del portal reclama solo los MXN 60 de Lucía');
+select ok(pg_temp.texto() like '%MXN 60.00%', 'pausar: y su texto también');
 
 -- Configuración alternativa de D037: recordar aunque haya revisión.
 update privado.politicas_cobro set pausar_reclamos = false;

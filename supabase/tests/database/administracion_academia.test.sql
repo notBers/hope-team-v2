@@ -1,7 +1,7 @@
 -- T003: permisos y reglas de la administración de academia.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(58);
+select plan(57);
 
 -- Identificadores de supabase/seed.sql.
 create temporary table ids (clave text primary key, valor uuid) on commit drop;
@@ -13,10 +13,9 @@ insert into ids values
   ('fam_benitez', 'b0000000-0000-4000-8000-0000000000f1'),
   ('fam_carrera', 'c0000000-0000-4000-8000-0000000000f1'),
   ('mateo', 'a0000000-0000-4000-8000-0000000000a1'),
-  ('grupo_12a', 'e0000000-0000-4000-8000-000000000002'),
-  ('grupo_12b', 'e0000000-0000-4000-8000-000000000003');
-insert into ids select 'sub12m', id from public.categorias where nombre = 'Sub 12 masculino';
-insert into ids select 'sub14m', id from public.categorias where nombre = 'Sub 14 masculino';
+  ('juvenil_b', 'e0000000-0000-4000-8000-000000000003');
+insert into ids select 'sub12m', id from public.categorias where nombre = 'Prueba Juvenil';
+insert into ids select 'sub14m', id from public.categorias where nombre = 'Prueba Elite';
 grant select on ids to anon, authenticated;
 
 -- Totales vistos sin RLS, para que la prueba no dependa de datos creados por otros recorridos.
@@ -28,20 +27,18 @@ grant select on totales to authenticated;
 
 -- Estructura inicial.
 select is(
-  (select count(*)::int from public.categorias where nombre in ('Sub 10 masculino', 'Sub 10 femenino', 'Sub 11 masculino',
-    'Sub 11 femenino', 'Sub 12 masculino', 'Sub 12 femenino', 'Sub 13 masculino', 'Sub 14 masculino', 'Sub 14 femenino',
-    'Sub 15 masculino', 'Sub 17 masculino')),
-  11, 'la migración crea las once categorías confirmadas'
+  (select count(*)::int from public.categorias where nombre in ('Selección A', 'Selección B', 'Selección C')),
+  3, 'la migración crea las tres categorías documentadas'
 );
-select is((select count(*)::int from public.sedes), 1, 'una sola sede');
-select ok((select nombre from public.sedes) = 'Puembo', 'la sede es Puembo');
+select hasnt_table('public', 'grupos', 'no hay subgrupos');
+select hasnt_table('public', 'sedes', 'no hay sedes');
 select col_not_null('public', 'alumnos', 'categoria_id', 'el alumno referencia una categoría');
-select col_not_null('public', 'alumnos', 'categoria', 'el texto heredado de categoría se conserva para 75729f1');
+select col_not_null('public', 'alumnos', 'matricula', 'todo alumno tiene matrícula HOPE');
 
 -- Sesión ausente: sin lecturas ni funciones administrativas.
 set local role anon;
 select throws_ok('select * from public.categorias', '42501', null, 'anon no lee categorías');
-select throws_ok('select * from public.grupos', '42501', null, 'anon no lee grupos');
+select throws_ok('select * from public.entrenador_categorias', '42501', null, 'anon no lee las categorías de entrenador');
 select throws_ok('select * from public.matriculas', '42501', null, 'anon no lee matrículas');
 select throws_ok('select * from public.registro_cambios', '42501', null, 'anon no lee el registro');
 select throws_ok(
@@ -56,17 +53,16 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select is(public.es_administrador(), false, 'una familia no es administradora');
 select is((select count(*)::int from public.categorias), (select categorias from totales), 'una familia lee el catálogo de categorías');
-select is_empty('select 1 from public.grupos', 'una familia no ve grupos');
+select is_empty('select 1 from public.entrenador_categorias', 'una familia no ve las categorías de entrenador');
 select is_empty('select 1 from public.matriculas', 'una familia no ve matrículas');
-select is_empty('select 1 from public.asignaciones_grupo', 'una familia no ve asignaciones');
+select is_empty('select 1 from public.entrenadores', 'una familia no ve entrenadores');
 select is_empty('select 1 from public.registro_cambios', 'una familia no ve el registro');
 select is_empty('select 1 from public.administradores', 'una familia no ve administradores');
 select results_eq('select nombre from public.familias', $$values ('Familia Andrade'::text)$$, 'una familia sigue viendo solo su ficha');
--- Consulta de la versión desplegada 75729f1: debe seguir funcionando durante la transición.
 select results_eq(
-  'select nombres, categoria from public.alumnos order by nombres',
-  $$values ('Lucía'::text, 'Sub 10 femenino'::text), ('Mateo'::text, 'Sub 12 masculino'::text)$$,
-  'la consulta de 75729f1 sobre alumnos.categoria sigue funcionando'
+  'select a.nombres, c.nombre from public.alumnos a join public.categorias c on c.id = a.categoria_id order by a.nombres',
+  $$values ('Lucía'::text, 'Prueba Infantil'::text), ('Mateo'::text, 'Prueba Juvenil'::text)$$,
+  'la familia lee la categoría de sus alumnos'
 );
 select throws_ok(
   $$select public.admin_crear_alumno('Intruso', 'Andrade', (select valor from ids where clave = 'sub12m'))$$,
@@ -81,8 +77,8 @@ select throws_ok(
   '42501', null, 'una familia no puede crear vínculos'
 );
 select throws_ok(
-  $$select public.admin_asignar_grupo((select valor from ids where clave = 'mateo'), (select valor from ids where clave = 'grupo_12b'))$$,
-  '42501', null, 'una familia no puede cambiar de grupo'
+  $$select public.admin_cambiar_estado_alumno((select valor from ids where clave = 'mateo'), 'baja', 'x')$$,
+  '42501', null, 'una familia no puede cambiar el estado de un alumno'
 );
 select throws_ok(
   $$select public.admin_archivar_alumno((select valor from ids where clave = 'mateo'), true)$$,
@@ -93,8 +89,8 @@ select throws_ok(
   '42501', null, 'una familia no puede crear categorías'
 );
 select throws_ok(
-  $$select public.admin_guardar_grupo(null, (select valor from ids where clave = 'sub12m'), 'Sub 12 C')$$,
-  '42501', null, 'una familia no puede crear grupos'
+  $$select public.admin_categorias_entrenador('e3000000-0000-4000-8000-000000000001', array[(select valor from ids where clave = 'sub12m')])$$,
+  '42501', null, 'una familia no asigna categorías a un entrenador'
 );
 select throws_ok(
   $$insert into public.categorias (nombre) values ('Directa')$$,
@@ -125,8 +121,7 @@ create temporary table nuevo on commit drop as
 select public.admin_crear_alumno(
   '  Emilia ', 'Carrera',
   (select valor from ids where clave = 'sub12m'),
-  (select valor from ids where clave = 'fam_carrera'),
-  (select valor from ids where clave = 'grupo_12a')
+  (select valor from ids where clave = 'fam_carrera')
 ) as id;
 select results_eq(
   'select nombres, apellidos from public.alumnos where id = (select id from nuevo)',
@@ -134,12 +129,10 @@ select results_eq(
   'el alta guarda los datos limpios'
 );
 select results_eq(
-  $$select g.nombre from public.asignaciones_grupo ag
-    join public.matriculas m on m.id = ag.matricula_id
-    join public.grupos g on g.id = ag.grupo_id
-    where m.alumno_id = (select id from nuevo) and ag.vigente_hasta is null$$,
-  $$values ('Sub 12 masculino A'::text)$$,
-  'el alta matricula en el grupo elegido'
+  $$select a.categoria_id, a.matricula ~ '^HOPE-[0-9]{4}$', (select count(*)::int from public.matriculas m where m.alumno_id = a.id and m.fecha_baja is null)
+    from public.alumnos a where a.id = (select id from nuevo)$$,
+  $$values ((select valor from ids where clave = 'sub12m'), true, 1)$$,
+  'el alta deja categoría, matrícula HOPE y una matrícula abierta'
 );
 reset role;
 
@@ -160,29 +153,27 @@ select lives_ok(
   $$select public.admin_corregir_alumno((select id from nuevo), 'Emilia Sofía', 'Carrera', (select valor from ids where clave = 'sub14m'))$$,
   'la administración corrige los datos'
 );
-select throws_ok(
-  $$select public.admin_asignar_grupo((select id from nuevo), (select valor from ids where clave = 'grupo_12a'))$$,
-  'P0001', 'El alumno ya está en ese grupo.', 'no duplica la asignación vigente'
+select lives_ok(
+  $$select public.admin_corregir_alumno((select id from nuevo), 'Emilia Sofía', 'Carrera', (select valor from ids where clave = 'sub14m'))$$,
+  'guardar sin cambios no falla'
 );
 select lives_ok(
-  $$select public.admin_asignar_grupo((select id from nuevo), (select valor from ids where clave = 'grupo_12b'))$$,
-  'la administración mueve al alumno de grupo'
+  $$select public.admin_corregir_alumno((select id from nuevo), 'Emilia Sofía', 'Carrera', (select valor from ids where clave = 'juvenil_b'))$$,
+  'la administración mueve al alumno de categoría'
 );
 select results_eq(
-  $$select g.nombre, ag.vigente_hasta is null from public.asignaciones_grupo ag
-    join public.matriculas m on m.id = ag.matricula_id
-    join public.grupos g on g.id = ag.grupo_id
-    where m.alumno_id = (select id from nuevo) order by ag.vigente_desde, ag.vigente_hasta nulls last$$,
-  $$values ('Sub 12 masculino A'::text, false), ('Sub 12 masculino B'::text, true)$$,
-  'el cambio de grupo cierra el anterior y conserva el historial'
+  $$select detalle #>> '{antes,categoria_id}', detalle #>> '{despues,categoria_id}' from public.registro_cambios
+    where alumno_id = (select id from nuevo) and accion = 'corregir' order by id desc limit 1$$,
+  $$select (select valor from ids where clave = 'sub14m')::text, (select valor from ids where clave = 'juvenil_b')::text$$,
+  'el cambio de categoría conserva la anterior en el historial'
 );
 select is(
   (select count(*)::int from public.matriculas where alumno_id = (select id from nuevo)), 1,
-  'el cambio de grupo mantiene una sola matrícula'
+  'el cambio de categoría mantiene una sola matrícula'
 );
 select throws_ok(
-  $$select public.admin_archivar_grupo((select valor from ids where clave = 'grupo_12b'), true)$$,
-  'P0001', null, 'no archiva un grupo con alumnos'
+  $$select public.admin_archivar_categoria((select valor from ids where clave = 'juvenil_b'), true)$$,
+  'P0001', 'Mueve primero a los alumnos activos de esta categoría.', 'no archiva una categoría con alumnos'
 );
 select lives_ok($$select public.admin_archivar_alumno((select id from nuevo), true)$$, 'la administración archiva');
 select throws_ok(
@@ -199,12 +190,11 @@ set local request.jwt.claims = '{"sub":"d0000000-0000-4000-8000-000000000001","r
 select lives_ok($$select public.admin_archivar_alumno((select id from nuevo), false)$$, 'la administración restaura');
 select results_eq(
   $$select accion from public.registro_cambios where alumno_id = (select id from nuevo) order by id$$,
-  $$values ('crear'::text), ('vincular_familia'::text), ('matricular'::text), ('asignar_grupo'::text),
-    ('corregir'::text), ('asignar_grupo'::text), ('archivar'::text), ('restaurar'::text)$$,
+  $$values ('crear'::text), ('vincular_familia'::text), ('corregir'::text), ('corregir'::text), ('archivar'::text), ('restaurar'::text)$$,
   'cada cambio queda registrado en orden'
 );
 
--- Categorías y grupos editables.
+-- Categorías editables.
 select lives_ok($$select public.admin_guardar_categoria(null, 'Sub 9 mixto', 5)$$, 'crea una categoría');
 select lives_ok(
   $$select public.admin_guardar_categoria((select id from public.categorias where nombre = 'Sub 9 mixto'), 'Sub 9 mixto', 99)$$,
@@ -225,8 +215,8 @@ select throws_ok(
   'P0001', 'Ya existe una categoría con ese nombre.', 'evita categorías duplicadas'
 );
 select lives_ok(
-  $$select public.admin_guardar_grupo((select valor from ids where clave = 'grupo_12a'), (select valor from ids where clave = 'sub12m'), 'Sub 12 masculino Martes')$$,
-  'renombra un grupo sin cambiar su identificador'
+  $$select public.admin_guardar_categoria((select valor from ids where clave = 'juvenil_b'), 'Prueba Juvenil Martes', 102, 'Entrena martes')$$,
+  'renombra una categoría sin cambiar su identificador'
 );
 reset role;
 set local role authenticated;
@@ -234,17 +224,10 @@ set local request.jwt.claims = '{"sub":"c0000000-0000-4000-8000-000000000002","r
 select results_eq('select nombres from public.alumnos where id = (select id from nuevo)', $$values ('Emilia Sofía'::text)$$, 'tras restaurar, la familia vuelve a verla con los datos corregidos');
 reset role;
 
-
--- Compatibilidad: el texto heredado sigue a la categoría tras corregir o renombrar.
 select results_eq(
-  'select categoria from public.alumnos where id = (select id from nuevo)',
+  $$select c.nombre from public.alumnos a join public.categorias c on c.id = a.categoria_id where a.id = 'b0000000-0000-4000-8000-0000000000a1'$$,
   $$values ('Sub 14 varones'::text)$$,
-  'alumnos.categoria refleja la categoría corregida y renombrada'
-);
-select results_eq(
-  $$select categoria from public.alumnos where id = 'b0000000-0000-4000-8000-0000000000a1'$$,
-  $$values ('Sub 14 varones'::text)$$,
-  'renombrar una categoría actualiza el texto heredado de sus alumnos'
+  'renombrar una categoría alcanza a sus alumnos'
 );
 
 select * from finish();

@@ -50,7 +50,8 @@ declare
   v_previa public.bicicletas;
   v_anio integer := nullif(p_datos ->> 'anio', '')::integer;
 begin
-  if p_familia is null or not (p_familia in (select privado.familias_vigentes_del_usuario()) or privado.administra_modulo('taller') or privado.administra_modulo('academia')) then
+  if p_familia is null or not (p_familia in (select privado.familias_vigentes_del_usuario())
+    or exists (select 1 from privado.areas_gestionadas() g where g in (privado.area_de_modulo('taller'), privado.area_de_modulo('academia')))) then
     raise exception 'Esa cuenta no es tuya.' using errcode = '42501';
   end if;
   perform privado.exigir_clave(p_id);
@@ -81,7 +82,8 @@ begin
     raise exception 'La bicicleta tiene un trabajo abierto en el taller.' using errcode = 'P0001';
   end if;
   update public.bicicletas set archivada_en = case when p_archivar then now() end
-  where id = p_id and (familia_id in (select privado.familias_vigentes_del_usuario()) or privado.administra_modulo('taller'));
+  where id = p_id and (familia_id in (select privado.familias_vigentes_del_usuario())
+    or exists (select 1 from privado.areas_gestionadas() g where g = privado.area_de_modulo('taller')));
   if not found then
     raise exception 'No existe esa bicicleta.' using errcode = 'P0001';
   end if;
@@ -284,6 +286,10 @@ begin
   end if;
   if p_enviar and v_acceso = 'mecanico' and not (select puede_cotizar from public.mecanicos where id = v.mecanico_id) then
     raise exception 'Tu cuenta puede diagnosticar, pero el presupuesto lo envía la administración del taller.' using errcode = '42501';
+  end if;
+  if not p_enviar and v_acceso = 'mecanico' and not (select puede_cotizar from public.mecanicos where id = v.mecanico_id)
+    and exists (select 1 from public.voucher_presupuestos where voucher_id = p_voucher and estado = 'enviado') then
+    raise exception 'Hay un presupuesto enviado al cliente. Pide a la administración del taller que lo cambie.' using errcode = '42501';
   end if;
   if p_lineas is null or jsonb_typeof(p_lineas) <> 'array' or jsonb_array_length(p_lineas) > 40 or (p_enviar and jsonb_array_length(p_lineas) = 0) then
     raise exception 'Agrega entre 1 y 40 conceptos.' using errcode = 'P0001';

@@ -24,7 +24,7 @@ select extensions.dblink_connect(c, format('host=%s port=%s dbname=postgres user
 from unnest(array['limpieza', 'a', 'b']) as c;
 -- Desde T027 D estas dos funciones son internas. Las sesiones de la prueba
 -- las llaman directamente: se concede el permiso confirmado y se retira al final.
-select extensions.dblink_exec('limpieza', $sql$grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) to authenticated$sql$);
+select extensions.dblink_exec('limpieza', $sql$grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated$sql$);
 select extensions.dblink_exec(c, $sql$set role authenticated; set request.jwt.claims = '{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}'$sql$)
 from unnest(array['a', 'b']) as c;
 
@@ -46,7 +46,7 @@ select extensions.dblink_exec('b', 'rollback');
 select results_eq(
   $$select count(*)::int, sum(importe_centavos)::int from public.pagos where familia_id = '20210000-0000-4000-8000-0000000000f1'$$,
   $$values (1, 6000)$$,
-  'queda un solo pago de USD 60'
+  'queda un solo pago de MXN 60'
 );
 select is((select valor from privado.contadores where clave = 'recibo'), current_setting('prueba.recibo')::int + 1,
   'el intento detenido no consume número de recibo');
@@ -82,7 +82,7 @@ select * from extensions.dblink_get_result('b') as r (x uuid);
 select extensions.dblink_exec('b', 'commit');
 
 select pg_temp.limpiar();
-select extensions.dblink_exec('limpieza', $sql$revoke execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) from authenticated$sql$);
+select extensions.dblink_exec('limpieza', $sql$revoke execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) from authenticated$sql$);
 select extensions.dblink_disconnect(c) from unnest(array['limpieza', 'a', 'b']) as c;
 select * from finish();
 rollback;

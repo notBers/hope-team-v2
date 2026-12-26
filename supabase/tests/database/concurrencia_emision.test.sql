@@ -37,8 +37,8 @@ begin
 end;
 $$;
 
--- Ocho alumnos con un plan mensual de USD 40 y configuración desde enero de
--- 2026. Los alumnos 1 y 2 comparten familia, con USD 40 de crédito: alcanza
+-- Ocho alumnos con un plan mensual de MXN 40 y configuración desde enero de
+-- 2026. Los alumnos 1 y 2 comparten familia, con MXN 40 de crédito: alcanza
 -- para un solo cargo. La emisión del 28 de enero corresponde a febrero.
 create function pg_temp.preparar(p_credito boolean default true) returns void language plpgsql as $$
 begin
@@ -48,14 +48,14 @@ begin
     select ('97510000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'Familia Concurrencia Emisión ' || n from generate_series(1, 8) n where n <> 2;
     insert into public.alumnos (id, nombres, apellidos, categoria_id)
     select ('97500000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'Alumno ' || n, 'Concurrencia Emisión', c.id
-    from generate_series(1, 8) n cross join public.categorias c where c.nombre = 'Sub 12 masculino';
+    from generate_series(1, 8) n cross join public.categorias c where c.nombre = 'Prueba Juvenil';
     insert into public.familia_alumnos (familia_id, alumno_id)
     select ('97510000-0000-4000-8000-0000000000' || lpad((case when n = 2 then 1 else n end)::text, 2, '0'))::uuid,
       ('97500000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid from generate_series(1, 8) n;
-    insert into public.matriculas (id, alumno_id, sede_id)
-    select ('97530000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, ('97500000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, s.id
-    from generate_series(1, 8) n cross join public.sedes s where s.nombre = 'Puembo';
-    insert into public.planes (id, nombre, tipo, periodicidad) values ('97520000-0000-4000-8000-000000000001', 'Plan de concurrencia de emisión', 'mensualidad', 'mensual');
+    insert into public.matriculas (id, alumno_id)
+    select ('97530000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, ('97500000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid
+    from generate_series(1, 8) n;
+    insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('97520000-0000-4000-8000-000000000001', 'Plan de concurrencia de emisión', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
     insert into public.tarifas (plan_id, importe_centavos, vigente_desde) values ('97520000-0000-4000-8000-000000000001', 4000, '2026-01-01');
     insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
     select ('97540000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, ('97530000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid,
@@ -103,7 +103,7 @@ select extensions.dblink_connect(c, format('host=%s port=%s dbname=postgres user
 from unnest(array['limpieza', 'a', 'b']) as c;
 -- Desde T027 D estas dos funciones son internas. Las sesiones de la prueba
 -- las llaman directamente: se concede el permiso confirmado y se retira al final.
-select extensions.dblink_exec('limpieza', $sql$grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) to authenticated$sql$);
+select extensions.dblink_exec('limpieza', $sql$grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated$sql$);
 select extensions.dblink_exec(c, $sql$set role authenticated; set request.jwt.claims = '{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}'$sql$)
 from unnest(array['a', 'b']) as c;
 
@@ -250,7 +250,7 @@ select is(pg_temp.emitidos(), 8, 'ocho cargos emitidos');
 select is(pg_temp.inconsistencias(), 0, 'sin duplicados');
 
 select pg_temp.limpiar();
-select extensions.dblink_exec('limpieza', $sql$revoke execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) from authenticated$sql$);
+select extensions.dblink_exec('limpieza', $sql$revoke execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) from authenticated$sql$);
 select extensions.dblink_disconnect(c) from unnest(array['limpieza', 'a', 'b']) as c;
 select * from finish();
 rollback;

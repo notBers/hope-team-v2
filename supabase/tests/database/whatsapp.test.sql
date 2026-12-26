@@ -37,16 +37,16 @@ insert into public.familia_alumnos (familia_id, alumno_id, vigente_desde) values
   ('9e000000-0000-4000-8000-0000000000f1', '9e000000-0000-4000-8000-0000000000a1', '2026-01-01'),
   ('9e000000-0000-4000-8000-0000000000f1', '9e000000-0000-4000-8000-0000000000a2', '2026-01-01'),
   ('9e000000-0000-4000-8000-0000000000f2', '9e000000-0000-4000-8000-0000000000a3', '2026-01-01');
-insert into public.planes (id, nombre, tipo, periodicidad) values ('9e000000-0000-4000-8000-0000000000b1', 'Plan Wa', 'mensualidad', 'mensual');
-insert into public.matriculas (id, alumno_id, sede_id, fecha_alta)
-select ('9e000000-0000-4000-8000-0000000000c' || n)::uuid, ('9e000000-0000-4000-8000-0000000000a' || n)::uuid, (select id from public.sedes limit 1), '2026-01-01'
+insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('9e000000-0000-4000-8000-0000000000b1', 'Plan Wa', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
+insert into public.matriculas (id, alumno_id, fecha_alta)
+select ('9e000000-0000-4000-8000-0000000000c' || n)::uuid, ('9e000000-0000-4000-8000-0000000000a' || n)::uuid, '2026-01-01'
 from generate_series(1, 3) n;
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
 select ('9e000000-0000-4000-8000-0000000000d' || n)::uuid, ('9e000000-0000-4000-8000-0000000000c' || n)::uuid, '9e000000-0000-4000-8000-0000000000b1', '2026-01-01'
 from generate_series(1, 3) n;
-insert into public.cargos (id, matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el,
+insert into public.cargos (area_id, id, matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el,
   modo, motivo_importe, importe_centavos, emitido_por, clave_operacion)
-select ('9e000000-0000-4000-8000-0000000000e' || n)::uuid, ('9e000000-0000-4000-8000-0000000000c' || n)::uuid,
+select '0a000000-0000-4000-8000-000000000001'::uuid, ('9e000000-0000-4000-8000-0000000000e' || n)::uuid, ('9e000000-0000-4000-8000-0000000000c' || n)::uuid,
   ('9e000000-0000-4000-8000-0000000000a' || n)::uuid, ('9e000000-0000-4000-8000-0000000000d' || n)::uuid,
   '9e000000-0000-4000-8000-0000000000b1', 'Plan Wa', '2030-06-01', '2030-06-30', '2030-06-20',
   'manual', 'Dato ficticio', 4500, 'd0000000-0000-4000-8000-000000000001', gen_random_uuid()
@@ -260,10 +260,10 @@ select public.servicio_wa_encolar(jsonb_build_array(
     'fecha:2030-06-16', array['9e000000-0000-4000-8000-0000000000e1', '9e000000-0000-4000-8000-0000000000e2']::uuid[],
     '2030-06-16 14:00+00', '2030-06-17 14:00+00')), '[]');
 insert into public.pagos (id, familia_id, origen, medio, importe_declarado_centavos, importe_centavos, fecha_pago, estado, registrado_por,
-  revisado_por, revisado_en, clave_operacion, recibo_numero)
+  revisado_por, revisado_en, clave_operacion, recibo_numero, area_id)
 values ('9e000000-0000-4000-8000-0000000001a1', '9e000000-0000-4000-8000-0000000000f1', 'administracion', 'transferencia', 9000, 9000, '2030-06-15', 'validado',
   'd0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', now(), gen_random_uuid(),
-  (select coalesce(max(recibo_numero), 0) + 1 from public.pagos));
+  (select coalesce(max(recibo_numero), 0) + 1 from public.pagos), '0a000000-0000-4000-8000-000000000001');
 insert into public.aplicaciones_pago (pago_id, cargo_id, importe_centavos, creado_por, clave_operacion)
 select '9e000000-0000-4000-8000-0000000001a1', c, 4500, 'd0000000-0000-4000-8000-000000000001', gen_random_uuid()
 from unnest(array['9e000000-0000-4000-8000-0000000000e1', '9e000000-0000-4000-8000-0000000000e2']::uuid[]) c;
@@ -299,10 +299,10 @@ select public.servicio_wa_encolar(jsonb_build_array(
     'fecha:2030-06-18', array[]::uuid[], '2030-06-18 14:00+00', '2030-06-18 16:00+00')), '[]');
 -- La familia vuelve a tener deuda: un cargo nuevo sin pagar.
 insert into public.cargos (id, matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el,
-  modo, motivo_importe, importe_centavos, emitido_por, clave_operacion)
+  modo, motivo_importe, importe_centavos, emitido_por, clave_operacion, area_id)
 values ('9e000000-0000-4000-8000-0000000000e9', '9e000000-0000-4000-8000-0000000000c1', '9e000000-0000-4000-8000-0000000000a1',
   '9e000000-0000-4000-8000-0000000000d1', '9e000000-0000-4000-8000-0000000000b1', 'Plan Wa', '2030-07-01', '2030-07-31', '2030-07-10',
-  'manual', 'Dato ficticio', 4500, 'd0000000-0000-4000-8000-000000000001', gen_random_uuid());
+  'manual', 'Dato ficticio', 4500, 'd0000000-0000-4000-8000-000000000001', gen_random_uuid(), '0a000000-0000-4000-8000-000000000001');
 select is((select count(*)::int from public.servicio_wa_tomar(10, '2030-06-18 17:00+00') t where t.telefono = '+598970000001'), 0, 'después de caducar no sale');
 select is((select motivo from public.wa_envios where clave = 'whatsapp:cobros:fecha:2030-06-18:c04'), 'caducado', 'y queda omitido por caducado');
 

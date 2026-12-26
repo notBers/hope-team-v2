@@ -77,7 +77,7 @@ select throws_ok($$select public.aceptar_invitacion(current_setting('prueba.toke
 select is(public.aceptar_invitacion(current_setting('prueba.token'), 'clave-segura-2026'), 'segunda.andrade@ejemplo.test',
   'aceptar crea la cuenta y devuelve el correo');
 select throws_ok($$select public.aceptar_invitacion(current_setting('prueba.token'), 'clave-segura-2026')$$,
-  'P0001', 'Esta invitación ya no es válida. Pide a la administración del club que te envíe otra.',
+  'P0001', 'Esta invitación ya no es válida. Pide a la administración que te envíe otra.',
   'la invitación es de un solo uso');
 select results_eq(
   $$select estado, familia from public.consultar_invitacion(current_setting('prueba.token'))$$,
@@ -121,7 +121,7 @@ select results_eq(
   'una invitación vencida se informa sin datos'
 );
 select throws_ok($$select public.aceptar_invitacion(current_setting('prueba.caducada'), 'clave-segura-2026')$$,
-  'P0001', 'Esta invitación ya no es válida. Pide a la administración del club que te envíe otra.',
+  'P0001', 'Esta invitación ya no es válida. Pide a la administración que te envíe otra.',
   'una invitación vencida no se acepta');
 reset role;
 select is_empty($$select 1 from auth.users where email = 'caducada@ejemplo.test'$$, 'una invitación vencida no crea cuenta');
@@ -175,7 +175,7 @@ reset role;
 update public.familias set archivado_en = now() where id = 'c0000000-0000-4000-8000-0000000000f1';
 set local role anon;
 select throws_ok($$select public.aceptar_invitacion(current_setting('prueba.carrera'), 'clave-segura-2026')$$,
-  'P0001', 'Esta invitación ya no es válida. Pide a la administración del club que te envíe otra.',
+  'P0001', 'Esta invitación ya no es válida. Pide a la administración que te envíe otra.',
   'la invitación de una familia archivada no se acepta');
 reset role;
 update public.familias set archivado_en = null where id = 'c0000000-0000-4000-8000-0000000000f1';

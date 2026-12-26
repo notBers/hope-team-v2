@@ -21,7 +21,7 @@ $$;
 create function pg_temp.pendiente(p_cargo text) returns integer language sql stable security definer as $$
   select importe_centavos - privado.aplicado_a_cargo(id) from public.cargos where id = pg_temp.id(p_cargo)
 $$;
-create function pg_temp.credito(p_familia text) returns integer language sql stable security definer as $$ select privado.saldo_libre(pg_temp.id(p_familia)) $$;
+create function pg_temp.credito(p_familia text) returns integer language sql stable security definer as $$ select privado.saldo_libre(pg_temp.id(p_familia), '0a000000-0000-4000-8000-000000000001') $$;
 create function pg_temp.huella(p text) returns text language sql immutable as $$ select md5(p) || md5(p || 'x') $$;
 -- Sube un archivo ficticio y lo envía como lo hace el servidor.
 create function pg_temp.enviar(p_nombre text, p_importe int, p_modo text, p_credito int, p_lineas jsonb, p_familia text default 'fam',
@@ -70,20 +70,20 @@ insert into public.familias (id, nombre) values (pg_temp.id('fam'), 'Familia T27
 insert into public.familia_miembros (familia_id, user_id) values
   (pg_temp.id('fam'), '97270000-0000-4000-8000-000000000001'), (pg_temp.id('otra'), '97270000-0000-4000-8000-000000000002');
 insert into public.alumnos (id, nombres, apellidos, categoria_id)
-select pg_temp.id(n), n, 'T27', (select id from public.categorias where nombre = 'Sub 12 masculino') from unnest(array['ana', 'luis', 'caro', 'beto']) n;
+select pg_temp.id(n), n, 'T27', (select id from public.categorias where nombre = 'Prueba Juvenil') from unnest(array['ana', 'luis', 'caro', 'beto']) n;
 insert into public.familia_alumnos (familia_id, alumno_id, vigente_desde) values
   (pg_temp.id('fam'), pg_temp.id('ana'), '2024-01-01'), (pg_temp.id('fam'), pg_temp.id('luis'), '2024-01-01'), (pg_temp.id('fam'), pg_temp.id('caro'), '2024-01-01'),
   (pg_temp.id('otra'), pg_temp.id('caro'), '2024-01-01'), (pg_temp.id('otra'), pg_temp.id('beto'), '2024-01-01');
-insert into public.matriculas (id, alumno_id, sede_id)
-select ('97270000-0000-4000-8000-0000000000e' || k)::uuid, pg_temp.id(n), (select id from public.sedes where nombre = 'Puembo')
+insert into public.matriculas (id, alumno_id)
+select ('97270000-0000-4000-8000-0000000000e' || k)::uuid, pg_temp.id(n)
 from (values (1, 'ana'), (2, 'luis'), (3, 'caro'), (4, 'beto')) v (k, n);
-insert into public.planes (id, nombre, tipo, periodicidad) values ('97270000-0000-4000-8000-0000000000b1', 'Plan T27', 'mensualidad', 'mensual');
+insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('97270000-0000-4000-8000-0000000000b1', 'Plan T27', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
 insert into public.tarifas (plan_id, importe_centavos, vigente_desde) values ('97270000-0000-4000-8000-0000000000b1', 6000, '2024-01-01');
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
 select ('97270000-0000-4000-8000-0000000000c' || k)::uuid, ('97270000-0000-4000-8000-0000000000e' || k)::uuid, '97270000-0000-4000-8000-0000000000b1', '2024-01-01' from generate_series(1, 4) k;
 
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000004');
 create function pg_temp.emitir(p_nombre text, p_k int, p_mes date, p_importe int default null) returns text language sql as $$
   select pg_temp.guardar(p_nombre, public.admin_emitir_cargo(('97270000-0000-4000-8000-0000000000c' || p_k)::uuid, p_mes,
     (p_mes + interval '1 month - 1 day')::date, p_mes + 4, p_importe, case when p_importe is not null then 'Importe de prueba' end, gen_random_uuid())::text)
@@ -131,7 +131,7 @@ select ok(not has_function_privilege('anon', 'public.familia_destinos_pago(uuid)
 
 -- ─── Vinculados en los historiales ─────────────────────────────────────────
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000004');
 select pg_temp.guardar('oficina', (public.admin_cobrar(pg_temp.id('fam'), 'transferencia', '2024-03-02', 'OF-T27', 2500, 0, pg_temp.lineas('c_ana:2500:6000:2500'),
   pg_temp.id('banco'), '2024-03-02', null, null, null, 'Es otra transferencia', gen_random_uuid()) ->> 'pago_id'));
 create temp table cola as select public.admin_historial_pagos('en_revision', null, pg_temp.id('fam')) v;

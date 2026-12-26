@@ -14,10 +14,10 @@ insert into ids values
   ('beca_lucia', 'f2000000-0000-4000-8000-000000000001'),
   ('plan_mateo', 'f1000000-0000-4000-8000-000000000001'),
   ('grupo_12b', 'e0000000-0000-4000-8000-000000000003');
-insert into ids select 'm1012', id from public.planes where nombre = 'Mensualidad Sub 10 a Sub 12';
-insert into ids select 'm1317', id from public.planes where nombre = 'Mensualidad Sub 13 a Sub 17';
-insert into ids select 'bus', id from public.planes where nombre = 'Bus';
-insert into ids select 'sub12m', id from public.categorias where nombre = 'Sub 12 masculino';
+insert into ids select 'm1012', id from public.planes where nombre = 'Mensualidad Infantil y Juvenil';
+insert into ids select 'm1317', id from public.planes where nombre = 'Mensualidad Elite';
+insert into ids select 'bus', id from public.planes where nombre = 'Transporte';
+insert into ids select 'sub12m', id from public.categorias where nombre = 'Prueba Juvenil';
 grant select, insert on ids to authenticated;
 
 create temporary table hoy on commit drop as select privado.hoy() as d;
@@ -31,11 +31,11 @@ where plan_id = (select valor from ids where clave = 'm1012') and vigente_desde 
 select results_eq(
   $$select p.nombre, p.tipo, p.periodicidad, t.importe_centavos
     from public.planes p join public.tarifas t on t.plan_id = p.id
-    where p.nombre in ('Mensualidad Sub 10 a Sub 12', 'Mensualidad Sub 13 a Sub 17', 'Bus')
+    where p.nombre in ('Mensualidad Infantil y Juvenil', 'Mensualidad Elite', 'Transporte')
     order by p.nombre$$,
-  $$values ('Bus'::text, 'servicio'::text, 'sin_confirmar'::text, 2000),
-    ('Mensualidad Sub 10 a Sub 12', 'mensualidad', 'mensual', 6000),
-    ('Mensualidad Sub 13 a Sub 17', 'mensualidad', 'mensual', 9000)$$,
+  $$values ('Transporte'::text, 'servicio'::text, 'sin_confirmar'::text, 2000),
+    ('Mensualidad Infantil y Juvenil', 'mensualidad', 'mensual', 6000),
+    ('Mensualidad Elite', 'mensualidad', 'mensual', 9000)$$,
   'la migración crea los planes iniciales con importes en centavos y el bus sin periodicidad confirmada'
 );
 select is(
@@ -150,7 +150,7 @@ update public.administradores set vigente_desde = now() - interval '1 day' where
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select is(
-  (select count(*)::int from public.planes where nombre in ('Mensualidad Sub 10 a Sub 12', 'Mensualidad Sub 13 a Sub 17', 'Bus')),
+  (select count(*)::int from public.planes where nombre in ('Mensualidad Infantil y Juvenil', 'Mensualidad Elite', 'Transporte')),
   3, 'la administración lee los planes'
 );
 select throws_ok(
@@ -168,7 +168,7 @@ select results_eq(
   'crea un plan con el nombre limpio'
 );
 select lives_ok(
-  $$select public.admin_guardar_plan((select valor from ids where clave = 'bus'), 'Bus', 'servicio', 'mensual')$$,
+  $$select public.admin_guardar_plan((select valor from ids where clave = 'bus'), 'Transporte', 'servicio', 'mensual')$$,
   'la periodicidad del bus se puede configurar'
 );
 select results_eq(

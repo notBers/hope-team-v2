@@ -23,17 +23,17 @@ begin
 end;
 $$;
 
--- Familia con un pago en efectivo de USD 60 y otro por transferencia de USD
+-- Familia con un pago en efectivo de MXN 60 y otro por transferencia de MXN
 -- 100, ambos validados; una caja, un banco y una caja vacía.
 create function pg_temp.preparar() returns void language plpgsql as $$
 begin
   perform pg_temp.limpiar();
   perform extensions.dblink_exec('limpieza', $sql$
     insert into public.familias (id, nombre) values ('99000000-0000-4000-8000-0000000000f1', 'Familia Concurrencia Caja');
-    insert into public.cuentas_financieras (id, nombre, tipo) values
-      ('99000000-0000-4000-8000-0000000000c1', 'Caja concurrencia', 'caja'),
-      ('99000000-0000-4000-8000-0000000000c2', 'Banco concurrencia', 'banco'),
-      ('99000000-0000-4000-8000-0000000000c3', 'Caja vacía concurrencia', 'caja');
+    insert into public.cuentas_financieras (id, nombre, tipo, area_id) values
+      ('99000000-0000-4000-8000-0000000000c1', 'Caja concurrencia', 'caja', '0a000000-0000-4000-8000-000000000001'),
+      ('99000000-0000-4000-8000-0000000000c2', 'Banco concurrencia', 'banco', '0a000000-0000-4000-8000-000000000001'),
+      ('99000000-0000-4000-8000-0000000000c3', 'Caja vacía concurrencia', 'caja', '0a000000-0000-4000-8000-000000000001');
   $sql$);
   perform * from extensions.dblink('a', $sql$
     select public.admin_registrar_pago('99000000-0000-4000-8000-0000000000f1', 6000, '2025-03-03', 'efectivo', null, '99000000-0000-4000-8000-000000000201'),
@@ -59,7 +59,7 @@ select extensions.dblink_connect(c, format('host=%s port=%s dbname=postgres user
 from unnest(array['limpieza', 'a', 'b']) as c;
 -- Desde T027 D estas dos funciones son internas. Las sesiones de la prueba
 -- las llaman directamente: se concede el permiso confirmado y se retira al final.
-select extensions.dblink_exec('limpieza', $sql$grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) to authenticated$sql$);
+select extensions.dblink_exec('limpieza', $sql$grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated$sql$);
 select extensions.dblink_exec(c, $sql$set role authenticated; set request.jwt.claims = '{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}'$sql$)
 from unnest(array['a', 'b']) as c;
 
@@ -123,7 +123,7 @@ select extensions.dblink_exec('b', 'commit');
 select results_eq(
   $$select count(*)::integer, sum(importe_centavos)::integer from public.movimientos_financieros where cuenta_id = '99000000-0000-4000-8000-0000000000c1'$$,
   $$values (3, -3200)$$,
-  'queda una reversión y un reemplazo: la caja resta USD 32'
+  'queda una reversión y un reemplazo: la caja resta MXN 32'
 );
 
 -- Escenario 4: se corrige la cuenta de un pago mientras otra persona lo vuelve a registrar.
@@ -165,7 +165,7 @@ select is((select archivado_en from public.cuentas_financieras where id = '99000
   'no queda archivada una cuenta con dinero');
 
 select pg_temp.limpiar();
-select extensions.dblink_exec('limpieza', $sql$revoke execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) from authenticated$sql$);
+select extensions.dblink_exec('limpieza', $sql$revoke execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) from authenticated$sql$);
 select extensions.dblink_disconnect(c) from unnest(array['limpieza', 'a', 'b']) as c;
 
 select * from finish();

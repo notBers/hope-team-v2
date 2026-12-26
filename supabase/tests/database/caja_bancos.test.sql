@@ -5,7 +5,7 @@ begin;
 -- Desde T027 D estas dos funciones son internas (las componen admin_cobrar y
 -- admin_cerrar_comprobante). La prueba las ejercita directamente con un permiso
 -- que se deshace con la transacción.
-grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) to authenticated;
+grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated;
 create extension if not exists pgtap with schema extensions;
 select plan(82);
 
@@ -33,9 +33,9 @@ grant execute on function pg_temp.como(text), pg_temp.id(text), pg_temp.guardar(
   pg_temp.cuenta(jsonb, uuid), pg_temp.familia(jsonb, text) to anon, authenticated, service_role;
 
 -- ─── Datos de la prueba ────────────────────────────────────────────────────
--- Plan mensual de USD 60 desde 2025 para Mateo y Lucía (familia Andrade).
-insert into public.planes (id, nombre, tipo, periodicidad)
-values ('98000000-0000-4000-8000-0000000000b1', 'Plan de prueba T011', 'mensualidad', 'mensual');
+-- Plan mensual de MXN 60 desde 2025 para Mateo y Lucía (familia Andrade).
+insert into public.planes (id, nombre, tipo, periodicidad, area_id)
+values ('98000000-0000-4000-8000-0000000000b1', 'Plan de prueba T011', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
 insert into public.tarifas (plan_id, importe_centavos, vigente_desde)
 values ('98000000-0000-4000-8000-0000000000b1', 6000, '2025-01-01');
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde, vigente_hasta) values
@@ -77,9 +77,9 @@ select throws_ok($$select public.admin_crear_cuenta_financiera('Tarjeta', 'tarje
   'Elige si es una caja o una cuenta bancaria.', 'solo caja o banco');
 
 -- ─── Cargos y pagos de T006 ────────────────────────────────────────────────
--- Enero de Mateo y Lucía, febrero de Mateo. Pago A en efectivo de USD 60 a
--- enero de Mateo. Pago B por transferencia de USD 150 a enero de Lucía y USD 30
--- de febrero de Mateo: un pago, dos cargos y USD 60 a favor.
+-- Enero de Mateo y Lucía, febrero de Mateo. Pago A en efectivo de MXN 60 a
+-- enero de Mateo. Pago B por transferencia de MXN 150 a enero de Lucía y MXN 30
+-- de febrero de Mateo: un pago, dos cargos y MXN 60 a favor.
 select pg_temp.guardar('mateo_ene', public.admin_emitir_cargo('98000000-0000-4000-8000-0000000000c1', '2025-01-01', '2025-01-31', '2025-01-05', null, null, gen_random_uuid())::text);
 select pg_temp.guardar('lucia_ene', public.admin_emitir_cargo('98000000-0000-4000-8000-0000000000c2', '2025-01-01', '2025-01-31', '2025-01-05', null, null, gen_random_uuid())::text);
 select pg_temp.guardar('mateo_feb', public.admin_emitir_cargo('98000000-0000-4000-8000-0000000000c1', '2025-02-01', '2025-02-28', '2025-02-05', null, null, gen_random_uuid())::text);
@@ -91,9 +91,9 @@ select public.admin_aplicar_pago(pg_temp.id('pago_b'), pg_temp.id('mateo_feb'), 
 reset role;
 
 -- Comprobante de la familia todavía en revisión (sin archivo real: prueba).
-insert into public.pagos (id, familia_id, origen, medio, importe_declarado_centavos, fecha_pago, estado, registrado_por, clave_operacion)
+insert into public.pagos (id, familia_id, origen, medio, importe_declarado_centavos, fecha_pago, estado, registrado_por, clave_operacion, area_id)
 values ('98000000-0000-4000-8000-0000000000e1', 'a0000000-0000-4000-8000-0000000000f1', 'administracion', 'transferencia', 4000, '2025-01-12',
-  'en_revision', 'a0000000-0000-4000-8000-000000000001', gen_random_uuid());
+  'en_revision', 'a0000000-0000-4000-8000-000000000001', gen_random_uuid(), '0a000000-0000-4000-8000-000000000001');
 
 -- ─── Pagos en caja y banco ─────────────────────────────────────────────────
 
@@ -120,12 +120,12 @@ select throws_ok($$select public.admin_registrar_pago_en_cuenta('98000000-0000-4
   'P0001', 'Solo un pago validado entra en caja o banco.', 'un comprobante en revisión no entra');
 select throws_ok($$select public.admin_registrar_pago_en_cuenta(pg_temp.id('pago_b'), pg_temp.id('banco'), '2025-01-09', gen_random_uuid())$$,
   'P0001', 'El dinero no puede entrar antes de la fecha del pago (10/01/2025).', 'no antes de la fecha del pago');
-select throws_ok($$select public.admin_registrar_pago_en_cuenta(pg_temp.id('pago_b'), pg_temp.id('banco'), (now() at time zone 'America/Guayaquil')::date + 1, gen_random_uuid())$$,
+select throws_ok($$select public.admin_registrar_pago_en_cuenta(pg_temp.id('pago_b'), pg_temp.id('banco'), (now() at time zone 'America/Mexico_City')::date + 1, gen_random_uuid())$$,
   'P0001', 'La fecha del movimiento no puede ser futura.', 'no en una fecha futura');
 -- Se registra por error el 12 de enero; se corrige después al 10.
 select pg_temp.guardar('mov_b', public.admin_registrar_pago_en_cuenta(pg_temp.id('pago_b'), pg_temp.id('banco'), '2025-01-12', gen_random_uuid())::text);
 select is((select importe_centavos from public.movimientos_financieros where id = pg_temp.id('mov_b')), 15000,
-  'el pago aplicado a dos cargos entra una sola vez por USD 150');
+  'el pago aplicado a dos cargos entra una sola vez por MXN 150');
 
 -- ─── Movimientos manuales ──────────────────────────────────────────────────
 
@@ -141,7 +141,7 @@ select is(public.admin_registrar_movimiento(pg_temp.id('caja'), 'gasto', '2025-0
 select throws_ok($$select public.admin_registrar_movimiento(pg_temp.id('caja'), 'gasto', '2025-01-15', 'Compra de conos', null, 2600, pg_temp.id('clave_gasto'))$$,
   'P0001', 'Esta clave de operación ya se usó para otra operación. Recarga la página.', 'la clave del gasto no sirve para otro importe');
 select throws_ok($$select public.admin_registrar_movimiento(pg_temp.id('caja'), 'gasto', '2025-01-15', 'Conos', null, 0, gen_random_uuid())$$,
-  'P0001', 'El importe debe ser mayor que cero y como máximo USD 100.000.', 'sin importe cero');
+  'P0001', 'El importe debe ser mayor que cero y como máximo $500,000.', 'sin importe cero');
 select throws_ok($$select public.admin_registrar_movimiento(pg_temp.id('caja'), 'gasto', '2025-01-15', '   ', null, 100, gen_random_uuid())$$,
   'P0001', 'Escribe el concepto.', 'el concepto es obligatorio');
 select throws_ok($$select public.admin_registrar_movimiento(pg_temp.id('caja'), 'traslado', '2025-01-15', 'Depósito', null, 100, gen_random_uuid())$$,
@@ -191,7 +191,7 @@ select throws_ok($$select public.admin_corregir_movimiento(pg_temp.id('gasto'), 
 -- El pago B se corrige al 10 de enero: sigue contando una sola vez.
 select throws_ok($$select public.admin_corregir_movimiento(pg_temp.id('mov_b'), 'Fecha de acreditación', true, pg_temp.id('banco'), 'ingreso',
   '2025-01-10', null, null, 14000, gen_random_uuid())$$,
-  'P0001', 'El importe de un pago es el validado (USD 150.00). Para otro importe hace falta revisar el pago.', 'el reemplazo de un pago conserva su importe');
+  'P0001', 'El importe de un pago es el validado (MXN 150.00). Para otro importe hace falta revisar el pago.', 'el reemplazo de un pago conserva su importe');
 select throws_ok($$select public.admin_corregir_movimiento(pg_temp.id('mov_b'), 'A caja', true, pg_temp.id('caja'), null,
   '2025-01-10', null, null, null, gen_random_uuid())$$,
   'P0001', 'Una transferencia se registra en una cuenta bancaria.', 'el reemplazo de un pago respeta su medio');
@@ -202,7 +202,7 @@ select results_eq(
       count(*) filter (where revierte_id is null and not exists (select 1 from public.movimientos_financieros r where r.revierte_id = m.id))::integer
     from public.movimientos_financieros m where pago_id = pg_temp.id('pago_b')$$,
   $$values (3, 15000, 1)$$,
-  'el pago B conserva tres movimientos, suma USD 150 y uno solo vigente'
+  'el pago B conserva tres movimientos, suma MXN 150 y uno solo vigente'
 );
 select throws_ok($$select public.admin_registrar_pago_en_cuenta(pg_temp.id('pago_b'), pg_temp.id('banco'), '2025-01-10', gen_random_uuid())$$,
   'P0001', 'Este pago ya está registrado en caja o banco.', 'tras la corrección el pago sigue sin poder entrar otra vez');
@@ -243,7 +243,7 @@ reset role;
 create function pg_temp.r(p text) returns jsonb language sql stable as $$ select current_setting('prueba.' || p)::jsonb $$;
 
 -- 5 de enero: solo el pago en efectivo.
-select is((pg_temp.cuenta(pg_temp.r('r_0105'), pg_temp.id('caja')) ->> 'saldo')::integer, 6000, '5 ene: caja con USD 60');
+select is((pg_temp.cuenta(pg_temp.r('r_0105'), pg_temp.id('caja')) ->> 'saldo')::integer, 6000, '5 ene: caja con MXN 60');
 select is((pg_temp.cuenta(pg_temp.r('r_0105'), pg_temp.id('banco')) ->> 'saldo')::integer, 0, '5 ene: banco vacío');
 select is((pg_temp.r('r_0105') -> 'totales' ->> 'pagos_validados')::integer, 6000, '5 ene: un pago validado al corte');
 -- 11 de enero: el pago B cuenta por su reemplazo del 10, no por el original del 12.
@@ -290,7 +290,7 @@ select results_eq(
       (t ->> 'pagos_validados')::integer, (t ->> 'pagos_aplicado')::integer, (t ->> 'saldo_a_favor')::integer
     from (select pg_temp.r('r_0228') -> 'totales' t) x$$,
   $$values (18000, 15000, 3000, 21000, 15000, 6000)$$,
-  '28 feb: pago parcial de febrero y USD 60 a favor'
+  '28 feb: pago parcial de febrero y MXN 60 a favor'
 );
 select results_eq(
   $$select c ->> 'alumno', (c ->> 'importe_centavos')::integer, (c ->> 'aplicado')::integer, (c ->> 'pendiente')::integer
@@ -343,12 +343,12 @@ select is((pg_temp.r('r_c') -> 'pagos_sin_registrar' -> 0 ->> 'id')::uuid, pg_te
 -- Fecha de corte futura.
 set local role authenticated;
 select pg_temp.como('d0000000-0000-4000-8000-000000000001');
-select throws_ok($$select public.admin_reporte_financiero((now() at time zone 'America/Guayaquil')::date + 1)$$, 'P0001', 'La fecha de corte no puede ser futura.', 'sin cortes futuros');
+select throws_ok($$select public.admin_reporte_financiero((now() at time zone 'America/Mexico_City')::date + 1)$$, 'P0001', 'La fecha de corte no puede ser futura.', 'sin cortes futuros');
 
 -- ─── Archivo de cuentas ────────────────────────────────────────────────────
 
 select throws_ok($$select public.admin_archivar_cuenta_financiera(pg_temp.id('caja'))$$, 'P0001',
-  'La cuenta tiene un saldo de USD 62.00. Solo se archiva con saldo cero.', 'una cuenta con saldo no se archiva');
+  'La cuenta tiene un saldo de MXN 62.00. Solo se archiva con saldo cero.', 'una cuenta con saldo no se archiva');
 select pg_temp.guardar('vacia', public.admin_crear_cuenta_financiera('Caja chica T011', 'caja')::text);
 select pg_temp.guardar('mov_vacia', public.admin_registrar_movimiento(pg_temp.id('vacia'), 'ingreso', '2025-03-01', 'Fondo inicial', null, 1000, gen_random_uuid())::text);
 select public.admin_corregir_movimiento(pg_temp.id('mov_vacia'), 'Fondo cancelado', false, null, null, null, null, null, null, gen_random_uuid());

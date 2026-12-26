@@ -13,55 +13,54 @@ insert into public.familia_miembros (familia_id, user_id) values ('20220000-0000
 insert into public.alumnos (id, nombres, apellidos, categoria_id)
 select x.id, x.nombre, 'Totales', c.id
 from (values ('20220000-0000-4000-8000-0000000000a1'::uuid, 'Uno'), ('20220000-0000-4000-8000-0000000000a2'::uuid, 'Dos')) as x (id, nombre)
-cross join public.categorias c where c.nombre = 'Sub 12 masculino';
+cross join public.categorias c where c.nombre = 'Prueba Juvenil';
 insert into public.familia_alumnos (familia_id, alumno_id) values
   ('20220000-0000-4000-8000-0000000000f1', '20220000-0000-4000-8000-0000000000a1'),
   ('20220000-0000-4000-8000-0000000000f1', '20220000-0000-4000-8000-0000000000a2'),
   ('20220000-0000-4000-8000-0000000000f2', '20220000-0000-4000-8000-0000000000a2');
-insert into public.matriculas (id, alumno_id, sede_id)
-select x.m, x.a, s.id from (values
+insert into public.matriculas (id, alumno_id)
+select x.m, x.a from (values
   ('20220000-0000-4000-8000-0000000000e1'::uuid, '20220000-0000-4000-8000-0000000000a1'::uuid),
-  ('20220000-0000-4000-8000-0000000000e2'::uuid, '20220000-0000-4000-8000-0000000000a2'::uuid)) as x (m, a)
-cross join public.sedes s where s.nombre = 'Puembo';
-insert into public.planes (id, nombre, tipo, periodicidad) values ('20220000-0000-4000-8000-0000000000b1', 'Plan de totales', 'mensualidad', 'mensual');
+  ('20220000-0000-4000-8000-0000000000e2'::uuid, '20220000-0000-4000-8000-0000000000a2'::uuid)) as x (m, a);
+insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('20220000-0000-4000-8000-0000000000b1', 'Plan de totales', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde) values
   ('20220000-0000-4000-8000-0000000000c1', '20220000-0000-4000-8000-0000000000e1', '20220000-0000-4000-8000-0000000000b1', '2023-01-01'),
   ('20220000-0000-4000-8000-0000000000c2', '20220000-0000-4000-8000-0000000000e2', '20220000-0000-4000-8000-0000000000b1', '2023-01-01');
 
 -- 1.100 cargos diarios del primer alumno (algunos anulados), 100 del segundo y uno futuro.
-insert into public.cargos (matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el,
+insert into public.cargos (area_id, matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el,
   modo, motivo_importe, importe_centavos, emitido_por, clave_operacion, anulado_en, anulado_por, motivo_anulacion)
-select '20220000-0000-4000-8000-0000000000e1', '20220000-0000-4000-8000-0000000000a1', '20220000-0000-4000-8000-0000000000c1',
+select '0a000000-0000-4000-8000-000000000001'::uuid, '20220000-0000-4000-8000-0000000000e1', '20220000-0000-4000-8000-0000000000a1', '20220000-0000-4000-8000-0000000000c1',
   '20220000-0000-4000-8000-0000000000b1', 'Plan de totales', d, d, d, 'manual', 'Dato ficticio', 1000 + (i % 7) * 100,
   'd0000000-0000-4000-8000-000000000001', gen_random_uuid(),
   case when i % 250 = 3 then now() end, case when i % 250 = 3 then 'd0000000-0000-4000-8000-000000000001'::uuid end,
   case when i % 250 = 3 then 'Dato ficticio' end
 from generate_series(0, 1099) i, lateral (select date '2023-01-01' + i as d) x;
-insert into public.cargos (matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el,
+insert into public.cargos (area_id, matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el,
   modo, motivo_importe, importe_centavos, emitido_por, clave_operacion)
-select '20220000-0000-4000-8000-0000000000e2'::uuid, '20220000-0000-4000-8000-0000000000a2'::uuid, '20220000-0000-4000-8000-0000000000c2'::uuid,
+select '0a000000-0000-4000-8000-000000000001'::uuid, '20220000-0000-4000-8000-0000000000e2'::uuid, '20220000-0000-4000-8000-0000000000a2'::uuid, '20220000-0000-4000-8000-0000000000c2'::uuid,
   '20220000-0000-4000-8000-0000000000b1'::uuid, 'Plan de totales', d, d, d, 'manual', 'Dato ficticio', 2500,
   'd0000000-0000-4000-8000-000000000001'::uuid, gen_random_uuid()
 from generate_series(0, 99) i, lateral (select date '2023-01-01' + i as d) x
 union all
-select '20220000-0000-4000-8000-0000000000e2', '20220000-0000-4000-8000-0000000000a2', '20220000-0000-4000-8000-0000000000c2',
+select '0a000000-0000-4000-8000-000000000001'::uuid, '20220000-0000-4000-8000-0000000000e2', '20220000-0000-4000-8000-0000000000a2', '20220000-0000-4000-8000-0000000000c2',
   '20220000-0000-4000-8000-0000000000b1', 'Plan de totales', privado.hoy() + 15, privado.hoy() + 15, privado.hoy() + 15, 'manual', 'Dato ficticio', 4000,
   'd0000000-0000-4000-8000-000000000001', gen_random_uuid();
 
 -- 1.050 pagos validados de la primera familia y 30 de la segunda; dos en revisión.
-insert into public.pagos (id, familia_id, origen, medio, importe_declarado_centavos, importe_centavos, fecha_pago, estado,
+insert into public.pagos (area_id, id, familia_id, origen, medio, importe_declarado_centavos, importe_centavos, fecha_pago, estado,
   registrado_por, revisado_por, revisado_en, recibo_numero, clave_operacion)
-select ('20220000-0000-4000-8000-' || lpad(to_hex(10000 + j), 12, '0'))::uuid, '20220000-0000-4000-8000-0000000000f1'::uuid, 'administracion',
+select '0a000000-0000-4000-8000-000000000001'::uuid, ('20220000-0000-4000-8000-' || lpad(to_hex(10000 + j), 12, '0'))::uuid, '20220000-0000-4000-8000-0000000000f1'::uuid, 'administracion',
   'transferencia', 1500, 1500, date '2023-01-01' + j, 'validado', 'd0000000-0000-4000-8000-000000000001'::uuid,
   'd0000000-0000-4000-8000-000000000001'::uuid, now(), 600000000 + j, gen_random_uuid()
 from generate_series(0, 1049) j
 union all
-select ('20220000-0000-4000-8000-' || lpad(to_hex(20000 + j), 12, '0'))::uuid, '20220000-0000-4000-8000-0000000000f2', 'administracion',
+select '0a000000-0000-4000-8000-000000000001'::uuid, ('20220000-0000-4000-8000-' || lpad(to_hex(20000 + j), 12, '0'))::uuid, '20220000-0000-4000-8000-0000000000f2', 'administracion',
   'transferencia', 2500, 2500, date '2023-01-01' + 200 + j, 'validado', 'd0000000-0000-4000-8000-000000000001',
   'd0000000-0000-4000-8000-000000000001', now(), 600100000 + j, gen_random_uuid()
 from generate_series(0, 29) j;
-insert into public.pagos (familia_id, origen, medio, importe_declarado_centavos, fecha_pago, estado, registrado_por, clave_operacion)
-select '20220000-0000-4000-8000-0000000000f1', 'administracion', 'transferencia', 9900, '2023-01-02', 'en_revision',
+insert into public.pagos (area_id, familia_id, origen, medio, importe_declarado_centavos, fecha_pago, estado, registrado_por, clave_operacion)
+select '0a000000-0000-4000-8000-000000000001'::uuid, '20220000-0000-4000-8000-0000000000f1', 'administracion', 'transferencia', 9900, '2023-01-02', 'en_revision',
   'd0000000-0000-4000-8000-000000000001', gen_random_uuid() from generate_series(1, 2);
 
 -- Cada pago de la primera familia se aplica a su cargo del mismo día; uno de cada
@@ -87,7 +86,7 @@ from public.pagos p join cargo_dia c on c.alumno_id = '20220000-0000-4000-8000-0
 where p.familia_id = '20220000-0000-4000-8000-0000000000f2';
 
 -- Una cuenta con 1.050 ingresos, 60 gastos y reversiones con reemplazo.
-insert into public.cuentas_financieras (id, nombre, tipo) values ('20220000-0000-4000-8000-0000000000d1', 'Banco de totales', 'banco');
+insert into public.cuentas_financieras (id, nombre, tipo, area_id) values ('20220000-0000-4000-8000-0000000000d1', 'Banco de totales', 'banco', '0a000000-0000-4000-8000-000000000001');
 insert into public.movimientos_financieros (id, cuenta_id, tipo, fecha, concepto, importe_centavos, pago_id, registrado_por, clave_operacion)
 select gen_random_uuid(), '20220000-0000-4000-8000-0000000000d1', 'ingreso', p.fecha_pago, 'Pago ficticio', 1500, p.id,
   'd0000000-0000-4000-8000-000000000001', gen_random_uuid()
@@ -147,10 +146,10 @@ select is(pg_temp.diferencias('2023-06-30'), 0, 'corte 2023-06-30: cargos, famil
 select is(pg_temp.diferencias('2024-12-31'), 0, 'corte 2024-12-31: coinciden');
 select is(pg_temp.diferencias('2025-12-31'), 0, 'corte 2025-12-31: coinciden');
 select is(pg_temp.diferencias(privado_hoy.d), 0, 'corte de hoy: coinciden')
-from (select (now() at time zone 'America/Guayaquil')::date as d) privado_hoy;
+from (select (now() at time zone 'America/Mexico_City')::date as d) privado_hoy;
 select is(
-  (select cantidad from public.saldo_cargos()) - (select cantidad from public.saldo_cargos((now() at time zone 'America/Guayaquil')::date)),
-  (select count(*) from public.cargos where anulado_en is null and periodo_desde > (now() at time zone 'America/Guayaquil')::date),
+  (select cantidad from public.saldo_cargos()) - (select cantidad from public.saldo_cargos((now() at time zone 'America/Mexico_City')::date)),
+  (select count(*) from public.cargos where anulado_en is null and periodo_desde > (now() at time zone 'America/Mexico_City')::date),
   'sin corte también cuentan los cargos emitidos de períodos futuros, como el de esta prueba'
 );
 select results_eq(

@@ -27,7 +27,7 @@ begin
   end loop;
   return v_ids;
 end $$;
-create function pg_temp.saldo_libre(p text) returns integer language sql stable security definer as $$ select privado.saldo_libre(pg_temp.id(p)) $$;
+create function pg_temp.saldo_libre(p text) returns integer language sql stable security definer as $$ select privado.saldo_libre(pg_temp.id(p), '0a000000-0000-4000-8000-000000000001') $$;
 create function pg_temp.dato(p jsonb, p_clave text) returns bigint language sql immutable as $$ select (p ->> p_clave)::bigint $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
@@ -40,19 +40,19 @@ select pg_temp.guardar(n, v) from (values
   ('uno', '97280000-0000-4000-8000-0000000000f1'), ('dos', '97280000-0000-4000-8000-0000000000f2'), ('ajena', '97280000-0000-4000-8000-0000000000f3'),
   ('ana', '97280000-0000-4000-8000-0000000000a1'), ('caro', '97280000-0000-4000-8000-0000000000a2'),
   ('beto', '97280000-0000-4000-8000-0000000000a3'), ('hugo', '97280000-0000-4000-8000-0000000000a4'),
-  ('plan', '97280000-0000-4000-8000-0000000000b1'), ('admin', 'd0000000-0000-4000-8000-000000000001')) v (n, v);
+  ('plan', '97280000-0000-4000-8000-0000000000b1'), ('admin', 'd0000000-0000-4000-8000-000000000004')) v (n, v);
 insert into public.familias (id, nombre) values (pg_temp.id('uno'), 'Familia Tecobro Uno'), (pg_temp.id('dos'), 'Familia Tecobro Dos'), (pg_temp.id('ajena'), 'Familia Tecobro Ajena');
 insert into public.familia_miembros (familia_id, user_id) values (pg_temp.id('ajena'), '97280000-0000-4000-8000-000000000001');
 insert into public.alumnos (id, nombres, apellidos, categoria_id)
-select pg_temp.id(n), initcap(n), 'Tecobro', (select id from public.categorias where nombre = 'Sub 12 masculino') from unnest(array['ana', 'caro', 'beto', 'hugo']) n;
+select pg_temp.id(n), initcap(n), 'Tecobro', (select id from public.categorias where nombre = 'Prueba Juvenil') from unnest(array['ana', 'caro', 'beto', 'hugo']) n;
 insert into public.familia_alumnos (familia_id, alumno_id, vigente_desde, revocado_en) values
   (pg_temp.id('uno'), pg_temp.id('ana'), '2024-01-01', null), (pg_temp.id('uno'), pg_temp.id('caro'), '2024-01-01', null),
   (pg_temp.id('dos'), pg_temp.id('caro'), '2024-01-01', null), (pg_temp.id('ajena'), pg_temp.id('beto'), '2024-01-01', null),
   (pg_temp.id('dos'), pg_temp.id('hugo'), '2024-01-01', '2024-06-01');
-insert into public.matriculas (id, alumno_id, sede_id)
-select ('97280000-0000-4000-8000-0000000000e' || k)::uuid, pg_temp.id(n), (select id from public.sedes where nombre = 'Puembo')
+insert into public.matriculas (id, alumno_id)
+select ('97280000-0000-4000-8000-0000000000e' || k)::uuid, pg_temp.id(n)
 from (values (1, 'ana'), (2, 'caro'), (3, 'beto'), (4, 'hugo')) v (k, n);
-insert into public.planes (id, nombre, tipo, periodicidad) values (pg_temp.id('plan'), 'Plan Tecobro', 'mensualidad', 'mensual');
+insert into public.planes (id, nombre, tipo, periodicidad, area_id) values (pg_temp.id('plan'), 'Plan Tecobro', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
 select ('97280000-0000-4000-8000-0000000000c' || k)::uuid, ('97280000-0000-4000-8000-0000000000e' || k)::uuid, pg_temp.id('plan'), '2024-01-01' from generate_series(1, 4) k;
 
@@ -60,9 +60,9 @@ select ('97280000-0000-4000-8000-0000000000c' || k)::uuid, ('97280000-0000-4000-
 create function pg_temp.cargo(p_nombre text, p_k int, p_desde date, p_vence date, p_importe int) returns text language plpgsql as $$
 declare v_id uuid;
 begin
-  insert into public.cargos (matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el,
+  insert into public.cargos (area_id, matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el,
     modo, motivo_importe, importe_centavos, emitido_por, clave_operacion)
-  select m.id, m.alumno_id, ('97280000-0000-4000-8000-0000000000c' || p_k)::uuid, pg_temp.id('plan'), 'Plan Tecobro', p_desde,
+  select '0a000000-0000-4000-8000-000000000001'::uuid, m.id, m.alumno_id, ('97280000-0000-4000-8000-0000000000c' || p_k)::uuid, pg_temp.id('plan'), 'Plan Tecobro', p_desde,
     (p_desde + interval '1 month - 1 day')::date, p_vence, 'manual', 'Dato ficticio', p_importe, pg_temp.id('admin'), gen_random_uuid()
   from public.matriculas m where m.id = ('97280000-0000-4000-8000-0000000000e' || p_k)::uuid
   returning id into v_id;
@@ -71,22 +71,22 @@ end $$;
 select pg_temp.cargo('ana1', 1, '2024-01-01', '2024-01-05', 5000);
 select pg_temp.cargo('ana2', 1, '2024-02-01', '2024-02-05', 5000);
 select pg_temp.cargo('ana3', 1, '2024-03-01', '2024-03-05', 5000);
-select pg_temp.cargo('anafut', 1, (privado.hoy_quito() + 40 - extract(day from privado.hoy_quito() + 40)::int + 1), (privado.hoy_quito() + 45), 5000);
+select pg_temp.cargo('anafut', 1, (privado.hoy() + 40 - extract(day from privado.hoy() + 40)::int + 1), (privado.hoy() + 45), 5000);
 select pg_temp.cargo('caro1', 2, '2024-01-01', '2024-01-05', 4000);
 select pg_temp.cargo('caro2', 2, '2024-02-01', '2024-02-05', 4000);
 select pg_temp.cargo('beto1', 3, '2024-01-01', '2024-01-05', 3000);
 select pg_temp.cargo('hugo1', 4, '2024-01-01', '2024-01-05', 2000);
 update public.cargos set anulado_en = now(), anulado_por = pg_temp.id('admin'), motivo_anulacion = 'Ficticio' where id = pg_temp.id('ana3');
 -- Pedido de la tienda de Uno.
-insert into public.pedidos (id, familia_id, total_centavos, reserva_vence_en, confirmado_por, clave_operacion)
-values ('97280000-0000-4000-8000-0000000000d1', pg_temp.id('uno'), 1500, now() + interval '3 days', pg_temp.id('admin'), gen_random_uuid());
-insert into public.cargos (id, familia_id, pedido_id, origen, plan_nombre, periodo_desde, periodo_hasta, vence_el, modo, motivo_importe, importe_centavos, emitido_por, clave_operacion)
-values ('97280000-0000-4000-8000-0000000000d2', pg_temp.id('uno'), '97280000-0000-4000-8000-0000000000d1', 'tienda', 'Tienda', '2024-03-10', '2024-03-10', '2024-03-12', 'manual', 'Pedido', 1500, pg_temp.id('admin'), gen_random_uuid());
+insert into public.pedidos (area_id, id, familia_id, total_centavos, reserva_vence_en, confirmado_por, clave_operacion)
+values ('0a000000-0000-4000-8000-000000000002', '97280000-0000-4000-8000-0000000000d1', pg_temp.id('uno'), 1500, now() + interval '3 days', pg_temp.id('admin'), gen_random_uuid());
+insert into public.cargos (area_id, id, familia_id, pedido_id, origen, plan_nombre, periodo_desde, periodo_hasta, vence_el, modo, motivo_importe, importe_centavos, emitido_por, clave_operacion)
+values ('0a000000-0000-4000-8000-000000000002', '97280000-0000-4000-8000-0000000000d2', pg_temp.id('uno'), '97280000-0000-4000-8000-0000000000d1', 'tienda', 'Tienda', '2024-03-10', '2024-03-10', '2024-03-12', 'manual', 'Pedido', 1500, pg_temp.id('admin'), gen_random_uuid());
 
 -- Pagos validados de Uno: ana1 pagado completo, ana2 a medias (con una
 -- corrección), y 700 de saldo a favor. Un comprobante en revisión y uno observado.
-insert into public.pagos (id, familia_id, origen, medio, importe_declarado_centavos, importe_centavos, fecha_pago, estado, registrado_por, revisado_por, revisado_en, recibo_numero, clave_operacion)
-values ('97280000-0000-4000-8000-000000000101', pg_temp.id('uno'), 'administracion', 'transferencia', 8200, 8200, '2024-02-10', 'validado', pg_temp.id('admin'), pg_temp.id('admin'), now(), 728000001, gen_random_uuid());
+insert into public.pagos (id, familia_id, origen, medio, importe_declarado_centavos, importe_centavos, fecha_pago, estado, registrado_por, revisado_por, revisado_en, recibo_numero, clave_operacion, area_id)
+values ('97280000-0000-4000-8000-000000000101', pg_temp.id('uno'), 'administracion', 'transferencia', 8200, 8200, '2024-02-10', 'validado', pg_temp.id('admin'), pg_temp.id('admin'), now(), 728000001, gen_random_uuid(), '0a000000-0000-4000-8000-000000000001');
 insert into public.aplicaciones_pago (id, pago_id, cargo_id, importe_centavos, creado_por, clave_operacion) values
   ('97280000-0000-4000-8000-000000000201', '97280000-0000-4000-8000-000000000101', pg_temp.id('ana1'), 5000, pg_temp.id('admin'), gen_random_uuid()),
   ('97280000-0000-4000-8000-000000000202', '97280000-0000-4000-8000-000000000101', pg_temp.id('ana2'), 3000, pg_temp.id('admin'), gen_random_uuid());
@@ -94,9 +94,9 @@ insert into public.aplicaciones_pago (pago_id, cargo_id, importe_centavos, corri
   ('97280000-0000-4000-8000-000000000101', pg_temp.id('ana2'), -3000, '97280000-0000-4000-8000-000000000202', 'Corrección ficticia', pg_temp.id('admin'), gen_random_uuid());
 insert into public.aplicaciones_pago (pago_id, cargo_id, importe_centavos, creado_por, clave_operacion) values
   ('97280000-0000-4000-8000-000000000101', pg_temp.id('ana2'), 2500, pg_temp.id('admin'), gen_random_uuid());
-insert into public.pagos (familia_id, origen, medio, importe_declarado_centavos, fecha_pago, estado, registrado_por, clave_operacion, observacion, revisado_por, revisado_en)
-values (pg_temp.id('uno'), 'administracion', 'transferencia', 1200, '2024-03-01', 'en_revision', pg_temp.id('admin'), gen_random_uuid(), null, null, null),
-  (pg_temp.id('uno'), 'administracion', 'transferencia', 900, '2024-03-02', 'observado', pg_temp.id('admin'), gen_random_uuid(), 'Falta la referencia', pg_temp.id('admin'), now());
+insert into public.pagos (familia_id, origen, medio, importe_declarado_centavos, fecha_pago, estado, registrado_por, clave_operacion, observacion, revisado_por, revisado_en, area_id)
+values (pg_temp.id('uno'), 'administracion', 'transferencia', 1200, '2024-03-01', 'en_revision', pg_temp.id('admin'), gen_random_uuid(), null, null, null, '0a000000-0000-4000-8000-000000000001'),
+  (pg_temp.id('uno'), 'administracion', 'transferencia', 900, '2024-03-02', 'observado', pg_temp.id('admin'), gen_random_uuid(), 'Falta la referencia', pg_temp.id('admin'), now(), '0a000000-0000-4000-8000-000000000001');
 
 -- ─── Acceso ─────────────────────────────────────────────────────────────────
 set local role anon;
@@ -106,7 +106,7 @@ select pg_temp.como('97280000-0000-4000-8000-000000000001');
 select throws_ok($$ select public.admin_cobros() $$, '42501', null, 'Una familia no lee los cobros globales');
 select throws_ok($$ select public.admin_cobros(p_familia := pg_temp.id('ajena')) $$, '42501', null, 'Ni siquiera los de su propia cuenta por esta vía');
 select throws_ok($$ select public.admin_cuenta_familia(pg_temp.id('ajena')) $$, '42501', null, 'Una familia no lee la cabecera de una cuenta');
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000004');
 select throws_ok($$ select public.admin_cobros(p_origen := 'otro') $$, 'P0001', 'Elige un origen válido.', 'El origen se valida');
 select throws_ok($$ select public.admin_cuenta_familia('97280000-0000-4000-8000-0000000000ff') $$, 'P0001', 'No existe esa familia.', 'Una familia inexistente se rechaza');
 
@@ -179,13 +179,13 @@ select is((public.servicio_wa_bot_consulta('+598970002801', 'saldo', null, now()
 select is((public.servicio_wa_bot_consulta('+598970002801', 'saldo', null, now()) -> 'datos' ->> 'vencidos')::bigint,
   pg_temp.dato(public.admin_cobros(p_familia := pg_temp.id('uno'), p_vencidos := true), 'total'), 'WhatsApp: los vencidos coinciden');
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000004');
 
 -- Revocar un vínculo saca el cargo de esa cuenta, sin tocar la otra ni el total global.
 reset role;
 update public.familia_alumnos set revocado_en = now() - interval '1 minute' where familia_id = pg_temp.id('dos') and alumno_id = pg_temp.id('caro');
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000004');
 select is(pg_temp.dato(public.admin_cobros(p_familia := pg_temp.id('dos')), 'total'), 0::bigint, 'Tras revocar, Dos ya no ve los cargos de Caro');
 select is(pg_temp.dato(public.admin_cobros(p_familia := pg_temp.id('uno')), 'total'), 5::bigint, 'Uno los conserva');
 select is(pg_temp.dato(public.admin_cobros('tecobro'), 'total'), 7::bigint, 'y el total global no cambia');
@@ -204,25 +204,25 @@ reset role;
 insert into public.familias (id, nombre)
 select ('97281000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, 'Familia Volcobro ' || i from generate_series(1, 120) i;
 insert into public.alumnos (id, nombres, apellidos, categoria_id)
-select ('97282000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, 'Alumno ' || i, 'Volcobro', (select id from public.categorias where nombre = 'Sub 12 masculino') from generate_series(1, 200) i;
+select ('97282000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, 'Alumno ' || i, 'Volcobro', (select id from public.categorias where nombre = 'Prueba Juvenil') from generate_series(1, 200) i;
 -- Cada alumno en una familia; los 40 primeros, también en la siguiente (compartidos); los 10 últimos, revocados.
 insert into public.familia_alumnos (familia_id, alumno_id, vigente_desde, revocado_en)
 select ('97281000-0000-4000-8000-' || lpad(to_hex(1 + (i - 1) % 120), 12, '0'))::uuid, ('97282000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, '2024-01-01',
   case when i > 190 then '2024-06-01'::timestamptz end from generate_series(1, 200) i;
 insert into public.familia_alumnos (familia_id, alumno_id, vigente_desde)
 select ('97281000-0000-4000-8000-' || lpad(to_hex(1 + i % 120), 12, '0'))::uuid, ('97282000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, '2024-01-01' from generate_series(1, 40) i;
-insert into public.matriculas (id, alumno_id, sede_id)
-select ('97283000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, ('97282000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, (select id from public.sedes where nombre = 'Puembo') from generate_series(1, 200) i;
+insert into public.matriculas (id, alumno_id)
+select ('97283000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, ('97282000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid from generate_series(1, 200) i;
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
 select ('97284000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, ('97283000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, pg_temp.id('plan'), '2024-01-01' from generate_series(1, 200) i;
-insert into public.cargos (matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el, modo, motivo_importe, importe_centavos, emitido_por, clave_operacion)
-select ('97283000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, ('97282000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid,
+insert into public.cargos (area_id, matricula_id, alumno_id, asignacion_id, plan_id, plan_nombre, periodo_desde, periodo_hasta, vence_el, modo, motivo_importe, importe_centavos, emitido_por, clave_operacion)
+select '0a000000-0000-4000-8000-000000000001'::uuid, ('97283000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, ('97282000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid,
   ('97284000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, pg_temp.id('plan'), 'Plan Tecobro', make_date(2024, m, 1), (make_date(2024, m, 1) + interval '1 month - 1 day')::date,
   -- Muchos comparten vencimiento, para probar el desempate.
   make_date(2024, m, 5), 'manual', 'Dato ficticio', 1000 + (i % 9) * 250, pg_temp.id('admin'), gen_random_uuid()
 from generate_series(1, 200) i, generate_series(1, 6) m;
-insert into public.pagos (id, familia_id, origen, medio, importe_declarado_centavos, importe_centavos, fecha_pago, estado, registrado_por, revisado_por, revisado_en, recibo_numero, clave_operacion)
-select ('97285000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, ('97281000-0000-4000-8000-' || lpad(to_hex(1 + (i - 1) % 120), 12, '0'))::uuid, 'administracion', 'efectivo',
+insert into public.pagos (area_id, id, familia_id, origen, medio, importe_declarado_centavos, importe_centavos, fecha_pago, estado, registrado_por, revisado_por, revisado_en, recibo_numero, clave_operacion)
+select '0a000000-0000-4000-8000-000000000001'::uuid, ('97285000-0000-4000-8000-' || lpad(to_hex(i), 12, '0'))::uuid, ('97281000-0000-4000-8000-' || lpad(to_hex(1 + (i - 1) % 120), 12, '0'))::uuid, 'administracion', 'efectivo',
   6000, 6000, '2024-07-01', 'validado', pg_temp.id('admin'), pg_temp.id('admin'), now(), 728100000 + i, gen_random_uuid() from generate_series(1, 200) i;
 -- Cada pago: completo al primer mes, 400 al segundo (parcial) y, en la mitad, corregido.
 insert into public.aplicaciones_pago (pago_id, cargo_id, importe_centavos, creado_por, clave_operacion)
@@ -235,7 +235,7 @@ where al.apellidos = 'Volcobro' and c.periodo_desde = '2024-02-01' and substr(al
 -- Como haría el autovacuum en una base real tras una carga.
 analyze public.cargos, public.aplicaciones_pago, public.familia_alumnos, public.familias, public.alumnos, public.pagos;
 set local role authenticated;
-select pg_temp.como('d0000000-0000-4000-8000-000000000001');
+select pg_temp.como('d0000000-0000-4000-8000-000000000004');
 
 select ok((select count(*) from public.aplicaciones_pago a join public.cargos c on c.id = a.cargo_id join public.alumnos al on al.id = c.alumno_id where al.apellidos = 'Volcobro')
   + (select count(*) from public.cargos c join public.alumnos al on al.id = c.alumno_id where al.apellidos = 'Volcobro') > 1000, 'Más de mil operaciones de volumen');

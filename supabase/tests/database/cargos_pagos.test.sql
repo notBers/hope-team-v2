@@ -4,7 +4,7 @@ begin;
 -- Desde T027 D estas dos funciones son internas (las componen admin_cobrar y
 -- admin_cerrar_comprobante). La prueba las ejercita directamente con un permiso
 -- que se deshace con la transacción.
-grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) to authenticated;
+grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated;
 create extension if not exists pgtap with schema extensions;
 select plan(92);
 
@@ -32,10 +32,10 @@ $$;
 grant execute on function pg_temp.disponible(uuid), pg_temp.pendiente(uuid) to authenticated;
 
 -- ─── Datos de la prueba ────────────────────────────────────────────────────
--- Plan mensual con tarifa de USD 60 desde enero y USD 65 desde el 15 de marzo.
+-- Plan mensual con tarifa de MXN 60 desde enero y MXN 65 desde el 15 de marzo.
 -- Mateo (familia Andrade) y Tomás (familia Benítez) lo tienen desde enero.
-insert into public.planes (id, nombre, tipo, periodicidad)
-values ('96000000-0000-4000-8000-0000000000b1', 'Plan de prueba T006', 'mensualidad', 'mensual');
+insert into public.planes (id, nombre, tipo, periodicidad, area_id)
+values ('96000000-0000-4000-8000-0000000000b1', 'Plan de prueba T006', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
 insert into public.tarifas (plan_id, importe_centavos, vigente_desde) values
   ('96000000-0000-4000-8000-0000000000b1', 6000, '2026-01-01'),
   ('96000000-0000-4000-8000-0000000000b1', 6500, '2026-03-15');
@@ -45,7 +45,7 @@ insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde, v
 -- Bus de Tomás solo en enero; su frecuencia no está confirmada.
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde, vigente_hasta)
 select '96000000-0000-4000-8000-0000000000c3', 'f0000000-0000-4000-8000-000000000003', id, '2026-01-01', '2026-01-31'
-from public.planes where nombre = 'Bus';
+from public.planes where nombre = 'Transporte';
 -- Beneficios de Mateo: beca de febrero; dos beneficios en mayo; uno que cubre
 -- solo parte de junio.
 insert into public.beneficios (id, asignacion_id, matricula_id, plan_id, tipo, modalidad, porcentaje, importe_centavos, motivo, vigente_desde, vigente_hasta)
@@ -79,7 +79,7 @@ select pg_temp.guardar('cargo_ene', public.admin_emitir_cargo('96000000-0000-400
 select results_eq(
   $$select modo, tarifa_centavos, importe_centavos, plan_nombre, alumno_id from public.cargos where id = pg_temp.id('cargo_ene')$$,
   $$values ('calculado'::text, 6000, 6000, 'Plan de prueba T006'::text, 'a0000000-0000-4000-8000-0000000000a1'::uuid)$$,
-  'enero sin beneficios: cargo de USD 60 con la tarifa copiada'
+  'enero sin beneficios: cargo de MXN 60 con la tarifa copiada'
 );
 select is(
   public.admin_emitir_cargo('96000000-0000-4000-8000-0000000000c1', '2026-01-01', '2026-01-31', '2026-01-05', null, null, '96000000-0000-4000-8000-0000000000f1'),
@@ -97,13 +97,13 @@ select pg_temp.guardar('cargo_feb', public.admin_emitir_cargo('96000000-0000-400
 select results_eq(
   $$select importe_centavos, beneficios -> 0 ->> 'tipo', (beneficios -> 0 ->> 'porcentaje')::int from public.cargos where id = pg_temp.id('cargo_feb')$$,
   $$values (3000, 'beca'::text, 50)$$,
-  'la beca que termina el último día del mes se aplica completa: USD 30'
+  'la beca que termina el último día del mes se aplica completa: MXN 30'
 );
 select throws_ok($$select public.admin_emitir_cargo('96000000-0000-4000-8000-0000000000c1', '2026-03-01', '2026-03-31', '2026-03-05', null, null, gen_random_uuid())$$,
   'P0001', 'La tarifa cambia dentro del período y el prorrateo no está confirmado. Indica el importe y el motivo.',
   'un cambio de tarifa a mitad de mes pide una decisión');
 select pg_temp.guardar('cargo_abr', public.admin_emitir_cargo('96000000-0000-4000-8000-0000000000c1', '2026-04-01', '2026-04-30', '2026-04-05', null, null, gen_random_uuid())::text);
-select is((select importe_centavos from public.cargos where id = pg_temp.id('cargo_abr')), 6500, 'abril usa la tarifa nueva: USD 65');
+select is((select importe_centavos from public.cargos where id = pg_temp.id('cargo_abr')), 6500, 'abril usa la tarifa nueva: MXN 65');
 select throws_ok($$select public.admin_emitir_cargo('96000000-0000-4000-8000-0000000000c1', '2026-05-01', '2026-05-31', '2026-05-05', null, null, gen_random_uuid())$$,
   'P0001', 'Hay 2 beneficios en el período y la acumulación no está confirmada. Indica el importe y el motivo.',
   'dos beneficios a la vez piden una decisión');
@@ -135,13 +135,13 @@ select throws_ok($$select public.admin_emitir_cargo('96000000-0000-4000-8000-000
 select pg_temp.guardar('cargo_tomas', public.admin_emitir_cargo('96000000-0000-4000-8000-0000000000c2', '2026-01-01', '2026-01-31', '2026-01-05', null, null, gen_random_uuid())::text);
 reset role;
 
--- Cambios posteriores de catálogo, beneficios y grupo no alteran lo emitido.
+-- Cambios posteriores de catálogo, beneficios y categoría no alteran lo emitido.
 update public.planes set nombre = 'Plan renombrado T006' where id = '96000000-0000-4000-8000-0000000000b1';
 insert into public.tarifas (plan_id, importe_centavos, vigente_desde) values ('96000000-0000-4000-8000-0000000000b1', 9900, '2026-02-01');
 set local role authenticated;
 select pg_temp.como('d0000000-0000-4000-8000-000000000001');
 select public.admin_anular_beneficio('96000000-0000-4000-8000-0000000000d1', 'Prueba de historial');
-select public.admin_asignar_grupo('a0000000-0000-4000-8000-0000000000a1', 'e0000000-0000-4000-8000-000000000003');
+select public.admin_corregir_alumno('a0000000-0000-4000-8000-0000000000a1', 'Mateo', 'Andrade', 'e0000000-0000-4000-8000-000000000003');
 select results_eq(
   $$select plan_nombre, tarifa_centavos, importe_centavos, beneficios -> 0 ->> 'tipo' from public.cargos where id = pg_temp.id('cargo_feb')$$,
   $$values ('Plan de prueba T006'::text, 6000, 3000, 'beca'::text)$$,
@@ -212,9 +212,9 @@ select throws_ok($$select public.admin_registrar_pago('a0000000-0000-4000-8000-0
 select throws_ok($$select public.admin_registrar_pago('a0000000-0000-4000-8000-0000000000f1', 10000, '2026-02-02', 'transferencia', 'TRX-NUEVA', '96000000-0000-4000-8000-0000000000e1')$$,
   'P0001', 'Esta clave de operación ya se usó para otra operación. Recarga la página.', 'la misma clave no acepta otra referencia de pago');
 
--- Abono de USD 100 aplicado a un cargo de USD 60: quedan USD 40 a favor.
+-- Abono de MXN 100 aplicado a un cargo de MXN 60: quedan $40 a favor.
 select pg_temp.guardar('apl_ene', public.admin_aplicar_pago(pg_temp.id('pago1'), pg_temp.id('cargo_ene'), 6000, '96000000-0000-4000-8000-0000000000a9')::text);
-select is(pg_temp.disponible(pg_temp.id('pago1')), 4000, 'un abono de USD 100 aplicado a un cargo de USD 60 deja USD 40 disponibles');
+select is(pg_temp.disponible(pg_temp.id('pago1')), 4000, 'un abono de MXN 100 aplicado a un cargo de MXN 60 deja MXN 40 disponibles');
 select is(pg_temp.pendiente(pg_temp.id('cargo_ene')), 0, 'el cargo de enero queda pagado');
 select is(
   public.admin_aplicar_pago(pg_temp.id('pago1'), pg_temp.id('cargo_ene'), 6000, '96000000-0000-4000-8000-0000000000a9'),
@@ -225,13 +225,13 @@ select is((select count(*)::int from public.aplicaciones_pago where pago_id = pg
 select throws_ok($$select public.admin_aplicar_pago(pg_temp.id('pago1'), pg_temp.id('cargo_tomas'), 1000, gen_random_uuid())$$,
   'P0001', 'El cargo es de un alumno que no está vinculado a la familia que pagó.', 'no se aplica a un alumno de otra familia');
 select throws_ok($$select public.admin_aplicar_pago(pg_temp.id('pago1'), pg_temp.id('cargo_feb'), 3500, gen_random_uuid())$$,
-  'P0001', 'El cargo solo tiene USD 30.00 pendientes.', 'no se aplica más de lo pendiente');
+  'P0001', 'El cargo solo tiene $30.00 pendientes.', 'no se aplica más de lo pendiente');
 select lives_ok($$select public.admin_aplicar_pago(pg_temp.id('pago1'), pg_temp.id('cargo_feb'), 3000, gen_random_uuid())$$, 'el crédito se aplica a febrero');
-select is(pg_temp.disponible(pg_temp.id('pago1')), 1000, 'quedan USD 10 a favor');
+select is(pg_temp.disponible(pg_temp.id('pago1')), 1000, 'quedan $10 a favor');
 select throws_ok($$select public.admin_aplicar_pago(pg_temp.id('pago1'), pg_temp.id('cargo_abr'), 2000, gen_random_uuid())$$,
-  'P0001', 'El pago solo tiene USD 10.00 disponibles.', 'no se aplica más de lo disponible');
+  'P0001', 'El pago solo tiene $10.00 disponibles.', 'no se aplica más de lo disponible');
 select lives_ok($$select public.admin_aplicar_pago(pg_temp.id('pago1'), pg_temp.id('cargo_abr'), 1000, gen_random_uuid())$$, 'pago parcial de abril');
-select is(pg_temp.pendiente(pg_temp.id('cargo_abr')), 5500, 'abril queda con USD 55 pendientes');
+select is(pg_temp.pendiente(pg_temp.id('cargo_abr')), 5500, 'abril queda con MXN 55 pendientes');
 
 -- Corrección: movimiento compensatorio y reasignación del mismo dinero.
 select throws_ok($$select public.admin_corregir_aplicacion(pg_temp.id('apl_ene'), ' ', gen_random_uuid())$$,
@@ -295,33 +295,33 @@ set local role authenticated;
 select pg_temp.como('a0000000-0000-4000-8000-000000000001');
 select ok(public.familia_puede_enviar_pago('a0000000-0000-4000-8000-0000000000f1'), 'Andrade puede enviar pagos de su familia');
 select ok(not public.familia_puede_enviar_pago('b0000000-0000-4000-8000-0000000000f1'), 'Andrade no puede enviar pagos de Benítez');
-select throws_ok($$select * from public.familia_registrar_comprobante(auth.uid(), 'a0000000-0000-4000-8000-0000000000f1', current_setting('prueba.ruta'), 'x.pdf', 100, '2026-02-01', null, gen_random_uuid(), repeat('a', 64))$$,
+select throws_ok($$select * from public.familia_registrar_comprobante(auth.uid(), 'a0000000-0000-4000-8000-0000000000f1', current_setting('prueba.ruta'), 'x.pdf', 100, '2026-02-01', null, gen_random_uuid(), repeat('a', 64), '0a000000-0000-4000-8000-000000000001')$$,
   '42501', null, 'una sesión no registra comprobantes sin pasar por el servidor');
 reset role;
 
 set local role service_role;
 select pg_temp.guardar('pago2', (select pago_id::text from public.familia_registrar_comprobante('a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-0000000000f1',
-  current_setting('prueba.ruta'), 'transferencia.pdf', 10000, '2026-02-01', 'TRX-200', '96000000-0000-4000-8000-0000000000e2', repeat('a', 64))));
+  current_setting('prueba.ruta'), 'transferencia.pdf', 10000, '2026-02-01', 'TRX-200', '96000000-0000-4000-8000-0000000000e2', repeat('a', 64), '0a000000-0000-4000-8000-000000000001')));
 select results_eq(
   $$select pago_id, nuevo from public.familia_registrar_comprobante('a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-0000000000f1',
-    current_setting('prueba.ruta'), 'transferencia.pdf', 10000, '2026-02-01', 'TRX-200', '96000000-0000-4000-8000-0000000000e2', repeat('a', 64))$$,
+    current_setting('prueba.ruta'), 'transferencia.pdf', 10000, '2026-02-01', 'TRX-200', '96000000-0000-4000-8000-0000000000e2', repeat('a', 64), '0a000000-0000-4000-8000-000000000001')$$,
   $$select pg_temp.id('pago2'), false$$,
   'reenviar el mismo comprobante devuelve el pago ya registrado'
 );
 select throws_ok($$select * from public.familia_registrar_comprobante('a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-0000000000f1',
-    current_setting('prueba.ruta'), 'transferencia.pdf', 10000, '2026-02-01', 'TRX-201', '96000000-0000-4000-8000-0000000000e2', repeat('a', 64))$$,
+    current_setting('prueba.ruta'), 'transferencia.pdf', 10000, '2026-02-01', 'TRX-201', '96000000-0000-4000-8000-0000000000e2', repeat('a', 64), '0a000000-0000-4000-8000-000000000001')$$,
   'P0001', 'Esta clave de operación ya se usó para otra operación. Recarga la página.', 'el reenvío del comprobante no cambia sus datos');
 select throws_ok($$select * from public.familia_registrar_comprobante('a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-0000000000f1',
-    current_setting('prueba.ruta'), 'transferencia.pdf', 10000, '2026-02-01', 'TRX-200', '96000000-0000-4000-8000-0000000000e2', repeat('b', 64))$$,
+    current_setting('prueba.ruta'), 'transferencia.pdf', 10000, '2026-02-01', 'TRX-200', '96000000-0000-4000-8000-0000000000e2', repeat('b', 64), '0a000000-0000-4000-8000-000000000001')$$,
   'P0001', 'Esta clave de operación ya se usó para otra operación. Recarga la página.', 'mismo nombre y clave no aceptan otro archivo');
 select throws_ok($$select * from public.familia_registrar_comprobante('b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-0000000000f1',
-    current_setting('prueba.ruta_ajena'), 'x.pdf', 100, '2026-02-01', null, gen_random_uuid(), repeat('a', 64))$$,
+    current_setting('prueba.ruta_ajena'), 'x.pdf', 100, '2026-02-01', null, gen_random_uuid(), repeat('a', 64), '0a000000-0000-4000-8000-000000000001')$$,
   '42501', 'No puedes enviar pagos para esa familia.', 'Benítez no envía pagos a nombre de Andrade');
 select throws_ok($$select * from public.familia_registrar_comprobante('a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-0000000000f1',
-    current_setting('prueba.ruta_ajena'), 'x.pdf', 100, '2026-02-01', null, gen_random_uuid(), repeat('a', 64))$$,
+    current_setting('prueba.ruta_ajena'), 'x.pdf', 100, '2026-02-01', null, gen_random_uuid(), repeat('a', 64), '0a000000-0000-4000-8000-000000000001')$$,
   'P0001', 'El archivo no corresponde a esa familia.', 'un comprobante debe estar en la carpeta de la familia');
 select throws_ok($$select * from public.familia_registrar_comprobante('a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-0000000000f1',
-    current_setting('prueba.ruta'), 'x.pdf', 100, (now() at time zone 'America/Guayaquil')::date + 1, null, gen_random_uuid(), repeat('a', 64))$$,
+    current_setting('prueba.ruta'), 'x.pdf', 100, (now() at time zone 'America/Mexico_City')::date + 1, null, gen_random_uuid(), repeat('a', 64), '0a000000-0000-4000-8000-000000000001')$$,
   'P0001', 'La fecha del pago no puede ser futura.', 'la fecha del pago no es futura');
 reset role;
 
@@ -366,8 +366,8 @@ select results_eq(
 reset role;
 
 -- Una asignación reemplazada conserva sus cargos hasta que se anulen.
-insert into public.planes (id, nombre, tipo, periodicidad)
-values ('96000000-0000-4000-8000-0000000000b2', 'Inscripción T006', 'servicio', 'unica');
+insert into public.planes (id, nombre, tipo, periodicidad, area_id)
+values ('96000000-0000-4000-8000-0000000000b2', 'Inscripción T006', 'servicio', 'unica', '0a000000-0000-4000-8000-000000000001');
 insert into public.tarifas (plan_id, importe_centavos, vigente_desde)
 values ('96000000-0000-4000-8000-0000000000b2', 6000, '2026-01-01');
 

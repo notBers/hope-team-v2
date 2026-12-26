@@ -6,7 +6,7 @@ begin;
 -- Desde T027 D estas dos funciones son internas (las componen admin_cobrar y
 -- admin_cerrar_comprobante). La prueba las ejercita directamente con un permiso
 -- que se deshace con la transacción.
-grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) to authenticated;
+grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated;
 create extension if not exists pgtap with schema extensions;
 select plan(48);
 
@@ -79,8 +79,8 @@ from (select m.id from public.movimientos_financieros m join public.pagos p on p
   where p.familia_id = pg_temp.familia(7) order by p.recibo_numero limit 5) m;
 reset role;
 -- Treinta comprobantes en revisión, diez con el mismo instante de registro.
-insert into public.pagos (familia_id, origen, medio, importe_declarado_centavos, fecha_pago, estado, registrado_por, registrado_en, clave_operacion)
-select pg_temp.familia(n), 'administracion', 'transferencia', 2000 + n, '2025-02-01', 'en_revision', 'd0000000-0000-4000-8000-000000000001',
+insert into public.pagos (area_id, familia_id, origen, medio, importe_declarado_centavos, fecha_pago, estado, registrado_por, registrado_en, clave_operacion)
+select '0a000000-0000-4000-8000-000000000001'::uuid, pg_temp.familia(n), 'administracion', 'transferencia', 2000 + n, '2025-02-01', 'en_revision', 'd0000000-0000-4000-8000-000000000001',
   case when n <= 10 then timestamptz '2025-02-01 10:00-05' else timestamptz '2025-02-01 10:00-05' + n * interval '1 minute' end, gen_random_uuid()
 from generate_series(1, 30) n;
 

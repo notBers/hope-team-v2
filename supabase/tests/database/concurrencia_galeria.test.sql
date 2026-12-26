@@ -27,7 +27,7 @@ begin
 end;
 $$;
 
--- Álbum del grupo Sub 12 masculino A con dos fotos, sin publicar.
+-- Álbum de la categoría Juvenil con dos fotos, sin publicar.
 create function pg_temp.preparar() returns void language plpgsql as $$
 begin
   perform pg_temp.limpiar();
@@ -39,7 +39,7 @@ begin
     set role authenticated;
     set request.jwt.claims = '{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}';
     select public.admin_guardar_album('96000000-0000-4000-8000-0000000000c1', 0, 'Concurrencia', '2026-12-01', null);
-    select public.admin_guardar_audiencia_album('96000000-0000-4000-8000-0000000000c1', 1, 'grupo', 'e0000000-0000-4000-8000-000000000002', null);
+    select public.admin_guardar_audiencia_album('96000000-0000-4000-8000-0000000000c1', 1, 'categoria', 'e0000000-0000-4000-8000-000000000002', null);
     select public.admin_registrar_foto_album('96000000-0000-4000-8000-0000000000c1', ('97000000-0000-4000-8000-00000000c00' || n)::uuid,
       '96000000-0000-4000-8000-0000000000c1/97000000-0000-4000-8000-00000000c00' || n || '.jpg',
       '96000000-0000-4000-8000-0000000000c1/97000000-0000-4000-8000-00000000c00' || n || '-m.jpg', 100, 100, null)

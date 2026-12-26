@@ -35,9 +35,9 @@ begin
   perform extensions.dblink_exec('limpieza', $sql$
     insert into public.grupos (id, sede_id, categoria_id, nombre)
     select '99000000-0000-4000-8000-00000000c001', s.id, c.id, 'Grupo de concurrencia'
-    from public.sedes s, public.categorias c where s.nombre = 'Puembo' and c.nombre = 'Sub 12 masculino';
+    from public.sedes s, public.categorias c where s.nombre = 'Puembo' and c.nombre = 'Prueba Juvenil';
     insert into public.alumnos (id, nombres, apellidos, categoria_id)
-    select '99000000-0000-4000-8000-00000000a001', 'Concurrencia', 'Prueba', id from public.categorias where nombre = 'Sub 12 masculino';
+    select '99000000-0000-4000-8000-00000000a001', 'Concurrencia', 'Prueba', id from public.categorias where nombre = 'Prueba Juvenil';
   $sql$);
 end;
 $$;

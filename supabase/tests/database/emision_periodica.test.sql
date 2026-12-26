@@ -6,7 +6,7 @@ begin;
 -- Desde T027 D estas dos funciones son internas (las componen admin_cobrar y
 -- admin_cerrar_comprobante). La prueba las ejercita directamente con un permiso
 -- que se deshace con la transacción.
-grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) to authenticated;
+grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated;
 create extension if not exists pgtap with schema extensions;
 select plan(86);
 
@@ -45,13 +45,13 @@ $$;
 grant execute on function pg_temp.como(text), pg_temp.alumno(integer), pg_temp.familia(integer) to anon, authenticated, service_role;
 
 -- ─── Datos ─────────────────────────────────────────────────────────────────
--- Plan mensual M (USD 50 desde enero, USD 60 desde marzo) para 220 alumnos,
--- cada uno con su familia. Plan semanal S (USD 10, USD 12 desde el miércoles
+-- Plan mensual M (MXN 50 desde enero, MXN 60 desde marzo) para 220 alumnos,
+-- cada uno con su familia. Plan semanal S (MXN 10, MXN 12 desde el miércoles
 -- 8 de enero) para los alumnos 1 a 10.
-insert into public.planes (id, nombre, tipo, periodicidad) values
-  ('94200000-0000-4000-8000-0000000000a1', 'Mensual T021 emisión', 'mensualidad', 'mensual'),
-  ('94200000-0000-4000-8000-0000000000a2', 'Semanal T021 emisión', 'servicio', 'semanal'),
-  ('94200000-0000-4000-8000-0000000000a3', 'Sin confirmar T021', 'servicio', 'sin_confirmar');
+insert into public.planes (id, nombre, tipo, periodicidad, area_id) values
+  ('94200000-0000-4000-8000-0000000000a1', 'Mensual T021 emisión', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001'),
+  ('94200000-0000-4000-8000-0000000000a2', 'Semanal T021 emisión', 'servicio', 'semanal', '0a000000-0000-4000-8000-000000000001'),
+  ('94200000-0000-4000-8000-0000000000a3', 'Sin confirmar T021', 'servicio', 'sin_confirmar', '0a000000-0000-4000-8000-000000000001');
 insert into public.tarifas (plan_id, importe_centavos, vigente_desde) values
   ('94200000-0000-4000-8000-0000000000a1', 5000, '2025-01-01'),
   ('94200000-0000-4000-8000-0000000000a1', 6000, '2025-03-01'),
@@ -61,11 +61,11 @@ insert into public.familias (id, nombre)
 select pg_temp.familia(n), 'Familia Emisión ' || lpad(n::text, 3, '0') from generate_series(1, 220) n;
 insert into public.alumnos (id, nombres, apellidos, categoria_id)
 select pg_temp.alumno(n), 'Alumno ' || lpad(n::text, 3, '0'), 'Emisión T021', c.id
-from generate_series(1, 220) n cross join public.categorias c where c.nombre = 'Sub 12 masculino';
+from generate_series(1, 220) n cross join public.categorias c where c.nombre = 'Prueba Juvenil';
 insert into public.familia_alumnos (familia_id, alumno_id) select pg_temp.familia(n), pg_temp.alumno(n) from generate_series(1, 220) n;
-insert into public.matriculas (id, alumno_id, sede_id)
-select ('94300000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, pg_temp.alumno(n), s.id
-from generate_series(1, 220) n cross join public.sedes s where s.nombre = 'Puembo';
+insert into public.matriculas (id, alumno_id)
+select ('94300000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, pg_temp.alumno(n)
+from generate_series(1, 220) n;
 -- El alumno 1 empieza el 15 de enero (período parcial); el resto el 1.
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
 select ('94400000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, ('94300000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
@@ -97,7 +97,7 @@ select pg_temp.como('d0000000-0000-4000-8000-000000000001');
 select public.admin_emitir_cargo('94400000-0000-4000-8000-000000000003', '2025-01-01', '2025-01-31', '2025-01-10', 4500, 'Acuerdo de enero', gen_random_uuid());
 -- Alumno 5: cargo de enero emitido y anulado.
 select public.admin_anular_cargo(public.admin_emitir_cargo('94400000-0000-4000-8000-000000000005', '2025-01-01', '2025-01-31', '2025-01-05', null, null, gen_random_uuid()), 'Emitido por error');
--- Créditos: alumno 7 cubre todo (USD 80), alumno 8 una parte (USD 20), alumno 9 nada.
+-- Créditos: alumno 7 cubre todo (MXN 80), alumno 8 una parte (MXN 20), alumno 9 nada.
 select public.admin_registrar_pago(pg_temp.familia(7), 8000, '2024-12-20', 'efectivo', null, gen_random_uuid());
 select public.admin_registrar_pago(pg_temp.familia(8), 2000, '2024-12-20', 'efectivo', null, gen_random_uuid());
 reset role;
@@ -387,10 +387,10 @@ reset role;
 -- entra en el mismo lote cuando el programador vuelve a correr ese día.
 insert into public.familias (id, nombre) values (pg_temp.familia(221), 'Familia Emisión 221');
 insert into public.alumnos (id, nombres, apellidos, categoria_id)
-select pg_temp.alumno(221), 'Alumno 221', 'Emisión T021', c.id from public.categorias c where c.nombre = 'Sub 12 masculino';
+select pg_temp.alumno(221), 'Alumno 221', 'Emisión T021', c.id from public.categorias c where c.nombre = 'Prueba Juvenil';
 insert into public.familia_alumnos (familia_id, alumno_id) values (pg_temp.familia(221), pg_temp.alumno(221));
-insert into public.matriculas (id, alumno_id, sede_id)
-select '94300000-0000-4000-8000-000000000221', pg_temp.alumno(221), s.id from public.sedes s where s.nombre = 'Puembo';
+insert into public.matriculas (id, alumno_id)
+select '94300000-0000-4000-8000-000000000221', pg_temp.alumno(221);
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
 values ('94500000-0000-4000-8000-000000000221', '94300000-0000-4000-8000-000000000221', '94200000-0000-4000-8000-0000000000a2', '2025-03-24');
 select set_config('prueba.candidatos_0327', (select candidatos::text from public.lotes_emision where origen = 'programado' and fecha_referencia = '2025-03-27'), true);

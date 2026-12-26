@@ -25,17 +25,17 @@ create function pg_temp.preparar(con_plan boolean) returns void language plpgsql
 begin
   perform pg_temp.limpiar();
   perform extensions.dblink_exec('limpieza', $sql$
-    insert into public.planes (id, nombre, tipo, periodicidad)
-    values ('99000000-0000-4000-8000-0000000000b1', 'Plan de concurrencia', 'servicio', 'mensual');
+    insert into public.planes (id, nombre, tipo, periodicidad, area_id)
+    values ('99000000-0000-4000-8000-0000000000b1', 'Plan de concurrencia', 'servicio', 'mensual', '0a000000-0000-4000-8000-000000000001');
     insert into public.alumnos (id, nombres, apellidos, categoria_id)
-    select '99000000-0000-4000-8000-00000000a002', 'Concurrencia', 'Planes', id from public.categorias where nombre = 'Sub 12 masculino';
-    insert into public.matriculas (id, alumno_id, sede_id)
-    select '99000000-0000-4000-8000-0000000000e1', '99000000-0000-4000-8000-00000000a002', id from public.sedes where nombre = 'Puembo';
+    select '99000000-0000-4000-8000-00000000a002', 'Concurrencia', 'Planes', id from public.categorias where nombre = 'Prueba Juvenil';
+    insert into public.matriculas (id, alumno_id)
+    select '99000000-0000-4000-8000-0000000000e1', '99000000-0000-4000-8000-00000000a002';
   $sql$);
   if con_plan then
     perform extensions.dblink_exec('limpieza', $sql$
       insert into public.matricula_planes (matricula_id, plan_id, vigente_desde)
-      values ('99000000-0000-4000-8000-0000000000e1', '99000000-0000-4000-8000-0000000000b1', (now() at time zone 'America/Guayaquil')::date);
+      values ('99000000-0000-4000-8000-0000000000e1', '99000000-0000-4000-8000-0000000000b1', (now() at time zone 'America/Mexico_City')::date);
     $sql$);
   end if;
 end;
@@ -66,7 +66,7 @@ from unnest(array['a', 'b']) as c;
 -- Escenario 1: la asignación empieza primero y el archivo del plan llega antes de que confirme.
 select pg_temp.preparar(false);
 select extensions.dblink_exec('a', 'begin');
-select * from extensions.dblink('a', $sql$select public.admin_asignar_plan('99000000-0000-4000-8000-00000000a002', '99000000-0000-4000-8000-0000000000b1', (now() at time zone 'America/Guayaquil')::date)$sql$) as r (x text);
+select * from extensions.dblink('a', $sql$select public.admin_asignar_plan('99000000-0000-4000-8000-00000000a002', '99000000-0000-4000-8000-0000000000b1', (now() at time zone 'America/Mexico_City')::date)$sql$) as r (x text);
 select extensions.dblink_exec('b', 'begin');
 select extensions.dblink_send_query('b', $sql$select public.admin_archivar_plan('99000000-0000-4000-8000-0000000000b1', true)$sql$);
 select pg_sleep(0.3);
@@ -83,7 +83,7 @@ select pg_temp.preparar(false);
 select extensions.dblink_exec('b', 'begin');
 select * from extensions.dblink('b', $sql$select public.admin_archivar_plan('99000000-0000-4000-8000-0000000000b1', true)$sql$) as r (x text);
 select extensions.dblink_exec('a', 'begin');
-select extensions.dblink_send_query('a', $sql$select public.admin_asignar_plan('99000000-0000-4000-8000-00000000a002', '99000000-0000-4000-8000-0000000000b1', (now() at time zone 'America/Guayaquil')::date)$sql$);
+select extensions.dblink_send_query('a', $sql$select public.admin_asignar_plan('99000000-0000-4000-8000-00000000a002', '99000000-0000-4000-8000-0000000000b1', (now() at time zone 'America/Mexico_City')::date)$sql$);
 select pg_sleep(0.3);
 select is(extensions.dblink_is_busy('a'), 1, 'la asignación espera al archivo en curso');
 select extensions.dblink_exec('b', 'commit');
@@ -96,8 +96,8 @@ select is(pg_temp.plan_archivado_en_uso(), 0, 'no queda un plan archivado en uso
 -- Escenario 3: doble envío de la misma asignación.
 select pg_temp.preparar(false);
 select extensions.dblink_exec(c, 'begin') from unnest(array['a', 'b']) as c;
-select * from extensions.dblink('a', $sql$select public.admin_asignar_plan('99000000-0000-4000-8000-00000000a002', '99000000-0000-4000-8000-0000000000b1', (now() at time zone 'America/Guayaquil')::date)$sql$) as r (x text);
-select extensions.dblink_send_query('b', $sql$select public.admin_asignar_plan('99000000-0000-4000-8000-00000000a002', '99000000-0000-4000-8000-0000000000b1', (now() at time zone 'America/Guayaquil')::date)$sql$);
+select * from extensions.dblink('a', $sql$select public.admin_asignar_plan('99000000-0000-4000-8000-00000000a002', '99000000-0000-4000-8000-0000000000b1', (now() at time zone 'America/Mexico_City')::date)$sql$) as r (x text);
+select extensions.dblink_send_query('b', $sql$select public.admin_asignar_plan('99000000-0000-4000-8000-00000000a002', '99000000-0000-4000-8000-0000000000b1', (now() at time zone 'America/Mexico_City')::date)$sql$);
 select pg_sleep(0.3);
 select is(extensions.dblink_is_busy('b'), 1, 'el segundo envío espera al primero');
 select extensions.dblink_exec('a', 'commit');
@@ -115,7 +115,7 @@ select pg_temp.preparar(true);
 select extensions.dblink_exec('a', 'begin');
 select * from extensions.dblink('a', $sql$select public.admin_anular_plan((select id from public.matricula_planes where matricula_id = '99000000-0000-4000-8000-0000000000e1'), 'Error de registro')$sql$) as r (x text);
 select extensions.dblink_exec('b', 'begin');
-select extensions.dblink_send_query('b', $sql$select public.admin_registrar_beneficio('99000000-0000-4000-8000-00000000a002', '99000000-0000-4000-8000-0000000000b1', 'beca', 'porcentaje', 50, null, 'Beca', (now() at time zone 'America/Guayaquil')::date)$sql$);
+select extensions.dblink_send_query('b', $sql$select public.admin_registrar_beneficio('99000000-0000-4000-8000-00000000a002', '99000000-0000-4000-8000-0000000000b1', 'beca', 'porcentaje', 50, null, 'Beca', (now() at time zone 'America/Mexico_City')::date)$sql$);
 select pg_sleep(0.3);
 select is(extensions.dblink_is_busy('b'), 1, 'el beneficio espera a la anulación del plan');
 select extensions.dblink_exec('a', 'commit');
@@ -128,8 +128,8 @@ select is(pg_temp.beneficios_huerfanos(), 0, 'no queda un beneficio sin plan');
 -- Escenario 5: dos tarifas para el mismo plan y día.
 select pg_temp.preparar(false);
 select extensions.dblink_exec(c, 'begin') from unnest(array['a', 'b']) as c;
-select * from extensions.dblink('a', $sql$select public.admin_crear_tarifa('99000000-0000-4000-8000-0000000000b1', 2500, (now() at time zone 'America/Guayaquil')::date + 30)$sql$) as r (x text);
-select extensions.dblink_send_query('b', $sql$select public.admin_crear_tarifa('99000000-0000-4000-8000-0000000000b1', 2600, (now() at time zone 'America/Guayaquil')::date + 30)$sql$);
+select * from extensions.dblink('a', $sql$select public.admin_crear_tarifa('99000000-0000-4000-8000-0000000000b1', 2500, (now() at time zone 'America/Mexico_City')::date + 30)$sql$) as r (x text);
+select extensions.dblink_send_query('b', $sql$select public.admin_crear_tarifa('99000000-0000-4000-8000-0000000000b1', 2600, (now() at time zone 'America/Mexico_City')::date + 30)$sql$);
 select pg_sleep(0.3);
 select is(extensions.dblink_is_busy('b'), 1, 'la segunda tarifa espera a la primera');
 select extensions.dblink_exec('a', 'commit');

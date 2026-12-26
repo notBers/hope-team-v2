@@ -62,7 +62,6 @@ grant execute on function pg_temp.albumes() to authenticated;
 \set tomas '''b0000000-0000-4000-8000-0000000000a1'''
 \set sub12a '''e0000000-0000-4000-8000-000000000002'''
 \set sub14a '''e0000000-0000-4000-8000-000000000004'''
-\set grupo_mat_tomas '''f0000000-0000-4000-8000-000000000003'''
 \set album '''96000000-0000-4000-8000-000000000001'''
 \set album2 '''96000000-0000-4000-8000-000000000002'''
 \set album3 '''96000000-0000-4000-8000-000000000003'''
@@ -120,11 +119,11 @@ select throws_ok(format($$select public.admin_guardar_album(%L, 5, 'Otro', '2026
 
 select throws_ok(format($$select public.admin_publicar_album(%L, 1, '{}', true)$$, :album),
   'P0001', 'Elige quién puede ver el álbum.', 'no se publica sin audiencia');
-select throws_ok(format($$select public.admin_guardar_audiencia_album(%L, 1, 'grupo', null, null)$$, :album),
-  'P0001', 'Elige un grupo activo.', 'el grupo debe existir');
+select throws_ok(format($$select public.admin_guardar_audiencia_album(%L, 1, 'categoria', null, null)$$, :album),
+  'P0001', 'Elige una categoría activa.', 'la categoría debe existir');
 select throws_ok(format($$select public.admin_guardar_audiencia_album(%L, 1, 'familias', null, '{}')$$, :album),
   'P0001', 'Elige al menos una familia.', 'la lista de familias no puede ir vacía');
-select is(public.admin_guardar_audiencia_album(:album, 1, 'grupo', :sub12a, null), 2, 'elige el grupo Sub 12 masculino A');
+select is(public.admin_guardar_audiencia_album(:album, 1, 'categoria', :sub12a, null), 2, 'elige la categoría Juvenil');
 
 select throws_ok(format($$select public.admin_publicar_album(%L, 2, %L, true)$$, :album, array[:f_andrade]::uuid[]),
   'P0001', 'Añade al menos una foto antes de publicar.', 'no se publica un álbum vacío');
@@ -153,7 +152,7 @@ select is_empty($$select 1 from public.galeria_fotos$$, 'la familia no lee la ta
 
 select pg_temp.como(:admin);
 select results_eq(format('select familia, alumnos, representantes, acceso_vigente from public.admin_destinatarios_album(%L, false)', :album),
-  $$values ('Familia Andrade'::text, 'Mateo Andrade'::text, 1, true)$$, 'la vista previa muestra la familia y el alumno del grupo');
+  $$values ('Familia Andrade'::text, 'Mateo Andrade'::text, 1, true)$$, 'la vista previa muestra la familia y el alumno de la categoría');
 select throws_ok(format($$select public.admin_publicar_album(%L, %s, %L, false)$$, :album, pg_temp.version(:album), array[:f_andrade]::uuid[]),
   'P0001', 'Confirma que las fotos cuentan con la autorización de uso de imagen.', 'publicar exige confirmar la autorización de imagen');
 select throws_ok(format($$select public.admin_publicar_album(%L, %s, %L, true)$$, :album, pg_temp.version(:album), array[:f_benitez]::uuid[]),
@@ -170,10 +169,7 @@ select throws_ok(format($$select public.admin_publicar_album(%L, null, %L, true)
 reset role;
 create function pg_temp.alta_durante_publicacion() returns trigger language plpgsql as $$
 begin
-  update public.asignaciones_grupo set vigente_hasta = now()
-    where matricula_id = 'f0000000-0000-4000-8000-000000000003';
-  insert into public.asignaciones_grupo (matricula_id, grupo_id)
-    values ('f0000000-0000-4000-8000-000000000003', 'e0000000-0000-4000-8000-000000000002');
+  update public.alumnos set categoria_id = 'e0000000-0000-4000-8000-000000000002' where id = 'b0000000-0000-4000-8000-0000000000a1';
   return new;
 end;
 $$;
@@ -186,8 +182,7 @@ select is((select array_agg(familia_id) from public.album_destinatarios
   array[:f_andrade]::uuid[], 'el alta entre validación y escritura no amplía la audiencia');
 reset role;
 drop trigger alta_durante_publicacion on public.album_publicaciones;
-delete from public.asignaciones_grupo where matricula_id = :grupo_mat_tomas and grupo_id = :sub12a;
-update public.asignaciones_grupo set vigente_hasta = null where matricula_id = :grupo_mat_tomas;
+update public.alumnos set categoria_id = 'e0000000-0000-4000-8000-000000000004' where id = 'b0000000-0000-4000-8000-0000000000a1';
 set local role authenticated;
 select is(public.admin_publicar_album(:album, pg_temp.version(:album) - 1, array[:f_andrade]::uuid[], true), 1,
   'repetir la publicación no crea otra');
@@ -195,17 +190,17 @@ select is((select count(*)::int from public.album_publicaciones where album_id =
 select results_eq($$select cambios_sin_publicar, pendientes from public.admin_albumes('publicado', null, null, 24)$$,
   $$values (false, 0)$$, 'recién publicado no tiene cambios pendientes');
 select results_eq(format($$select accion, audiencia_nombre, familias, fotos, autorizacion_confirmada from public.album_publicaciones where album_id = %L$$, :album),
-  $$values ('publicar'::text, 'Grupo Sub 12 masculino A'::text, 1, 30, true)$$, 'la publicación guarda audiencia, totales y la confirmación');
+  $$values ('publicar'::text, 'Categoría Prueba Juvenil'::text, 1, 30, true)$$, 'la publicación guarda audiencia, totales y la confirmación');
 
 -- Quién lo ve.
 select pg_temp.como(:andrade);
-select results_eq('select pg_temp.albumes()', format('values (%L::uuid)', :album), 'la familia del grupo ve el álbum');
+select results_eq('select pg_temp.albumes()', format('values (%L::uuid)', :album), 'la familia de la categoría ve el álbum');
 select results_eq($$select titulo, fotos, portada_id = pg_temp.foto(1) from public.familia_albumes(null, null, 12)$$,
   $$values ('Torneo de diciembre'::text, 30, true)$$, 'con título, número de fotos y portada');
 select is(public.galeria_ruta_foto(pg_temp.foto(2), false), :album || '/' || pg_temp.foto(2) || '.jpg', 'recibe la imagen grande');
 select is(public.galeria_ruta_foto(pg_temp.foto(2), true), :album || '/' || pg_temp.foto(2) || '-m.jpg', 'y la miniatura');
 select pg_temp.como(:benitez);
-select is_empty('select pg_temp.albumes()', 'una familia de otro grupo no ve el álbum');
+select is_empty('select pg_temp.albumes()', 'una familia de otra categoría no ve el álbum');
 select is(public.galeria_ruta_foto(pg_temp.foto(2), false), null, 'ni recibe la foto por su identificador');
 select is_empty(format('select 1 from public.familia_fotos_album(%L, null, 24)', :album), 'ni lista sus fotos');
 select is_empty(format('select 1 from public.familia_foto_album(%L)', pg_temp.foto(2)), 'ni abre una foto');
@@ -281,24 +276,23 @@ select is(public.galeria_ruta_foto(pg_temp.foto(2), false), null, 'un representa
 reset role;
 update public.familia_miembros set revocado_en = null where user_id = :andrade;
 
--- Cambio de grupo: Mateo pasa al grupo B.
-update public.asignaciones_grupo set vigente_hasta = now() where matricula_id = 'f0000000-0000-4000-8000-000000000001';
+-- Cambio de categoría: Mateo pasa a Juvenil B.
+update public.alumnos set categoria_id = 'e0000000-0000-4000-8000-000000000003' where id = 'a0000000-0000-4000-8000-0000000000a1';
 set local role authenticated;
 select pg_temp.como(:andrade);
-select is_empty('select pg_temp.albumes()', 'si el alumno deja el grupo la familia deja de ver el álbum');
+select is_empty('select pg_temp.albumes()', 'si el alumno deja la categoría la familia deja de ver el álbum');
 reset role;
-update public.asignaciones_grupo set vigente_hasta = null where matricula_id = 'f0000000-0000-4000-8000-000000000001';
+update public.alumnos set categoria_id = 'e0000000-0000-4000-8000-000000000002' where id = 'a0000000-0000-4000-8000-0000000000a1';
 set local role authenticated;
 select pg_temp.como(:andrade);
 select results_eq('select pg_temp.albumes()', format('values (%L::uuid)', :album), 'al recuperar el acceso lo vuelve a ver');
 
--- Quien entra al grupo después de publicar espera a la siguiente publicación.
+-- Quien entra a la categoría después de publicar espera a la siguiente publicación.
 reset role;
-update public.asignaciones_grupo set vigente_hasta = now() where matricula_id = :grupo_mat_tomas;
-insert into public.asignaciones_grupo (matricula_id, grupo_id) values (:grupo_mat_tomas, :sub12a);
+update public.alumnos set categoria_id = 'e0000000-0000-4000-8000-000000000002' where id = 'b0000000-0000-4000-8000-0000000000a1';
 set local role authenticated;
 select pg_temp.como(:benitez);
-select is_empty('select pg_temp.albumes()', 'una familia que entra al grupo después no ve el álbum publicado antes');
+select is_empty('select pg_temp.albumes()', 'una familia que entra a la categoría después no ve el álbum publicado antes');
 select pg_temp.como(:admin);
 select results_eq(format('select familia, acceso_vigente from public.admin_destinatarios_album(%L, true)', :album),
   $$values ('Familia Andrade'::text, true)$$, 'la audiencia guardada sigue siendo la publicada');
@@ -307,11 +301,10 @@ select is(pg_temp.publicar(:album), 2, 'al volver a publicar entra en la audienc
 select pg_temp.como(:benitez);
 select results_eq('select pg_temp.albumes()', format('values (%L::uuid)', :album), 'y la familia nueva lo ve');
 reset role;
-delete from public.asignaciones_grupo where matricula_id = :grupo_mat_tomas and grupo_id = :sub12a;
-update public.asignaciones_grupo set vigente_hasta = null where matricula_id = :grupo_mat_tomas;
+update public.alumnos set categoria_id = 'e0000000-0000-4000-8000-000000000004' where id = 'b0000000-0000-4000-8000-0000000000a1';
 set local role authenticated;
 select pg_temp.como(:benitez);
-select is_empty('select pg_temp.albumes()', 'al volver a su grupo deja de verlo');
+select is_empty('select pg_temp.albumes()', 'al volver a su categoría deja de verlo');
 
 -- ─── Familias elegidas y toda la academia ──────────────────────────────────
 

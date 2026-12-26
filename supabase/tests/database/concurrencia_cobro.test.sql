@@ -57,7 +57,7 @@ create function pg_temp.cargo(p text) returns uuid language sql stable as $$ sel
 create function pg_temp.pago(p text) returns uuid language sql stable as $$ select id from public.pagos where nombre_original = p || '.pdf' and familia_id::text like '98270000-%' $$;
 create function pg_temp.pendiente(p_cargo uuid) returns integer language sql volatile as $$
   select importe_centavos - privado.aplicado_a_cargo(id) from public.cargos where id = p_cargo $$;
-create function pg_temp.credito(p text) returns integer language sql volatile as $$ select privado.saldo_libre(pg_temp.id(p)) $$;
+create function pg_temp.credito(p text) returns integer language sql volatile as $$ select privado.saldo_libre(pg_temp.id(p), '0a000000-0000-4000-8000-000000000001') $$;
 create function pg_temp.lineas(variadic p text[] default '{}') returns text language sql volatile as $$
   select quote_literal(coalesce(jsonb_agg(jsonb_build_object('cargo_id', pg_temp.cargo(split_part(x, ':', 1)), 'importe_centavos', split_part(x, ':', 2)::int,
     'pendiente_centavos', pg_temp.pendiente(pg_temp.cargo(split_part(x, ':', 1))), 'en_revision_otros_centavos', coalesce(nullif(split_part(x, ':', 3), '')::int, 0))), '[]')::text) || '::jsonb'
@@ -149,7 +149,7 @@ end $$;
 select pg_temp.conectar(c) from unnest(array['base', 'srv', 'a', 'b', 'c', 'd', 'e', 'f']) c;
 
 -- Familia f1: Ana (a1) y Bruno (a2). Familia f2: Dora (a3) y también Bruno.
--- Cargos de USD 60: 31 Ana, 32 Bruno, 33 Dora. Un pedido de f1 por USD 10.
+-- Cargos de MXN 60: 31 Ana, 32 Bruno, 33 Dora. Un pedido de f1 por MXN 10.
 create function pg_temp.preparar() returns void language plpgsql as $$
 begin
   perform pg_temp.limpiar();
@@ -159,17 +159,17 @@ begin
     insert into public.familias (id, nombre) values ('98270000-0000-4000-8000-0000000000f1', 'Familia Cobro Uno'), ('98270000-0000-4000-8000-0000000000f2', 'Familia Cobro Dos');
     insert into public.familia_miembros (familia_id, user_id) values ('98270000-0000-4000-8000-0000000000f1', '98270000-0000-4000-8000-000000000001'), ('98270000-0000-4000-8000-0000000000f2', '98270000-0000-4000-8000-000000000002');
     insert into public.alumnos (id, nombres, apellidos, categoria_id)
-      select ('98270000-0000-4000-8000-0000000000a' || n)::uuid, 'Alumno ' || n, 'Cobro', (select id from public.categorias where nombre = 'Sub 12 masculino') from generate_series(1, 3) n;
+      select ('98270000-0000-4000-8000-0000000000a' || n)::uuid, 'Alumno ' || n, 'Cobro', (select id from public.categorias where nombre = 'Prueba Juvenil') from generate_series(1, 3) n;
     insert into public.familia_alumnos (familia_id, alumno_id, vigente_desde) values
       ('98270000-0000-4000-8000-0000000000f1', '98270000-0000-4000-8000-0000000000a1', '2026-01-01'), ('98270000-0000-4000-8000-0000000000f1', '98270000-0000-4000-8000-0000000000a2', '2026-01-01'),
       ('98270000-0000-4000-8000-0000000000f2', '98270000-0000-4000-8000-0000000000a2', '2026-01-01'), ('98270000-0000-4000-8000-0000000000f2', '98270000-0000-4000-8000-0000000000a3', '2026-01-01');
-    insert into public.matriculas (id, alumno_id, sede_id)
-      select ('98270000-0000-4000-8000-0000000000e' || n)::uuid, ('98270000-0000-4000-8000-0000000000a' || n)::uuid, (select id from public.sedes where nombre = 'Puembo') from generate_series(1, 3) n;
-    insert into public.planes (id, nombre, tipo, periodicidad) values ('98270000-0000-4000-8000-0000000000b1', 'Plan concurrencia cobro', 'mensualidad', 'mensual');
+    insert into public.matriculas (id, alumno_id)
+      select ('98270000-0000-4000-8000-0000000000e' || n)::uuid, ('98270000-0000-4000-8000-0000000000a' || n)::uuid from generate_series(1, 3) n;
+    insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('98270000-0000-4000-8000-0000000000b1', 'Plan concurrencia cobro', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
     insert into public.tarifas (plan_id, importe_centavos, vigente_desde) values ('98270000-0000-4000-8000-0000000000b1', 6000, '2026-01-01');
     insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde)
       select ('98270000-0000-4000-8000-0000000000c' || n)::uuid, ('98270000-0000-4000-8000-0000000000e' || n)::uuid, '98270000-0000-4000-8000-0000000000b1', '2026-01-01' from generate_series(1, 3) n;
-    insert into public.cuentas_financieras (id, nombre, tipo) values ('98270000-0000-4000-8000-0000000000d1', 'Banco concurrencia cobro', 'banco');
+    insert into public.cuentas_financieras (id, nombre, tipo, area_id) values ('98270000-0000-4000-8000-0000000000d1', 'Banco concurrencia cobro', 'banco', '0a000000-0000-4000-8000-000000000001');
     insert into public.productos (id, nombre, creado_por) values ('98270000-0000-4000-8000-0000000000b2', 'Gorra concurrencia cobro', 'd0000000-0000-4000-8000-000000000001');
     insert into public.variantes (id, producto_id, nombre, precio_centavos, existencias) values ('98270000-0000-4000-8000-0000000000b3', '98270000-0000-4000-8000-0000000000b2', 'Única', 1000, 1000);
   $sql$);
@@ -219,7 +219,7 @@ select pg_temp.conectar('a');
 select pg_temp.preparar();
 select pg_temp.mandar('p1', 6000, 'cargos', 0, pg_temp.lineas('32:6000')), pg_temp.mandar('q1', 6000, 'cargos', 0, pg_temp.lineas('32:6000'), 'f2');
 select pg_temp.carrera(pg_temp.cerrar('p1', 6000, 0, pg_temp.lineas('32:6000:6000')), pg_temp.cerrar('q1', 6000, 0, pg_temp.lineas('32:6000:6000')));
-select ok(espero and b like 'LFC02%', 'el segundo cierre espera y se detiene: el cargo ya está pagado') from carrera;
+select ok(espero and b like 'HTM02%', 'el segundo cierre espera y se detiene: el cargo ya está pagado') from carrera;
 select is(pg_temp.inconsistencias(), null, 'sin cobro doble');
 select is((select estado from public.pagos where id = pg_temp.pago('q1')), 'en_revision', 'su comprobante sigue en revisión');
 
@@ -228,7 +228,7 @@ select pg_temp.preparar();
 select pg_temp.mandar('p1', 6000, 'anticipo', 6000, pg_temp.lineas());
 select pg_temp.hacer('a', pg_temp.cerrar('p1', 6000, 6000, pg_temp.lineas()));
 select pg_temp.carrera(pg_temp.emitir(1, '41', '2026-02-01'), format('select public.admin_aplicar_credito(%L, 6000, %s, null, gen_random_uuid())::text', pg_temp.id('f1'), pg_temp.lineas('31:6000')));
-select ok(espero and b like 'LFC02%', 'el saldo que tomó la emisión no se aplica otra vez') from carrera;
+select ok(espero and b like 'HTM02%', 'el saldo que tomó la emisión no se aplica otra vez') from carrera;
 select is(pg_temp.pendiente(pg_temp.cargo('41')), 0, 'el cargo nuevo quedó pagado');
 select pg_temp.preparar();
 select pg_temp.mandar('p1', 6000, 'anticipo', 6000, pg_temp.lineas());
@@ -242,7 +242,7 @@ select pg_temp.mandar('p1', 6000, 'anticipo', 6000, pg_temp.lineas());
 select pg_temp.hacer('a', pg_temp.cerrar('p1', 6000, 6000, pg_temp.lineas()));
 select pg_temp.carrera(format('select public.admin_aplicar_credito(%L, 6000, %s, null, gen_random_uuid())::text', pg_temp.id('f1'), pg_temp.lineas('31:6000')),
   format('select public.admin_aplicar_credito(%L, 6000, %s, null, gen_random_uuid())::text', pg_temp.id('f1'), pg_temp.lineas('32:6000')));
-select ok(espero and b like 'LFC02%', 'el mismo saldo no paga dos cargos') from carrera;
+select ok(espero and b like 'HTM02%', 'el mismo saldo no paga dos cargos') from carrera;
 select is(pg_temp.inconsistencias(), null, 'el saldo se usa una vez');
 
 -- 7. Cierre y cancelación del pedido, en los dos órdenes.
@@ -252,7 +252,7 @@ create function pg_temp.lp() returns text language sql volatile as $$ select quo
   from public.cargos c where c.pedido_id = (select id from ped) $$;
 select pg_temp.mandar('p1', 1000, 'cargos', 0, pg_temp.lp());
 select pg_temp.carrera(format('select public.admin_cancelar_pedido(%L, ''Sin talla'', gen_random_uuid())::text', (select id from ped)), pg_temp.cerrar('p1', 1000, 0, pg_temp.lp()));
-select ok(b like 'LFC02%', 'cancelado primero: el cierre se detiene') from carrera;
+select ok(b like 'HTM02%', 'cancelado primero: el cierre se detiene') from carrera;
 select pg_temp.preparar();
 update ped set id = pg_temp.pedido();
 select pg_temp.mandar('p1', 1000, 'cargos', 0, pg_temp.lp());
@@ -295,14 +295,14 @@ select pg_temp.hacer('a', format('select public.admin_observar_pago(%L, ''x'')::
 select pg_temp.preparar();
 select pg_temp.mandar('p1', 6000, 'anticipo', 6000, pg_temp.lineas(), 'f1', 'igual'), pg_temp.mandar('q1', 6000, 'anticipo', 6000, pg_temp.lineas(), 'f2', 'igual');
 select pg_temp.carrera(pg_temp.cerrar('p1', 6000, 6000, pg_temp.lineas(), gen_random_uuid(), 'Revisado'), pg_temp.cerrar('q1', 6000, 6000, pg_temp.lineas()));
-select ok(espero and b like 'LFC01%', 'el segundo ve al primero y pide un motivo') from carrera;
+select ok(espero and b like 'HTM01%', 'el segundo ve al primero y pide un motivo') from carrera;
 select is((select count(*)::int from public.movimientos_financieros where cuenta_id = pg_temp.id('d1')), 1, 'un solo ingreso');
 
 -- 10. El mismo pago de oficina registrado por dos personas, y dos envíos iguales.
 select pg_temp.preparar();
 select pg_temp.carrera(x, x) from (select format('select public.admin_cobrar(%L, ''transferencia'', ''2026-02-01'', ''OFI-900'', 6000, 0, %s, %L, ''2026-02-01'', null, null, null, null, gen_random_uuid())::text',
   pg_temp.id('f1'), pg_temp.lineas('31:6000'), pg_temp.id('d1')) as x) y;
-select ok(espero and b ~ '^LFC0[12]', 'el segundo registro se detiene') from carrera;
+select ok(espero and b ~ '^HTM0[12]', 'el segundo registro se detiene') from carrera;
 select is((select count(*)::int from public.pagos where familia_id = pg_temp.id('f1')), 1, 'queda un solo pago');
 select pg_temp.archivo('p9');
 select extensions.dblink_exec(c, 'reset role') from unnest(array['a', 'b']) c;
@@ -329,7 +329,7 @@ begin
       'en_revision_otros_centavos', x.en_revision_otros_centavos)), '[]'), coalesce(sum(least(700, x.pendiente_centavos)), 0) into v_lin, v_total
   from (select * from privado.estado_destinos(pg_temp.id(v_f), null, null) e where e.estado = 'vigente' order by random() limit 3) x;
   v_lineas := quote_literal(v_lin::text) || '::jsonb';
-  v_cred := privado.saldo_libre(pg_temp.id(v_f));
+  v_cred := privado.saldo_libre(pg_temp.id(v_f), '0a000000-0000-4000-8000-000000000001');
   if v_op <= 2 then
     select id into v_pago from public.pagos where familia_id = pg_temp.id(v_f) and estado = 'en_revision' order by random() limit 1;
     select coalesce(jsonb_agg(jsonb_build_object('cargo_id', x.cargo_id, 'importe_centavos', least(700, x.pendiente_centavos), 'pendiente_centavos', x.pendiente_centavos,
@@ -386,9 +386,9 @@ begin
   end loop;
 end $$;
 select pg_temp.agitar(120);
-select is_empty($$select operacion, left(resultado, 200) from azar where resultado ~ '^[0-9A-Z]{5} ' and resultado !~ '^(P0001|LFC01|LFC02) '$$, 'sin interbloqueos ni errores inesperados');
+select is_empty($$select operacion, left(resultado, 200) from azar where resultado ~ '^[0-9A-Z]{5} ' and resultado !~ '^(P0001|HTM01|HTM02) '$$, 'sin interbloqueos ni errores inesperados');
 select ok((select bool_and(n > 0) from (select count(*) filter (where resultado !~ '^[0-9A-Z]{5} ') as n from azar group by operacion) x), 'todas las operaciones terminaron bien alguna vez');
-select ok((select count(*) from azar where resultado ~ '^LFC02 ') > 0, 'y hubo choques reales entre ellas');
+select ok((select count(*) from azar where resultado ~ '^HTM02 ') > 0, 'y hubo choques reales entre ellas');
 select diag(string_agg(operacion || ' ' || bien || '/' || total, ', ' order by operacion)) from (select operacion, count(*) as total, count(*) filter (where resultado !~ '^[0-9A-Z]{5} ') as bien from azar group by operacion) x;
 select is(pg_temp.inconsistencias(), null, 'todo cuadra: pagos, cargos, ingresos, operaciones y familias');
 

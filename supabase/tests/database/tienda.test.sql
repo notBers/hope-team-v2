@@ -7,7 +7,7 @@ begin;
 -- Desde T027 D estas dos funciones son internas (las componen admin_cobrar y
 -- admin_cerrar_comprobante). La prueba las ejercita directamente con un permiso
 -- que se deshace con la transacción.
-grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) to authenticated;
+grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated;
 create extension if not exists pgtap with schema extensions;
 select plan(73);
 
@@ -21,7 +21,7 @@ grant execute on function pg_temp.como(text) to authenticated, anon;
 insert into auth.users (id, aud, role, email) values ('97100000-0000-4000-8000-0000000000c1', 'authenticated', 'authenticated', 'tienda.prueba@ejemplo.test');
 insert into public.familias (id, nombre) values ('97100000-0000-4000-8000-0000000000f1', 'Familia Tienda');
 insert into public.familia_miembros (familia_id, user_id) values ('97100000-0000-4000-8000-0000000000f1', '97100000-0000-4000-8000-0000000000c1');
-insert into public.cuentas_financieras (id, nombre, tipo) values ('97100000-0000-4000-8000-0000000000d1', 'Banco tienda', 'banco');
+insert into public.cuentas_financieras (id, nombre, tipo, area_id) values ('97100000-0000-4000-8000-0000000000d1', 'Banco tienda', 'banco', '0a000000-0000-4000-8000-000000000001');
 
 -- Atajos.
 create function pg_temp.lineas(variadic p text[]) returns jsonb language sql as $$
@@ -33,7 +33,7 @@ $$;
 create function pg_temp.disponible(p_variante uuid) returns integer language sql as $$
   select v.existencias - privado.reservado(v.id) from public.variantes v where v.id = p_variante
 $$;
-create function pg_temp.saldo() returns integer language sql as $$ select privado.saldo_libre('97100000-0000-4000-8000-0000000000f1') $$;
+create function pg_temp.saldo() returns integer language sql as $$ select privado.saldo_libre('97100000-0000-4000-8000-0000000000f1', '0a000000-0000-4000-8000-000000000002') $$;
 grant execute on function pg_temp.lineas(text[]), pg_temp.resumen(uuid), pg_temp.disponible(uuid), pg_temp.saldo() to authenticated;
 
 select set_config('t.hoy', privado.hoy()::text, false);
@@ -211,7 +211,7 @@ select is(public.servicio_vencer_reservas(), 1, 'el programador libera la reserv
 reset role;
 select is((select estado::text || '/' || cancelado_por::text from public.pedidos where id = current_setting('t.p6')::uuid),
   'cancelado/' || privado.actor_programador()::text, 'con el actor del programador');
-select is(privado.saldo_libre('97100000-0000-4000-8000-0000000000f1'), 1200, 'y el saldo vuelve a la familia');
+select is(privado.saldo_libre('97100000-0000-4000-8000-0000000000f1', '0a000000-0000-4000-8000-000000000002'), 1200, 'y el saldo vuelve a la familia');
 -- Aplicar la transferencia tardía a otro cargo quita el aviso de revisión.
 set local role authenticated;
 select pg_temp.como('97100000-0000-4000-8000-0000000000c1');

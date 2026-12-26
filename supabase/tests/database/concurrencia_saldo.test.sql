@@ -35,8 +35,8 @@ begin
 end;
 $$;
 
--- Familia con dos alumnos, plan de USD 60 desde enero, un banco y un pago
--- validado de USD 60 sin aplicar: crédito para un solo cargo.
+-- Familia con dos alumnos, plan de MXN 60 desde enero, un banco y un pago
+-- validado de MXN 60 sin aplicar: crédito para un solo cargo.
 create function pg_temp.preparar() returns void language plpgsql as $$
 begin
   perform pg_temp.limpiar();
@@ -45,21 +45,20 @@ begin
     insert into public.alumnos (id, nombres, apellidos, categoria_id)
     select x.id, x.nombres, 'Saldo', c.id from (values
       ('96000000-0000-4000-8000-0000000000a1'::uuid, 'Ana'), ('96000000-0000-4000-8000-0000000000a2'::uuid, 'Bruno')) x (id, nombres)
-    cross join public.categorias c where c.nombre = 'Sub 12 masculino';
+    cross join public.categorias c where c.nombre = 'Prueba Juvenil';
     insert into public.familia_alumnos (familia_id, alumno_id) values
       ('96000000-0000-4000-8000-0000000000f1', '96000000-0000-4000-8000-0000000000a1'),
       ('96000000-0000-4000-8000-0000000000f1', '96000000-0000-4000-8000-0000000000a2');
-    insert into public.matriculas (id, alumno_id, sede_id)
-    select x.id, x.alumno, s.id from (values
+    insert into public.matriculas (id, alumno_id)
+    select x.id, x.alumno from (values
       ('96000000-0000-4000-8000-0000000000e1'::uuid, '96000000-0000-4000-8000-0000000000a1'::uuid),
-      ('96000000-0000-4000-8000-0000000000e2'::uuid, '96000000-0000-4000-8000-0000000000a2'::uuid)) x (id, alumno)
-    cross join public.sedes s where s.nombre = 'Puembo';
-    insert into public.planes (id, nombre, tipo, periodicidad) values ('96000000-0000-4000-8000-0000000000b1', 'Plan de concurrencia de saldo', 'mensualidad', 'mensual');
+      ('96000000-0000-4000-8000-0000000000e2'::uuid, '96000000-0000-4000-8000-0000000000a2'::uuid)) x (id, alumno);
+    insert into public.planes (id, nombre, tipo, periodicidad, area_id) values ('96000000-0000-4000-8000-0000000000b1', 'Plan de concurrencia de saldo', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
     insert into public.tarifas (plan_id, importe_centavos, vigente_desde) values ('96000000-0000-4000-8000-0000000000b1', 6000, '2026-01-01');
     insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde) values
       ('96000000-0000-4000-8000-0000000000c1', '96000000-0000-4000-8000-0000000000e1', '96000000-0000-4000-8000-0000000000b1', '2026-01-01'),
       ('96000000-0000-4000-8000-0000000000c2', '96000000-0000-4000-8000-0000000000e2', '96000000-0000-4000-8000-0000000000b1', '2026-01-01');
-    insert into public.cuentas_financieras (id, nombre, tipo) values ('96000000-0000-4000-8000-0000000000d1', 'Banco de concurrencia de saldo', 'banco');
+    insert into public.cuentas_financieras (id, nombre, tipo, area_id) values ('96000000-0000-4000-8000-0000000000d1', 'Banco de concurrencia de saldo', 'banco', '0a000000-0000-4000-8000-000000000001');
   $sql$);
   perform * from extensions.dblink('a', $sql$
     select public.admin_registrar_pago('96000000-0000-4000-8000-0000000000f1', 6000, '2026-01-02', 'transferencia', 'CONC-SALDO', '96000000-0000-4000-8000-000000000201')
@@ -94,7 +93,7 @@ select extensions.dblink_connect(c, format('host=%s port=%s dbname=postgres user
 from unnest(array['limpieza', 'a', 'b']) as c;
 -- Desde T027 D estas dos funciones son internas. Las sesiones de la prueba
 -- las llaman directamente: se concede el permiso confirmado y se retira al final.
-select extensions.dblink_exec('limpieza', $sql$grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) to authenticated$sql$);
+select extensions.dblink_exec('limpieza', $sql$grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated$sql$);
 select extensions.dblink_exec(c, $sql$set role authenticated; set request.jwt.claims = '{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}'$sql$)
 from unnest(array['a', 'b']) as c;
 
@@ -231,6 +230,6 @@ select is(pg_temp.inconsistencias(), 0, 'el pago anulado queda sin aplicaciones 
 select pg_temp.limpiar();
 select is((select count(*)::int from public.familias where id = '96000000-0000-4000-8000-0000000000f1'), 0, 'la prueba no deja datos');
 
-select extensions.dblink_exec('limpieza', $sql$revoke execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) from authenticated$sql$);
+select extensions.dblink_exec('limpieza', $sql$revoke execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) from authenticated$sql$);
 select * from finish();
 rollback;

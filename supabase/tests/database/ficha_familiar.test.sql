@@ -1,11 +1,11 @@
 -- T018: resumen de la ficha familiar del alumno. Solo con vínculo vigente.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(19);
 
 -- Alumno de prueba sin matrícula, vinculado a Andrade solo en esta transacción.
 insert into public.alumnos (id, nombres, apellidos, categoria_id)
-select '18000000-0000-4000-8000-0000000000a1', 'Inés', 'Andrade', id from public.categorias where nombre = 'Sub 10 femenino';
+select '18000000-0000-4000-8000-0000000000a1', 'Inés', 'Andrade', id from public.categorias where nombre = 'Prueba Infantil';
 insert into public.familia_alumnos (familia_id, alumno_id)
 values ('a0000000-0000-4000-8000-0000000000f1', '18000000-0000-4000-8000-0000000000a1');
 
@@ -21,19 +21,19 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select results_eq(
-  $$select grupo, planes from public.familia_ficha_alumno('a0000000-0000-4000-8000-0000000000a1')$$,
-  $$values ('Sub 12 masculino A'::text, array['Mensualidad Sub 10 a Sub 12']::text[])$$,
-  'Andrade ve el grupo y el plan de Mateo'
+  $$select categoria, planes from public.familia_ficha_alumno('a0000000-0000-4000-8000-0000000000a1')$$,
+  $$values ('Prueba Juvenil'::text, array['Mensualidad Infantil y Juvenil']::text[])$$,
+  'Andrade ve la categoría y el plan de Mateo'
 );
 select results_eq(
-  $$select grupo from public.familia_ficha_alumno('a0000000-0000-4000-8000-0000000000a2')$$,
-  $$values ('Sub 10 femenino A'::text)$$,
-  'Andrade ve el grupo de Lucía'
+  $$select categoria from public.familia_ficha_alumno('a0000000-0000-4000-8000-0000000000a2')$$,
+  $$values ('Prueba Infantil'::text)$$,
+  'Andrade ve la categoría de Lucía'
 );
 select results_eq(
-  $$select grupo, planes from public.familia_ficha_alumno('18000000-0000-4000-8000-0000000000a1')$$,
-  $$values (null::text, '{}'::text[])$$,
-  'un alumno sin matrícula devuelve grupo y planes vacíos'
+  $$select categoria, planes from public.familia_ficha_alumno('18000000-0000-4000-8000-0000000000a1')$$,
+  $$values ('Prueba Infantil'::text, '{}'::text[])$$,
+  'un alumno sin matrícula abierta muestra su categoría y ningún plan'
 );
 select is_empty(
   $$select 1 from public.familia_ficha_alumno('b0000000-0000-4000-8000-0000000000a1')$$,
@@ -53,8 +53,8 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"b0000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select results_eq(
-  $$select grupo, planes from public.familia_ficha_alumno('b0000000-0000-4000-8000-0000000000a1')$$,
-  $$values ('Sub 14 masculino A'::text, array['Mensualidad Sub 13 a Sub 17', 'Bus']::text[])$$,
+  $$select categoria, planes from public.familia_ficha_alumno('b0000000-0000-4000-8000-0000000000a1')$$,
+  $$values ('Prueba Elite'::text, array['Mensualidad Elite', 'Transporte']::text[])$$,
   'Benítez ve su alumno con dos planes'
 );
 select is_empty(
@@ -123,26 +123,32 @@ select is_empty(
   'un alumno archivado no tiene ficha familiar'
 );
 select results_eq(
-  $$select grupo from public.familia_ficha_alumno('a0000000-0000-4000-8000-0000000000a2')$$,
-  $$values ('Sub 10 femenino A'::text)$$,
+  $$select categoria from public.familia_ficha_alumno('a0000000-0000-4000-8000-0000000000a2')$$,
+  $$values ('Prueba Infantil'::text)$$,
   'Lucía sigue visible tras restaurar la membresía'
 );
 reset role;
 
--- Cambio de grupo: se muestra solo el vigente.
-update public.asignaciones_grupo set vigente_hasta = now() where matricula_id = 'f0000000-0000-4000-8000-000000000002' and vigente_hasta is null;
-insert into public.asignaciones_grupo (matricula_id, grupo_id, vigente_desde)
-values ('f0000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000003', now());
+-- Cambio de categoría: se muestra la actual.
+update public.alumnos set categoria_id = 'e0000000-0000-4000-8000-000000000003' where id = 'a0000000-0000-4000-8000-0000000000a2';
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select results_eq(
-  $$select grupo from public.familia_ficha_alumno('a0000000-0000-4000-8000-0000000000a2')$$,
-  $$values ('Sub 12 masculino B'::text)$$,
-  'tras un cambio de grupo se muestra el actual'
+  $$select categoria from public.familia_ficha_alumno('a0000000-0000-4000-8000-0000000000a2')$$,
+  $$values ('Prueba Juvenil B'::text)$$,
+  'tras un cambio de categoría se muestra la actual'
 );
 select is(
   (select count(*)::int from public.familia_ficha_alumno('a0000000-0000-4000-8000-0000000000a2')),
   1, 'una sola fila por alumno'
+);
+reset role;
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select results_eq(
+  $$select matricula ~ '^HOPE-[0-9]{4}$', estado from public.familia_ficha_alumno('a0000000-0000-4000-8000-0000000000a1')$$,
+  $$values (true, 'activo'::text)$$, 'la ficha muestra matrícula HOPE y estado'
 );
 reset role;
 

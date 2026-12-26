@@ -15,8 +15,8 @@ grant execute on function pg_temp.como(text) to authenticated, anon;
 insert into public.familias (id, nombre) values
   ('98200000-0000-4000-8000-0000000000f1', 'Familia Cola Ñandú'),
   ('98200000-0000-4000-8000-0000000000f2', 'Familia Cola Otra');
-insert into public.envios (id, clave, tipo, familia_id, periodo, estado, intentos, ultimo_error, creado_por, creado_en)
-select ('98200000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid,
+insert into public.envios (area_id, id, clave, tipo, familia_id, periodo, estado, intentos, ultimo_error, creado_por, creado_en)
+select '0a000000-0000-4000-8000-000000000001'::uuid, ('98200000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid,
   'prueba-cola:' || n, 'recordatorio',
   case when n % 3 = 0 then '98200000-0000-4000-8000-0000000000f2' else '98200000-0000-4000-8000-0000000000f1' end::uuid,
   date '2026-01-01',

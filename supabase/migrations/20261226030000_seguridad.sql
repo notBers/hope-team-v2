@@ -170,10 +170,10 @@ CREATE POLICY "miembro ve sus vínculos vigentes" ON public.familia_miembros FOR
 CREATE POLICY "propuestas de pagos visibles" ON public.propuestas_pago FOR SELECT TO authenticated USING ((pago_id IN ( SELECT p.id
    FROM public.pagos p)));
 CREATE POLICY "tienda: configuración" ON public.tienda_configuracion FOR SELECT TO authenticated USING (( SELECT privado.puede_ver_tienda()));
-CREATE POLICY "tienda: inventario" ON public.inventario_movimientos FOR SELECT TO authenticated USING (( SELECT privado.es_administrador()));
+CREATE POLICY "tienda: inventario" ON public.inventario_movimientos FOR SELECT TO authenticated USING (((select privado.administra_modulo('tienda')) or (select privado.administra_modulo('taller'))));
 CREATE POLICY "tienda: líneas de pedidos visibles" ON public.pedido_lineas FOR SELECT TO authenticated USING ((pedido_id IN ( SELECT p.id
    FROM public.pedidos p)));
-CREATE POLICY "tienda: pedidos de la familia" ON public.pedidos FOR SELECT TO authenticated USING ((( SELECT privado.es_administrador()) OR (familia_id IN ( SELECT privado.familias_vigentes_del_usuario()))));
+CREATE POLICY "tienda: pedidos de la familia" ON public.pedidos FOR SELECT TO authenticated USING (((area_id in (select privado.areas_visibles())) OR (familia_id IN ( SELECT privado.familias_vigentes_del_usuario()))));
 CREATE POLICY "tienda: productos" ON public.productos FOR SELECT TO authenticated USING ((( SELECT privado.es_administrador()) OR ((archivado_en IS NULL) AND ( SELECT privado.puede_ver_tienda()))));
 CREATE POLICY "tienda: variantes" ON public.variantes FOR SELECT TO authenticated USING ((( SELECT privado.es_administrador()) OR ((archivado_en IS NULL) AND ( SELECT privado.puede_ver_tienda()))));
 create policy "sesiones visibles" on public.sesiones for select to authenticated using (privado.sesion_visible(categoria_ids, entrenador_id));

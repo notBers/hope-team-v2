@@ -5,7 +5,7 @@ begin;
 -- Desde T027 D estas dos funciones son internas (las componen admin_cobrar y
 -- admin_cerrar_comprobante). La prueba las ejercita directamente con un permiso
 -- que se deshace con la transacción.
-grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text), public.admin_validar_pago(uuid, integer, text) to authenticated;
+grant execute on function public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid), public.admin_validar_pago(uuid, integer, text) to authenticated;
 create extension if not exists pgtap with schema extensions;
 select plan(83);
 
@@ -34,10 +34,10 @@ grant execute on function pg_temp.como(text), pg_temp.id(text), pg_temp.guardar(
   pg_temp.disponible(uuid), pg_temp.emitir(text, date, uuid) to anon, authenticated, service_role;
 
 -- ─── Datos de la prueba ────────────────────────────────────────────────────
--- Plan mensual de USD 60 en 2024 para Mateo y Lucía (Andrade) y Tomás
+-- Plan mensual de MXN 60 en 2024 para Mateo y Lucía (Andrade) y Tomás
 -- (Benítez). Tomás tendrá dos familias para probar la cuenta ambigua.
-insert into public.planes (id, nombre, tipo, periodicidad)
-values ('99000000-0000-4000-8000-0000000000b1', 'Plan de prueba T021', 'mensualidad', 'mensual');
+insert into public.planes (id, nombre, tipo, periodicidad, area_id)
+values ('99000000-0000-4000-8000-0000000000b1', 'Plan de prueba T021', 'mensualidad', 'mensual', '0a000000-0000-4000-8000-000000000001');
 insert into public.tarifas (plan_id, importe_centavos, vigente_desde)
 values ('99000000-0000-4000-8000-0000000000b1', 6000, '2024-01-01');
 insert into public.matricula_planes (id, matricula_id, plan_id, vigente_desde, vigente_hasta) values
@@ -69,7 +69,7 @@ select pg_temp.como('d0000000-0000-4000-8000-000000000001');
 select pg_temp.guardar('banco', public.admin_crear_cuenta_financiera('Banco de prueba T021', 'banco')::text);
 select pg_temp.guardar('caja', public.admin_crear_cuenta_financiera('Caja de prueba T021', 'caja')::text);
 
--- P1: transferencia de USD 100 el 2 de enero, en el banco el 3.
+-- P1: transferencia de MXN 100 el 2 de enero, en el banco el 3.
 select pg_temp.guardar('p1', public.admin_registrar_pago('a0000000-0000-4000-8000-0000000000f1', 10000, '2024-01-02', 'transferencia', 'T021-P1', gen_random_uuid())::text);
 select pg_temp.guardar('mov_p1', public.admin_registrar_pago_en_cuenta(pg_temp.id('p1'), pg_temp.id('banco'), '2024-01-03', gen_random_uuid())::text);
 select pg_temp.guardar('recibo_p1', (select recibo_numero::text from public.pagos where id = pg_temp.id('p1')));
@@ -101,7 +101,7 @@ select results_eq(
   $$values ('parcial'::text, 4000, 2000)$$,
   'con saldo parcial se aplica lo que alcanza y queda el resto pendiente'
 );
-select is(pg_temp.pendiente(pg_temp.id('mateo_feb')), 2000, 'febrero queda con USD 20 pendientes');
+select is(pg_temp.pendiente(pg_temp.id('mateo_feb')), 2000, 'febrero queda con MXN 20 pendientes');
 select is(pg_temp.disponible(pg_temp.id('p1')), 0, 'el pago P1 queda aplicado por completo');
 
 select pg_temp.guardar('mateo_mar', pg_temp.emitir('99000000-0000-4000-8000-0000000000c1', '2024-03-01')::text);
@@ -112,7 +112,7 @@ select results_eq(
 );
 
 -- Orden de fuentes: el pago más antiguo por fecha de pago, aunque se haya
--- registrado después. P3 (1 de enero, USD 50) antes que P2 (5 de enero, USD 30).
+-- registrado después. P3 (1 de enero, MXN 50) antes que P2 (5 de enero, MXN 30).
 select pg_temp.guardar('p2', public.admin_registrar_pago('a0000000-0000-4000-8000-0000000000f1', 3000, '2024-01-05', 'efectivo', null, gen_random_uuid())::text);
 select pg_temp.guardar('p3', public.admin_registrar_pago('a0000000-0000-4000-8000-0000000000f1', 5000, '2024-01-01', 'transferencia', 'T021-P3', gen_random_uuid())::text);
 select pg_temp.guardar('lucia_ene', pg_temp.emitir('99000000-0000-4000-8000-0000000000c2', '2024-01-01')::text);
@@ -121,7 +121,7 @@ select results_eq(
   $$values (pg_temp.id('p3'), 5000), (pg_temp.id('p2'), 1000)$$,
   'el saldo se toma primero del pago más antiguo y después del siguiente'
 );
-select is(pg_temp.disponible(pg_temp.id('p2')), 2000, 'P2 conserva USD 20 a favor');
+select is(pg_temp.disponible(pg_temp.id('p2')), 2000, 'P2 conserva MXN 20 a favor');
 
 -- Créditos de otra familia no se usan.
 select pg_temp.guardar('p4', public.admin_registrar_pago('b0000000-0000-4000-8000-0000000000f1', 8000, '2024-01-02', 'efectivo', null, gen_random_uuid())::text);
@@ -163,13 +163,13 @@ select results_eq(
 );
 select is(public.admin_aplicar_saldo(pg_temp.id('tomas_ene'), pg_temp.id('clave_tomas2')) ->> 'estado', 'aplicado',
   'el reintento con la misma clave no aplica dos veces');
-select is(pg_temp.disponible(pg_temp.id('p4')), 2000, 'Benítez conserva USD 20 a favor');
+select is(pg_temp.disponible(pg_temp.id('p4')), 2000, 'Benítez conserva MXN 20 a favor');
 select is(public.admin_aplicar_saldo(pg_temp.id('tomas_ene'), gen_random_uuid()) ->> 'estado', 'pagado',
   'un cargo ya cubierto no recibe más saldo');
 
 -- Un cargo anulado no recibe saldo.
 select pg_temp.guardar('mateo_abr', public.admin_emitir_cargo('99000000-0000-4000-8000-0000000000c1', '2024-04-01', '2024-04-30', '2024-04-05', null, null, gen_random_uuid())::text);
-select is(pg_temp.pendiente(pg_temp.id('mateo_abr')), 4000, 'abril toma los USD 20 libres de P2');
+select is(pg_temp.pendiente(pg_temp.id('mateo_abr')), 4000, 'abril toma los MXN 20 libres de P2');
 select public.admin_corregir_aplicacion(id, 'Prueba', gen_random_uuid()) from public.aplicaciones_pago where cargo_id = pg_temp.id('mateo_abr');
 select public.admin_anular_cargo(pg_temp.id('mateo_abr'), 'Prueba');
 select throws_ok($$select public.admin_aplicar_saldo(pg_temp.id('mateo_abr'), gen_random_uuid())$$, 'P0001', 'El cargo está anulado.',
@@ -263,7 +263,7 @@ select throws_ok($$insert into public.aplicaciones_pago (pago_id, cargo_id, impo
   'P0001', 'Solo se aplica un pago validado.', 'la base rechaza una aplicación directa de un pago anulado');
 set local role authenticated;
 select pg_temp.como('d0000000-0000-4000-8000-000000000001');
--- Solo quedan los USD 20 libres de P2: los USD 100 de P1 ya no cuentan.
+-- Solo quedan los MXN 20 libres de P2: los MXN 100 de P1 ya no cuentan.
 select results_eq(
   $$select x ->> 'estado', (x ->> 'aplicado_centavos')::int, (x -> 'detalle' -> 0 ->> 'pago_id')::uuid
     from (select public.admin_aplicar_saldo(pg_temp.id('mateo_mar'), gen_random_uuid()) as x) r$$,
@@ -272,14 +272,14 @@ select results_eq(
 );
 
 -- ─── Anulación sin ingreso en caja ─────────────────────────────────────────
--- P2 (efectivo) nunca se registró en caja y tiene USD 10 aplicados a Lucía.
+-- P2 (efectivo) nunca se registró en caja y tiene MXN 10 aplicados a Lucía.
 select pg_temp.guardar('vista_p2', public.admin_vista_anulacion_pago(pg_temp.id('p2'))::text);
 select is(current_setting('prueba.vista_p2')::jsonb ->> 'caja_estado', 'sin_registrar', 'la vista previa indica que no está en caja');
 select pg_temp.guardar('res_p2', public.admin_anular_pago(pg_temp.id('p2'), 'Efectivo nunca recibido', gen_random_uuid())::text);
 select is((select count(*)::int from public.movimientos_financieros where pago_id = pg_temp.id('p2')), 0,
   'sin ingreso registrado no se crea ningún movimiento');
 select is(current_setting('prueba.res_p2')::jsonb ->> 'caja_estado', 'sin_registrar', 'el resultado deja constancia de que no estaba en caja');
-select is(pg_temp.pendiente(pg_temp.id('lucia_ene')), 1000, 'Lucía vuelve a deber los USD 10 que cubría P2');
+select is(pg_temp.pendiente(pg_temp.id('lucia_ene')), 1000, 'Lucía vuelve a deber los MXN 10 que cubría P2');
 
 -- ─── Anulación con el ingreso ya revertido ─────────────────────────────────
 select pg_temp.guardar('p5', public.admin_registrar_pago('a0000000-0000-4000-8000-0000000000f1', 2500, '2024-01-20', 'efectivo', 'T021-P5', gen_random_uuid())::text);
@@ -309,9 +309,9 @@ select results_eq(
 
 -- ─── Estados que no se anulan ──────────────────────────────────────────────
 reset role;
-insert into public.pagos (id, familia_id, origen, medio, importe_declarado_centavos, fecha_pago, estado, registrado_por, clave_operacion)
+insert into public.pagos (id, familia_id, origen, medio, importe_declarado_centavos, fecha_pago, estado, registrado_por, clave_operacion, area_id)
 values ('99000000-0000-4000-8000-0000000000e1', 'a0000000-0000-4000-8000-0000000000f1', 'administracion', 'transferencia', 4000, '2024-01-12',
-  'en_revision', 'a0000000-0000-4000-8000-000000000001', gen_random_uuid());
+  'en_revision', 'a0000000-0000-4000-8000-000000000001', gen_random_uuid(), '0a000000-0000-4000-8000-000000000001');
 set local role authenticated;
 select pg_temp.como('d0000000-0000-4000-8000-000000000001');
 select throws_ok($$select public.admin_anular_pago('99000000-0000-4000-8000-0000000000e1', 'Error', gen_random_uuid())$$, 'P0001',

@@ -58,6 +58,12 @@ begin
   if not privado.gestiona_sesion(p_sesion) then
     raise exception 'Solo el responsable de la sesión o la administración pueden hacerlo.' using errcode = '42501';
   end if;
+  -- Quien solo consulta el área lee el plan, pero no lo escribe.
+  if privado.administra_modulo('academia')
+    and not exists (select 1 from privado.areas_gestionadas() g where g = privado.area_de_modulo('academia'))
+    and privado.entrenador_del_usuario() is null then
+    raise exception 'Tu cuenta solo consulta esta área.' using errcode = '42501';
+  end if;
   select * into v from public.sesiones where id = p_sesion for no key update;
   if not found or not privado.gestiona_sesion(p_sesion) then
     raise exception 'Solo el responsable de la sesión o la administración pueden hacerlo.' using errcode = '42501';

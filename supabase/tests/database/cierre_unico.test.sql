@@ -7,7 +7,7 @@ select plan(10);
 
 select ok(not has_function_privilege(r, 'public.admin_validar_pago(uuid, integer, text)', 'execute'), r || ' no valida fuera del cierre')
 from unnest(array['anon', 'authenticated', 'service_role']) r;
-select ok(not has_function_privilege(r, 'public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text)', 'execute'), r || ' no registra fuera del cierre')
+select ok(not has_function_privilege(r, 'public.admin_registrar_pago(uuid, integer, date, text, text, uuid, text, uuid)', 'execute'), r || ' no registra fuera del cierre')
 from unnest(array['anon', 'authenticated', 'service_role']) r;
 select ok(has_function_privilege('authenticated', f, 'execute'), f || ' sigue disponible')
 from unnest(array['public.admin_cerrar_comprobante(uuid, integer, integer, jsonb, uuid, date, text, text, text, text, uuid)',
