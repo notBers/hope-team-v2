@@ -18,7 +18,7 @@ const postgres = (await imp("postgres")).default;
 
 const url = process.env.DB_URL;
 const { CLAVE_PUBLICA, CLAVE_SECRETA, JWT_SECRETO, PUERTO = "54321" } = process.env;
-const almacen = `${base}/almacen`;
+const almacen = process.env.PILA_ALMACEN ?? `${base}/almacen`;
 await mkdir(almacen, { recursive: true });
 
 const connection = createPostgresConnection({ url });

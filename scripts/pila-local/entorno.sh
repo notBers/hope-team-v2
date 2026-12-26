@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 read -r publica secreta <<<"$(scripts/pila-local/pila.sh entorno)"
 umask 077
 cat > .env.local <<EOF
-SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_URL=http://127.0.0.1:${PUERTO_API:-54321}
 SUPABASE_PUBLISHABLE_KEY=$publica
 SUPABASE_SECRET_KEY=$secreta
 PROGRAMADOR_EMISION_SECRETO=$(openssl rand -hex 32)

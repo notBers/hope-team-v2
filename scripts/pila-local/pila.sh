@@ -6,7 +6,10 @@ RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
 export PILA_DIR="${PILA_DIR:-$([ -d /home/claude/tools/stack ] && echo /home/claude/tools/stack || echo "$HOME/.pila-hope")}"
 PG="$PILA_DIR/node_modules/@embedded-postgres/linux-x64/native"
 export LD_LIBRARY_PATH="$PG/lib" PGPASSWORD=postgres
-export DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+# Con PILA_NOMBRE se levanta una segunda base aislada (por ejemplo, demo), en otros puertos.
+NOMBRE="${PILA_NOMBRE:-}"; DATOS="$PILA_DIR/datos$NOMBRE"; export PILA_ALMACEN="$PILA_DIR/almacen$NOMBRE"
+PG_PUERTO=$([ -z "$NOMBRE" ] && echo 54322 || echo 55322); export PUERTO=$([ -z "$NOMBRE" ] && echo 54321 || echo 55321)
+export DB_URL="postgresql://postgres:postgres@127.0.0.1:$PG_PUERTO/postgres"
 como() { if [ "$(id -u)" = 0 ]; then setpriv --reuid=postgres --regid=postgres --init-groups env LD_LIBRARY_PATH="$PG/lib" "$@"; else "$@"; fi; }
 sqlf() { psql "$DB_URL" -v ON_ERROR_STOP=1 -qX "$@"; }
 claves() {
@@ -21,19 +24,19 @@ instalar() {
   cd "$RAIZ"
 }
 api() {
-  claves; [ -f "$PILA_DIR/api.pid" ] && kill "$(cat "$PILA_DIR/api.pid")" 2>/dev/null || true
+  claves; [ -f "$PILA_DIR/api$NOMBRE.pid" ] && kill "$(cat "$PILA_DIR/api$NOMBRE.pid")" 2>/dev/null || true
   sleep 0.4
-  EXPERIMENTAL_STORAGE= nohup node "$RAIZ/scripts/pila-local/servidor.mjs" > "$PILA_DIR/api.log" 2>&1 & echo $! > "$PILA_DIR/api.pid"
-  for _ in $(seq 60); do curl -sf http://127.0.0.1:54321/salud >/dev/null && return; sleep 0.25; done
-  tail -20 "$PILA_DIR/api.log"; exit 1
+  EXPERIMENTAL_STORAGE= nohup node "$RAIZ/scripts/pila-local/servidor.mjs" > "$PILA_DIR/api$NOMBRE.log" 2>&1 & echo $! > "$PILA_DIR/api$NOMBRE.pid"
+  for _ in $(seq 60); do curl -sf http://127.0.0.1:$PUERTO/salud >/dev/null && return; sleep 0.25; done
+  tail -20 "$PILA_DIR/api$NOMBRE.log"; exit 1
 }
 pginiciar() {
-  if [ ! -d "$PILA_DIR/datos" ]; then
-    mkdir -p "$PILA_DIR/datos"; chmod 700 "$PILA_DIR/datos"; [ "$(id -u)" = 0 ] && chown postgres:postgres "$PILA_DIR/datos"
+  if [ ! -d "$DATOS" ]; then
+    mkdir -p "$DATOS"; chmod 700 "$DATOS"; [ "$(id -u)" = 0 ] && chown postgres:postgres "$DATOS"
     echo postgres > /tmp/pw.$$; chmod 644 /tmp/pw.$$
-    como "$PG/bin/initdb" -D "$PILA_DIR/datos" -U postgres --pwfile=/tmp/pw.$$ -A scram-sha-256 -E UTF8 --locale=C.UTF-8 >/dev/null; rm /tmp/pw.$$
+    como "$PG/bin/initdb" -D "$DATOS" -U postgres --pwfile=/tmp/pw.$$ -A scram-sha-256 -E UTF8 --locale=C.UTF-8 >/dev/null; rm /tmp/pw.$$
   fi
-  como "$PG/bin/pg_ctl" -D "$PILA_DIR/datos" status >/dev/null 2>&1 || como "$PG/bin/pg_ctl" -D "$PILA_DIR/datos" -w -l "$PILA_DIR/datos/pg.log" -o "-p 54322 -c listen_addresses=127.0.0.1 -c unix_socket_directories=/tmp -c max_connections=120 -c fsync=off" start >/dev/null
+  como "$PG/bin/pg_ctl" -D "$DATOS" status >/dev/null 2>&1 || como "$PG/bin/pg_ctl" -D "$DATOS" -w -l "$DATOS/pg.log" -o "-p $PG_PUERTO -c listen_addresses=127.0.0.1 -c unix_socket_directories=/tmp -c max_connections=120 -c fsync=off" start >/dev/null
 }
 migrar() {
   sqlf -c "create schema if not exists supabase_migrations; create table if not exists supabase_migrations.schema_migrations (version text primary key, name text)"
@@ -45,11 +48,11 @@ migrar() {
 }
 case "${1:-}" in
   iniciar) instalar; pginiciar; sqlf -f "$RAIZ/scripts/pila-local/roles.sql" >/dev/null 2>&1; api; migrar; api; echo "Lista" ;;
-  detener) kill "$(cat "$PILA_DIR/api.pid")" 2>/dev/null || true; como "$PG/bin/pg_ctl" -D "$PILA_DIR/datos" -m fast stop ;;
+  detener) kill "$(cat "$PILA_DIR/api$NOMBRE.pid")" 2>/dev/null || true; como "$PG/bin/pg_ctl" -D "$DATOS" -m fast stop ;;
   reset)
-    pginiciar; kill "$(cat "$PILA_DIR/api.pid" 2>/dev/null)" 2>/dev/null || true
+    pginiciar; kill "$(cat "$PILA_DIR/api$NOMBRE.pid" 2>/dev/null)" 2>/dev/null || true
     psql "${DB_URL%/postgres}/template1" -qXc "drop database if exists postgres with (force)" -c "create database postgres" 2>/dev/null
-    rm -rf "$PILA_DIR/almacen"; sqlf -f "$RAIZ/scripts/pila-local/roles.sql" >/dev/null 2>&1
+    rm -rf "$PILA_ALMACEN"; sqlf -f "$RAIZ/scripts/pila-local/roles.sql" >/dev/null 2>&1
     api; migrar; [ "${2:-}" = --sin-datos ] || sqlf -f "$RAIZ/supabase/seed.sql" >/dev/null; api; echo "Base reiniciada" ;;
   migrar) migrar; api ;;
   api) api ;;
