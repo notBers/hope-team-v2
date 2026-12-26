@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Pila local sin Docker: PostgreSQL 17 + API compatible con Supabase.
+#   pila.sh iniciar | detener | reset [--sin-datos] | sql <archivo> | psql | prueba [archivos]
+set -euo pipefail
+RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
+export PILA_DIR="${PILA_DIR:-/home/claude/tools/stack}"
+PG="$PILA_DIR/node_modules/@embedded-postgres/linux-x64/native"
+export LD_LIBRARY_PATH="$PG/lib" PGPASSWORD=postgres
+export DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+como() { if [ "$(id -u)" = 0 ]; then setpriv --reuid=postgres --regid=postgres --init-groups env LD_LIBRARY_PATH="$PG/lib" "$@"; else "$@"; fi; }
+sqlf() { psql "$DB_URL" -v ON_ERROR_STOP=1 -qX "$@"; }
+claves() {
+  local f="$PILA_DIR/claves.env"
+  [ -f "$f" ] || (umask 077; { echo "CLAVE_PUBLICA=sb_publishable_$(openssl rand -hex 16)"; echo "CLAVE_SECRETA=sb_secret_$(openssl rand -hex 24)"; echo "JWT_SECRETO=$(openssl rand -hex 32)"; } > "$f")
+  set -a; . "$f"; set +a
+}
+instalar() {
+  mkdir -p "$PILA_DIR"; cd "$PILA_DIR"; [ -f package.json ] || npm init -y >/dev/null
+  [ -d "$PG" ] || npm i --no-audit --no-fund @supabase/lite@0.11.0 @embedded-postgres/linux-x64@17.12.0-beta.19 postgres
+  node -e 'for (const {source,target} of require(process.argv[1]+"/pg-symlinks.json")) { const fs=require("fs"),p=require("path"),t=p.join(process.argv[1],"..",target.replace(/^native\//,"native/")); if(!fs.existsSync(t)) try{fs.symlinkSync(p.relative(p.dirname(t),p.join(process.argv[1],"..",source)),t)}catch{} }' "$PG" || true
+  cd "$RAIZ"
+}
+api() {
+  claves; [ -f "$PILA_DIR/api.pid" ] && kill "$(cat "$PILA_DIR/api.pid")" 2>/dev/null || true
+  sleep 0.4
+  EXPERIMENTAL_STORAGE= nohup node "$RAIZ/scripts/pila-local/servidor.mjs" > "$PILA_DIR/api.log" 2>&1 & echo $! > "$PILA_DIR/api.pid"
+  for _ in $(seq 60); do curl -sf http://127.0.0.1:54321/salud >/dev/null && return; sleep 0.25; done
+  tail -20 "$PILA_DIR/api.log"; exit 1
+}
+pginiciar() {
+  if [ ! -d "$PILA_DIR/datos" ]; then
+    mkdir -p "$PILA_DIR/datos"; chmod 700 "$PILA_DIR/datos"; [ "$(id -u)" = 0 ] && chown postgres:postgres "$PILA_DIR/datos"
+    echo postgres > /tmp/pw.$$; chmod 644 /tmp/pw.$$
+    como "$PG/bin/initdb" -D "$PILA_DIR/datos" -U postgres --pwfile=/tmp/pw.$$ -A scram-sha-256 -E UTF8 --locale=C.UTF-8 >/dev/null; rm /tmp/pw.$$
+  fi
+  como "$PG/bin/pg_ctl" -D "$PILA_DIR/datos" status >/dev/null 2>&1 || como "$PG/bin/pg_ctl" -D "$PILA_DIR/datos" -w -l "$PILA_DIR/datos/pg.log" -o "-p 54322 -c listen_addresses=127.0.0.1 -c unix_socket_directories=/tmp -c max_connections=120 -c fsync=off" start >/dev/null
+}
+migrar() {
+  sqlf -c "create schema if not exists supabase_migrations; create table if not exists supabase_migrations.schema_migrations (version text primary key, name text)"
+  for f in "$RAIZ"/supabase/migrations/*.sql; do
+    local v; v="$(basename "$f" | cut -d_ -f1)"
+    [ "$(sqlf -Atc "select 1 from supabase_migrations.schema_migrations where version='$v'")" = 1 ] && continue
+    { echo "begin;"; cat "$f"; echo; echo "insert into supabase_migrations.schema_migrations (version, name) values ('$v', '$(basename "$f" .sql)'); commit;"; } | sqlf -f - >/dev/null || { echo "Falló $(basename "$f")"; exit 1; }
+  done
+}
+case "${1:-}" in
+  iniciar) instalar; pginiciar; sqlf -f "$RAIZ/scripts/pila-local/roles.sql" >/dev/null 2>&1; api; migrar; api; echo "Lista" ;;
+  detener) kill "$(cat "$PILA_DIR/api.pid")" 2>/dev/null || true; como "$PG/bin/pg_ctl" -D "$PILA_DIR/datos" -m fast stop ;;
+  reset)
+    pginiciar; kill "$(cat "$PILA_DIR/api.pid" 2>/dev/null)" 2>/dev/null || true
+    psql "${DB_URL%/postgres}/template1" -qXc "drop database if exists postgres with (force)" -c "create database postgres" 2>/dev/null
+    rm -rf "$PILA_DIR/almacen"; sqlf -f "$RAIZ/scripts/pila-local/roles.sql" >/dev/null 2>&1
+    api; migrar; [ "${2:-}" = --sin-datos ] || sqlf -f "$RAIZ/supabase/seed.sql" >/dev/null; api; echo "Base reiniciada" ;;
+  migrar) migrar; api ;;
+  api) api ;;
+  entorno) claves; echo "$CLAVE_PUBLICA $CLAVE_SECRETA" ;;
+  prueba) shift; python3 "$RAIZ/scripts/pila-local/pruebas.py" "$@" ;;
+  psql) shift; psql "$DB_URL" "$@" ;;
+  *) echo "Uso: pila.sh iniciar|detener|reset|migrar|api|psql"; exit 1 ;;
+esac

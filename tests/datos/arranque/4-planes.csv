@@ -1,0 +1,4 @@
+plan;tipo;periodicidad;importe_usd;rige_desde;dias_hasta_vencimiento;nota
+Mensualidad Sub 10 a Sub 12;mensualidad;mensual;60.00;2027-01-01;10;
+Mensualidad Sub 13 a Sub 17;mensualidad;mensual;90.00;2027-01-01;10;
+Saldo anterior a enero;servicio;unica;;2027-01-01;15;Importe por alumno según 5-saldos-iniciales.csv

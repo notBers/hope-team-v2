@@ -1,0 +1,13 @@
+familia;correo_representante;nombres;apellidos;categoria;grupo;plan
+Familia Salinas;salinas.rep@ejemplo.test;Emilia;Salinas;Sub 10 femenino;Sub 10 femenino A;Mensualidad Sub 10 a Sub 12
+Familia Salinas;salinas.rep@ejemplo.test;Joaquín;Salinas;Sub 12 masculino;Sub 12 masculino B;Mensualidad Sub 10 a Sub 12
+Familia Ortega;ortega.rep@ejemplo.test;Valentina;Ortega;Sub 14 masculino;Sub 14 masculino A;Mensualidad Sub 13 a Sub 17
+Familia Mora;;Sebastián;Mora;Sub 11 masculino;;
+Familia Vásquez;vasquez.rep@ejemplo.test;Daniel;Vásquez;Sub 13 masculino;Sub 12 masculino A;Mensualidad Sub 13 a Sub 17
+Familia Benítez;benitez.nueva@ejemplo.test;Camila;Benítez;Sub 10 femenino;Sub 10 femenino A;Mensualidad Sub 10 a Sub 12
+Familia Andrade;familia.andrade@ejemplo.test;Mateo;Andrade;Sub 12 masculino;Sub 12 masculino A;Mensualidad Sub 10 a Sub 12
+Familia Salinas;salinas.rep@ejemplo.test;emilia ;SALINAS;Sub 10 femenino;Sub 10 femenino A;Mensualidad Sub 10 a Sub 12
+Familia Rivas;rivas.rep@ejemplo;Martín;Rivas;Sub 15 masculino;;Mensualidad Sub 13 a Sub 17
+Familia Cedeño;ortega.rep@ejemplo.test;Isabella;Cedeño;Sub 19 femenino;;
+;sinfamilia@ejemplo.test;Andrés;;Sub 17 masculino;;Mensualidad Sub 13 a Sub 17
+"Familia Paz; Ruiz";paz.ruiz@ejemplo.test;Renata;Paz Ruiz;Sub 12 femenino;;Mensualidad Sub 10 a Sub 12

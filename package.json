@@ -1,0 +1,69 @@
+{
+  "name": "hope-team-v2",
+  "version": "0.1.0",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "next dev",
+    "start": "next start",
+    "build": "next build",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:e2e": "playwright test",
+    
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:stop": "supabase stop",
+    "db:env": "node scripts/supabase-env.mjs",
+    "test:db": "supabase test db",
+    "test:migracion": "node scripts/probar-migracion.mjs",
+    "importacion:prueba": "node scripts/importacion-prueba.mjs",
+    "programador:emision": "node scripts/programador-emision.mjs",
+    "whatsapp:programador": "node scripts/whatsapp.mjs programador",
+    "whatsapp:diagnostico": "node scripts/whatsapp.mjs diagnostico",
+    "whatsapp:prueba": "node scripts/whatsapp.mjs prueba",
+    "programadores:pruebas": "node scripts/probar-programadores-pruebas.mjs",
+    "carga:enero": "node scripts/carga-enero.mjs",
+    "ensayo:restauracion": "node scripts/ensayo-restauracion.mjs",
+    "conciliacion": "node scripts/conciliacion.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/notBers/hope-team-v2.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/notBers/hope-team-v2/issues"
+  },
+  "homepage": "https://github.com/notBers/hope-team-v2#readme",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "npm@11.19.1",
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/inter-tight": "5.3.1",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0",
+    "exceljs": "4.4.0",
+    "next": "16.5.1",
+    "pdf-lib": "1.17.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
+    "supabase": "3.5.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
