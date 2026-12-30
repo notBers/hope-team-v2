@@ -78,10 +78,7 @@ export default async function CuentaPage({ searchParams }: PageProps<"/portal/pa
       <div className="encabezado">
         <h1>Cuenta</h1>
       </div>
-      <p className="admin-lead">
-        El equipo y la tienda con taller cobran por separado. Cada una tiene sus propios datos de pago, y el dinero de una no cubre
-        cargos de la otra.
-      </p>
+      <p className="admin-lead">El equipo y la tienda con taller se pagan por separado.</p>
 
       {familias.length === 0 ? (
         <p className="empty-note">Tu acceso no tiene una cuenta. Avisa a Hope Team.</p>

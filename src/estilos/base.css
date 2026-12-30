@@ -1302,7 +1302,7 @@ h1 .status-tag {
 .choice input {
   width: 18px;
   height: 18px;
-  accent-color: var(--peligro);
+  accent-color: var(--oro);
 }
 
 @media (max-width: 560px) {
@@ -1839,7 +1839,7 @@ h1 .status-tag {
   padding: 0;
   border: 0;
   background: transparent;
-  accent-color: var(--peligro);
+  accent-color: var(--oro);
 }
 
 @media (max-width: 640px) {
@@ -2944,7 +2944,7 @@ h1 .status-tag {
 /* La leyenda flota para quedar dentro de la tarjeta y no sobre su borde. */
 .envio-pago legend.paso { float: left; width: 100%; padding: 0; margin: 0 0 0.75rem; font-family: var(--familia); font-weight: 700; font-size: 1.2rem; line-height: 1.25; }
 .envio-pago legend.paso + * { clear: both; }
-.envio-pago input[type="checkbox"], .envio-pago input[type="radio"] { accent-color: var(--peligro); }
+.envio-pago input[type="checkbox"], .envio-pago input[type="radio"] { accent-color: var(--oro); }
 .opciones-modo { display: grid; gap: 0.6rem; }
 .opcion-tarjeta { display: flex; gap: 0.75rem; align-items: flex-start; border: 1px solid var(--linea); border-radius: var(--radio); padding: 0.8rem 1rem; cursor: pointer; background: var(--s1); }
 .opcion-tarjeta.elegida { border: 2px solid var(--texto); }
@@ -3095,7 +3095,7 @@ h1 .status-tag {
 .filtro-marcas input {
   width: 20px;
   height: 20px;
-  accent-color: var(--peligro);
+  accent-color: var(--oro);
 }
 
 .cuenta-acciones {
