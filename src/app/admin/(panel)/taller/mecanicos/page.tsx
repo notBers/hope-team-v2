@@ -40,7 +40,6 @@ export default async function MecanicosPage() {
         Taller
       </Link>
       <h1>Mecánicos</h1>
-      <p className="admin-lead">Cada mecánico solo ve los trabajos que tiene asignados.</p>
 
       <div className="tll-ficha">
         <div className="tll-columna">

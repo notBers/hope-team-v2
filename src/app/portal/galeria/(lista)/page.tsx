@@ -21,7 +21,6 @@ export default async function GaleriaFamiliaPage({ searchParams }: PageProps<"/p
     <main className="shell admin-page">
       <VolverAFila />
       <h1>Galería</h1>
-      <p className="admin-lead">Fotos que el equipo compartió con tu cuenta.</p>
       {albumes.length === 0 ? (
         <p className="empty-note">Todavía no hay álbumes para tu cuenta.</p>
       ) : (

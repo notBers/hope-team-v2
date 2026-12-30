@@ -11,6 +11,7 @@ import {
   leerAltaAlumno,
   leerCambioEstado,
   leerCategoria,
+  leerContactoCuenta,
   leerCorreo,
   leerDatosAlumno,
   leerDatosPersonales,
@@ -20,6 +21,7 @@ import {
   leerPausa,
   leerUbicacion,
   mensajeDeError,
+  type ContactoCuenta,
   type GrupoDatos,
   type Resultado,
 } from "./validacion";
@@ -48,13 +50,20 @@ async function ejecutar<T>(
 
 const fallo = (mensaje: string, campo?: string): EstadoFormulario => ({ error: mensaje, campo, vez: Date.now() });
 
+const guardarContacto = (familia: string, d: ContactoCuenta) =>
+  rpc("admin_guardar_contacto_cuenta", { p_familia: familia, p_correo: d.correo, p_telefono: d.telefono, p_externa: d.externa });
+
 export async function crearFamilia(_previo: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
   const leido = leerNombreFamilia(form);
   if ("error" in leido) return { ...leido, vez: Date.now() };
   const id = leerId(form, "id", "Recarga la página y vuelve a intentarlo.");
   if ("error" in id) return fallo(id.error);
+  const contacto = leerContactoCuenta(form);
+  if ("error" in contacto) return { ...contacto, vez: Date.now() };
   const { data, error } = await rpc("admin_crear_familia", { p_id: id.datos, p_nombre: leido.datos });
   if (error) return fallo(mensajeDeError(error));
+  const guardado = await guardarContacto(data as string, contacto.datos);
+  if (guardado.error) return fallo(mensajeDeError(guardado.error));
   revalidatePath("/admin/familias");
   redirect(`/admin/familias/${data as string}`);
 }
@@ -65,6 +74,20 @@ export async function corregirFamilia(familiaId: string, _previo: EstadoFormular
     (nombre) => rpc("admin_corregir_familia", { p_familia: familiaId, p_nombre: nombre }),
     "Nombre guardado.",
     ["/admin/familias", `/admin/familias/${familiaId}`],
+  );
+}
+
+export async function actualizarContacto(familiaId: string, _previo: EstadoFormulario, form: FormData) {
+  return ejecutar(leerContactoCuenta(form), (d) => guardarContacto(familiaId, d), "Contacto guardado.", ["/admin/familias", `/admin/familias/${familiaId}`, "/admin/accesos"]);
+}
+
+export async function cambiarAccesoContacto(familiaId: string, usuario: string, activo: boolean, _previo: EstadoFormulario, _form: FormData) {
+  void _form;
+  return ejecutar(
+    esUuid(usuario) ? { datos: usuario } : { error: "El contacto no es válido." },
+    (id) => rpc("admin_cambiar_acceso_contacto", { p_familia: familiaId, p_usuario: id, p_activo: activo }),
+    activo ? "Acceso devuelto." : "Acceso retirado.",
+    [`/admin/familias/${familiaId}`, "/admin/familias", "/admin/accesos"],
   );
 }
 

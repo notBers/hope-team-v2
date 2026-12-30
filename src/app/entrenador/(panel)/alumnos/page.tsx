@@ -52,7 +52,7 @@ export default async function AlumnosEntrenadorPage() {
                         {a.estado === "suspendido" ? <span className="estado-tag" data-tono="peligro">Suspendido</span> : null}
                       </div>
                       {a.emergencia_telefono ? (
-                        <a className="secondary-action admin-button" href={`tel:${a.emergencia_telefono.replace(/[^\d+]/g, "")}`} aria-label={`Llamar al contacto de emergencia de ${a.nombre}`}>
+                        <a className="secondary-action admin-button" href={`tel:${a.emergencia_telefono.split("/")[0].replace(/[^\d+]/g, "")}`} aria-label={`Llamar al contacto de emergencia de ${a.nombre}`}>
                           Llamar
                         </a>
                       ) : (

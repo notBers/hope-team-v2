@@ -151,7 +151,6 @@ export default async function TrabajoPage({ params }: PageProps<"/mecanico/vouch
               <label htmlFor="diagnostico-texto">Qué encontraste</label>
               <textarea id="diagnostico-texto" name="diagnostico" rows={5} maxLength={2000} defaultValue={base?.diagnostico ?? ""} />
             </div>
-            <p className="field-help">La administración del taller arma y envía el presupuesto.</p>
           </FormularioAccion>
         ) : null}
         {!base && !presupuestable ? <p className="muted">{v.estado === "solicitado" ? "Empieza la revisión para anotar el diagnóstico." : "Sin diagnóstico."}</p> : null}

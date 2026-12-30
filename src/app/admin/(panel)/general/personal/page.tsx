@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { FormularioAccion } from "../../../../../modules/academia/admin/formulario-accion";
+import { crearEnlaceContrasena } from "../../../../../modules/cuenta/enlace/acciones";
+import { CrearEnlace } from "../../../../../modules/cuenta/enlace/crear-enlace";
 import { exigirGeneral } from "../../../../../modules/cuenta/sesion";
 import { guardarAdministrador, invitarPersonal } from "../../../../../modules/general/acciones";
 import { leerPersonal, listarAreas, type Entrenador } from "../../../../../modules/general/datos";
@@ -30,7 +32,10 @@ function Fichas({ titulo, fichas, vacio }: { titulo: string; fichas: (Entrenador
                   {f.nombre}
                   {f.puede_cotizar ? <span className="tenue"> · cotiza</span> : null}
                 </th>
-                <td data-etiqueta="Acceso">{f.email ?? "Sin cuenta todavía"}</td>
+                <td data-etiqueta="Acceso">
+                  {f.email ?? "Sin cuenta todavía"}
+                  {f.user_id && f.email && f.activo ? <CrearEnlace accion={crearEnlaceContrasena.bind(null, f.user_id)} boton="Cambiar contraseña" etiqueta={`Cambiar contraseña de ${f.nombre}`} tipo="contrasena" /> : null}
+                </td>
                 <td data-etiqueta="Estado">
                   <span className="estado-tag" data-tono={f.activo ? "ok" : "peligro"}>
                     {f.activo ? "Activo" : "Archivado"}
@@ -75,6 +80,7 @@ export default async function PersonalPage() {
                   {[a.general ? "Acceso general" : null, ...a.areas.map((p) => `${nombreArea.get(p.area_id) ?? "Área"}: ${p.nivel === "gestion" ? "gestión" : "consulta"}`)].filter(Boolean).join(" · ") || "Sin áreas"}
                 </span>
               </p>
+              {a.activo && a.user_id !== user.id ? <CrearEnlace accion={crearEnlaceContrasena.bind(null, a.user_id)} boton="Cambiar contraseña" etiqueta={`Cambiar contraseña de ${a.nombre}`} tipo="contrasena" /> : null}
               <details>
                 <summary>Editar permisos</summary>
                 <FormularioAccion accion={guardarAdministrador.bind(null, a.user_id)} boton="Guardar permisos" enviando="Guardando…" etiqueta={`Permisos de ${a.nombre}`}>

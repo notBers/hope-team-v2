@@ -8,19 +8,19 @@ const voucher = () => id("select id from public.vouchers where mecanico_id = (se
 const paginas: Record<string, () => string[]> = {
   general: () => ["/admin/general", "/admin/general/personal", "/admin/general/areas", "/admin/general/auditoria"],
   tata: () => [
-    "/admin", "/admin/alumnos", `/admin/alumnos/${id("select alumno_id from public.familia_alumnos limit 1")}`, "/admin/alumnos/nuevo", "/admin/familias",
+    "/admin", "/admin/alumnos", `/admin/alumnos/${id("select alumno_id from public.familia_alumnos limit 1")}`, "/admin/alumnos/nuevo", "/admin/familias", "/admin/familias/nueva", "/admin/accesos",
     "/admin/organizacion", "/admin/calendario", "/admin/calendario/nueva", "/admin/documentos", "/admin/pagos", "/admin/pagos/cobros",
     `/admin/pagos/${id(`select id from public.pagos where estado = 'en_revision' and area_id = '0a000000-0000-4000-8000-000000000001' limit 1`)}`,
     `/admin/pagos/cobrar?familia=${id("select id from public.familias where nombre = 'Familia Vega Prado'")}`,
     "/admin/planes", "/admin/servicios", "/admin/emision", "/admin/caja-bancos", "/admin/reportes", "/admin/avisos", "/admin/galeria", "/admin/whatsapp",
   ],
-  ursu: () => ["/admin", "/admin/taller", `/admin/taller/${voucher()}`, "/admin/taller/nuevo", "/admin/tienda", "/admin/tienda/inventario", "/admin/tienda/pedidos", "/admin/familias", "/admin/pagos", "/admin/planes", "/admin/caja-bancos", "/admin/reportes"],
+  ursu: () => ["/admin", "/admin/taller", `/admin/taller/${voucher()}`, "/admin/taller/nuevo", "/admin/tienda", "/admin/tienda/inventario", "/admin/tienda/pedidos", "/admin/familias", "/admin/accesos", "/admin/pagos", "/admin/planes", "/admin/caja-bancos", "/admin/reportes"],
   ivan: () => ["/entrenador/calendario", "/entrenador/alumnos"],
   beto: () => ["/mecanico", `/mecanico/vouchers/${voucher()}`, "/mecanico/historial"],
   ximena: () => [
     "/portal/inicio", "/portal/pagos", "/portal/pagos/enviar?area=0a000000-0000-4000-8000-000000000001", "/portal/plan", "/portal/calendario",
     "/portal/taller", "/portal/taller/nuevo", "/portal/bicicletas", "/portal/tienda", `/portal/tienda/producto/${id("select id from public.productos order by nombre limit 1")}`,
-    "/portal/tienda/carrito", "/portal/servicios", "/portal/alumnos", "/portal/avisos", "/portal/documentos", "/portal/galeria",
+    "/portal/tienda/carrito", "/portal/servicios", "/portal/alumnos", "/portal/avisos", "/portal/documentos", "/portal/galeria", "/contrasena",
   ],
 };
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { esUuid } from "../../../../modules/academia/admin/validacion";
 import { exigirArea } from "../../../../modules/areas/areas";
-import { listarMecanicos, listarVouchers } from "../../../../modules/taller/datos";
+import { listarMecanicos, vouchersDeExternos, listarVouchers } from "../../../../modules/taller/datos";
 import { atrasado, contarGrupo, formatearDiaCorto, grupos, leerGrupo, nombreBici, numeroVoucher, textoEstado, tonoEstado } from "../../../../modules/taller/estados";
 import { TramoMini } from "../../../../modules/taller/tramo";
 import { hoyEnMexicoIso } from "../../../../modules/finanzas/planes/vigencia";
@@ -24,6 +24,7 @@ export default async function TallerPage({ searchParams }: PageProps<"/admin/tal
     listarVouchers(supabase, { grupo, texto: q, mecanico, limite: TAMANO_PAGINA, desplazamiento: (pagina - 1) * TAMANO_PAGINA }),
     listarMecanicos(supabase),
   ]);
+  const externos = await vouchersDeExternos(supabase, lista.filas.map((v) => v.id));
   const hoy = hoyEnMexicoIso();
   const ruta = (cambios: Record<string, string | number | null>) =>
     construirRuta("/admin/taller", { ver: grupo === "activos" ? null : grupo, q, mecanico, pagina, ...cambios });
@@ -61,7 +62,7 @@ export default async function TallerPage({ searchParams }: PageProps<"/admin/tal
       {lista.filas.length === 0 ? (
         <div className="vacio">
           <h2>{filtrado ? "Sin coincidencias" : grupo === "activos" ? "No hay bicis en el taller" : "Nada en esta etapa"}</h2>
-          <p>{filtrado ? "Prueba con otro texto o quita el filtro." : "Cuando recibas una bici en el mostrador o un cliente la pida desde su portal, aparece aquí."}</p>
+          <p>{filtrado ? "Prueba con otro texto o quita el filtro." : "Recibe una bici para abrir el primero."}</p>
           {!filtrado && grupo === "activos" && puedeGestionar ? (
             <Link className="secondary-action admin-button" href="/admin/taller/nuevo">
               Recibir bici
@@ -82,6 +83,7 @@ export default async function TallerPage({ searchParams }: PageProps<"/admin/tal
                       <strong>{v.titulo}</strong>
                       <span>
                         {nombreBici(v.bicicleta)} · {v.cliente}
+                        {externos.has(v.id) ? " · Cliente externo" : ""}
                       </span>
                     </span>
                     <span className="tll-etapa">

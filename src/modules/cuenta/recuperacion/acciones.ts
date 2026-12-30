@@ -15,7 +15,7 @@ export async function solicitarRecuperacion(_previo: EstadoSolicitud, form: Form
   if ("error" in leido) return { error: leido.error, email: String(form.get("email") ?? "") };
   const cabeceras = await headers();
   const origen = origenPermitido(process.env, cabeceras.get("x-forwarded-host") ?? cabeceras.get("host"), cabeceras.get("x-forwarded-proto"));
-  if (!origen) return { error: "La recuperación no está disponible en esta dirección. Pide ayuda a la administración del club." };
+  if (!origen) return { error: "La recuperación no está disponible en esta dirección. Pide ayuda a la administración." };
   const supabase = await createSupabaseServerClient();
   await supabase.auth.resetPasswordForEmail(leido.email, { redirectTo: `${origen}/auth/confirmar` });
   return { enviado: true };

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { formatearFecha } from "../../../../modules/academia/admin/vigencia";
 import { leerFiltrosAvisos, listarAvisos, resumen, rutaAvisos, type Aviso } from "../../../../modules/comunicacion/avisos/datos";
 import { textoEstadoAviso, type EstadoAviso } from "../../../../modules/comunicacion/avisos/validacion";
+import { whatsappActivo } from "../../../../modules/whatsapp/activo";
 import { exigirArea } from "../../../../modules/areas/areas";
 import { Paginacion, ResumenResultados } from "../../../../shared/listado";
 import { esConsultaCanonica, totalPaginas } from "../../../../shared/listados";
@@ -40,12 +41,13 @@ export default async function AvisosAdminPage({ searchParams }: PageProps<"/admi
               Nuevo aviso
             </Link>
           ) : null}
-          <Link className="secondary-action admin-button" href="/admin/avisos/envios">
-            Cola de envíos
-          </Link>
+          {whatsappActivo() ? (
+            <Link className="secondary-action admin-button" href="/admin/avisos/envios">
+              Cola de envíos
+            </Link>
+          ) : null}
         </div>
       </div>
-      <p className="admin-lead">Los avisos publicados aparecen en el portal. No se envían por correo ni mensaje.</p>
       <nav className="admin-tabs" aria-label="Estado de los avisos">
         {bandejas.map((b) => (
           <Link key={b.estado} href={rutaAvisos({ estado: b.estado, pagina: 1 })} aria-current={b.estado === bandeja.estado ? "page" : undefined}>

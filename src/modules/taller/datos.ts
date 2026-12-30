@@ -84,3 +84,11 @@ export async function listarRiders(supabase: SupabaseClient, familias: string[])
     .filter((v) => nombres.has(v.alumno_id as string))
     .map((v) => ({ id: v.alumno_id as string, nombre: nombres.get(v.alumno_id as string)!, familia_id: v.familia_id as string }));
 }
+
+// Qué trabajos son de clientes externos (gente que no está en el equipo).
+export async function vouchersDeExternos(supabase: SupabaseClient, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const { data, error } = await supabase.from("vouchers").select("id, familias!vouchers_familia_id_fkey!inner(externa)").in("id", ids).eq("familias.externa", true);
+  if (error) throw new Error(`No se pudieron cargar los clientes: ${error.message}`);
+  return new Set(data.map((v) => v.id as string));
+}

@@ -52,6 +52,7 @@ export default async function CuentasAdminPage({ searchParams }: PageProps<"/adm
               <tr key={c.id} id={`familia-${c.id}`}>
                 <th scope="row">
                   <Link href={conRetorno(`/admin/familias/${c.id}`, actual, `familia-${c.id}`)}>{c.nombre}</Link>
+                  {c.externa ? <span className="status-tag">Cliente externo</span> : null}
                   {c.archivada ? <span className="status-tag">Archivada</span> : null}
                 </th>
                 <td data-etiqueta="Contactos">{c.representantes}</td>

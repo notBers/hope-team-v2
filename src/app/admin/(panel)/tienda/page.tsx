@@ -134,7 +134,6 @@ export default async function TiendaAdminPage({ searchParams }: PageProps<"/admi
             <h2 id="nuevo-producto-titulo">Nuevo producto</h2>
             <FormularioAccion accion={crearProducto} boton="Crear producto" enviando="Creando…" etiqueta="Nuevo producto">
               <CamposProducto categorias={categorias} />
-              <p className="field-help">Después agregas variantes con SKU, precio y existencias.</p>
             </FormularioAccion>
           </section>
           <section className="admin-card" aria-labelledby="categorias-titulo">

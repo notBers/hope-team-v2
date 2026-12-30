@@ -108,7 +108,7 @@ async function DetalleAlumno({ supabase, alumno, foto }: { supabase: SupabaseCli
           {/* La base guarda el conjunto completo: ambos grupos van en el mismo formulario. */}
           <details className="admin-details">
             <summary>Expediente médico</summary>
-            <p className="field-help">Acceso restringido: solo tu cuenta y el área deportiva.</p>
+            <p className="field-help">Solo lo ven tu cuenta y Hope Team.</p>
             <CamposMedicos valores={datos} />
           </details>
         </FormularioAccion>

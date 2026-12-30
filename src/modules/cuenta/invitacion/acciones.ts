@@ -6,7 +6,7 @@ import { enlaceConFormato, validarContrasenaNueva, type ErroresContrasena } from
 
 export type EstadoAceptacion = { errores?: ErroresContrasena };
 
-const enlaceInvalido = "Esta invitación ya no es válida. Pide a la administración del club que te envíe otra.";
+const enlaceInvalido = "Esta invitación ya no es válida. Pide a la administración que te envíe otra.";
 
 // Acepta la invitación con la clave publicable: la base crea la cuenta y la
 // membresía de una sola vez. Después se abre la sesión con la contraseña nueva.

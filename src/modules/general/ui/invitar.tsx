@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import type { EstadoInvitacion } from "../acciones";
+import { EntregaEnlace } from "../../cuenta/enlace/entrega";
 import { CamposPermisos } from "./permisos";
 
 type Ficha = { id: string; nombre: string };
@@ -19,24 +20,12 @@ export function InvitarPersonal({
 }) {
   const [estado, ejecutar, pendiente] = useActionState<EstadoInvitacion, FormData>(accion, {});
   const [rol, setRol] = useState("administrador");
-  const [copiado, setCopiado] = useState<string | null>(null);
-  const enlace = estado.enlace && typeof window !== "undefined" ? new URL(estado.enlace, window.location.origin).href : null;
   const fichas = rol === "entrenador" ? entrenadores : rol === "mecanico" ? mecanicos : [];
 
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
     startTransition(() => ejecutar(datos));
-  }
-
-  async function copiar() {
-    if (!enlace) return;
-    try {
-      await navigator.clipboard.writeText(enlace);
-      setCopiado(enlace);
-    } catch {
-      // Sin portapapeles: el enlace queda seleccionable en el campo.
-    }
   }
 
   return (
@@ -91,18 +80,7 @@ export function InvitarPersonal({
           ) : null}
         </div>
       </form>
-      {enlace ? (
-        <div className="form-ok" role="status">
-          <p>Envía este enlace a {estado.email}. Solo se muestra ahora.</p>
-          <div className="field">
-            <label htmlFor="inv-enlace">Enlace de invitación</label>
-            <input id="inv-enlace" readOnly value={enlace} onFocus={(e) => e.currentTarget.select()} />
-          </div>
-          <button type="button" className="secondary-action admin-button boton-chico" onClick={copiar}>
-            {copiado === enlace ? "Copiado" : "Copiar enlace"}
-          </button>
-        </div>
-      ) : null}
+      {estado.enlace && estado.email && estado.caduca ? <EntregaEnlace key={estado.enlace} id="inv" tipo="alta" ruta={estado.enlace} email={estado.email} caduca={estado.caduca} /> : null}
     </>
   );
 }

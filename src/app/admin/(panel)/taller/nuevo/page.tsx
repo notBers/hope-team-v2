@@ -24,7 +24,7 @@ export default async function RecibirPage({ searchParams }: PageProps<"/admin/ta
 
   if (!esUuid(elegida)) {
     const q = leerBusqueda(valor(p, "q"));
-    let consulta = supabase.from("familias").select("id, nombre").is("archivado_en", null).order("nombre").limit(20);
+    let consulta = supabase.from("familias").select("id, nombre, externa").is("archivado_en", null).order("nombre").limit(20);
     if (q) consulta = consulta.ilike("nombre", `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
     const { data, error } = await consulta;
     if (error) throw new Error(`No se pudieron cargar las cuentas: ${error.message}`);
@@ -36,17 +36,18 @@ export default async function RecibirPage({ searchParams }: PageProps<"/admin/ta
         <header className="encabezado">
           <h1>¿De quién es la bici?</h1>
           <Link className="secondary-action admin-button" href="/admin/familias/nueva">
-            Cuenta nueva
+            Nuevo cliente
           </Link>
         </header>
         <FormularioBusqueda ruta="/admin/taller/nuevo" etiqueta="Buscar cuenta por nombre" q={q} restablecer={q ? "/admin/taller/nuevo" : null} />
         {data.length === 0 ? (
-          <p className="empty-note">No hay cuentas con ese nombre. Crea la cuenta y vuelve a recibir la bici.</p>
+          <p className="empty-note">No hay cuentas con ese nombre. Agrega al cliente y vuelve a recibir la bici.</p>
         ) : (
           <ul className="tll-cuentas">
             {data.map((f) => (
               <li key={f.id}>
                 <Link href={`/admin/taller/nuevo?cuenta=${f.id}`}>{f.nombre}</Link>
+                {f.externa ? <span className="muted">Cliente externo</span> : null}
               </li>
             ))}
           </ul>
@@ -108,7 +109,6 @@ export default async function RecibirPage({ searchParams }: PageProps<"/admin/ta
             <input id="fecha" name="fecha" type="date" min={hoyEnMexicoIso()} />
           </div>
         </div>
-        <p className="field-help">Las fotos de recepción se agregan en la ficha, al abrir el voucher.</p>
       </FormularioAccion>
     </main>
   );

@@ -144,13 +144,13 @@ export default async function AlumnoAdminPage({ params, searchParams }: PageProp
         <dl className="datos">
           {dato("Categoría", alumno.categoria)}
           {dato("Edad", anios === null ? "" : `${anios} años`)}
-          {dato("Inscrito desde", alumno.inscripcion ? formatearDia(diaEnMexico(alumno.inscripcion.desde)) : "")}
+          {dato("En el equipo desde", datos.fecha_ingreso ? formatearDia(datos.fecha_ingreso) : alumno.inscripcion ? formatearDia(diaEnMexico(alumno.inscripcion.desde)) : "")}
           {dato("Contacto de emergencia", [datos.emergencia_nombre, datos.emergencia_telefono].filter(Boolean).join(" · "))}
         </dl>
 
         <h3>Cuenta</h3>
         {alumno.familias.length === 0 ? (
-          <p className="empty-note">Sin cuenta: nadie ve todavía a este alumno en el portal.</p>
+          <p className="empty-note">Sin cuenta. Nadie lo ve en el portal.</p>
         ) : (
           <ul className="filas" aria-label="Cuentas vinculadas">
             {alumno.familias.map((f) => (
@@ -279,13 +279,17 @@ export default async function AlumnoAdminPage({ params, searchParams }: PageProp
               <CamposAlumno categorias={categorias.filter((c) => c.archivado_en === null)} valores={alumno} />
             </FormularioAccion>
             <FormularioAccion accion={guardarDatosAlumno.bind(null, alumno.id, "personales")} boton="Guardar datos" enviando="Guardando…" etiqueta="Datos y emergencia">
-              <CamposPersonales valores={datos} />
+              <CamposPersonales valores={datos} conIngreso />
             </FormularioAccion>
           </>
         ) : (
           <dl className="datos">
+            {dato("Apodo", datos.apodo)}
+            {dato("Fecha de ingreso", datos.fecha_ingreso ? formatearDia(datos.fecha_ingreso) : "")}
             {dato("Fecha de nacimiento", datos.fecha_nacimiento ? formatearDia(datos.fecha_nacimiento) : "")}
             {dato("Teléfono", datos.telefono)}
+            {dato("Madre", datos.madre)}
+            {dato("Padre", datos.padre)}
             {dato("Contacto de emergencia", datos.emergencia_nombre)}
             {dato("Teléfono de emergencia", datos.emergencia_telefono)}
             {dato("Parentesco", datos.emergencia_parentesco)}
@@ -295,7 +299,7 @@ export default async function AlumnoAdminPage({ params, searchParams }: PageProp
 
       <section id="medico" className="seccion" aria-labelledby="medico-titulo">
         <h2 id="medico-titulo">Expediente médico</h2>
-        <p className="aviso-alerta">Acceso restringido: solo el área deportiva y la cuenta del alumno. No lo compartas fuera del equipo.</p>
+        <p className="aviso-alerta">Solo lo ven Hope Team y la cuenta del alumno.</p>
         {editable ? (
           <FormularioAccion accion={guardarDatosAlumno.bind(null, alumno.id, "medicos")} boton="Guardar expediente" enviando="Guardando…" etiqueta="Expediente médico">
             <CamposMedicos valores={datos} />
@@ -303,7 +307,9 @@ export default async function AlumnoAdminPage({ params, searchParams }: PageProp
         ) : (
           <dl className="datos">
             {dato("Tipo de sangre", datos.tipo_sangre)}
+            {dato("Hospital de preferencia", datos.hospital)}
             {dato("Seguro", datos.seguro)}
+            {dato("Póliza", datos.poliza)}
             {dato("Alergias", datos.alergias)}
             {dato("Condiciones o lesiones", datos.condiciones)}
             {dato("Medicamentos", datos.medicamentos)}

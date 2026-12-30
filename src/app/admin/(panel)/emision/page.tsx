@@ -145,7 +145,7 @@ export default async function EmisionPage({ searchParams }: PageProps<"/admin/em
   return (
     <main className="shell admin-page">
       <Encabezado titulo="Cobro automático" area={area} />
-      <p className="admin-lead">Revisa la vista previa antes de emitir. Nadie recibe dos veces el mismo cargo; lo que no se puede calcular queda para revisión.</p>
+      <p className="admin-lead">Revisa la vista previa antes de emitir. Lo que no se puede calcular queda para revisión.</p>
 
       <div className="admin-sections">
         <section className="admin-card" aria-labelledby="programador-titulo">

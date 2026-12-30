@@ -51,7 +51,7 @@ export default async function TallerPortalPage({ searchParams }: PageProps<"/por
         <div className="vacio tll-vacio">
           <Topografia />
           <h2>{historial ? "Aún no hay trabajos terminados" : "Tu bici no está en el taller"}</h2>
-          <p>{historial ? "Aquí quedará lo que le hayan hecho a tus bicis." : "Cuenta qué le pasa, adjunta una foto y sigue cada etapa desde tu teléfono."}</p>
+          <p>{historial ? "Aquí quedará lo que le hayan hecho a tus bicis." : "Pide un servicio para tu bici."}</p>
           {!historial && cuentas.length > 0 ? (
             <Link className="secondary-action admin-button" href="/portal/taller/nuevo">
               Pedir servicio

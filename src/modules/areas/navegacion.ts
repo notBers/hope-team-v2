@@ -5,7 +5,7 @@ export type Pendientes = { comprobantes?: number; documentos?: number; vouchers?
 
 // El menú sigue al área activa: Tata ve la operación deportiva, Ursu la comercial.
 // Los permisos los decide la base; esto solo evita ofrecer lo que no sirve.
-export function gruposAdministracion(area: Area | null, general: boolean, p: Pendientes = {}): Grupo[] {
+export function gruposAdministracion(area: Area | null, general: boolean, p: Pendientes = {}, whatsapp = false): Grupo[] {
   const grupos: Grupo[] = [];
   const academia = area?.modulos.includes("academia");
   const tienda = area?.modulos.includes("tienda");
@@ -17,6 +17,7 @@ export function gruposAdministracion(area: Area | null, general: boolean, p: Pen
       enlaces: [
         { href: "/admin/alumnos", texto: "Alumnos", icono: "alumnos" },
         { href: "/admin/familias", texto: "Cuentas", icono: "usuario" },
+        { href: "/admin/accesos", texto: "Accesos", icono: "personal" },
         { href: "/admin/organizacion", texto: "Categorías y staff", icono: "capas" },
         { href: "/admin/calendario", texto: "Calendario", icono: "calendario" },
         { href: "/admin/documentos", texto: "Documentos", icono: "documento", cuenta: p.documentos },
@@ -34,6 +35,7 @@ export function gruposAdministracion(area: Area | null, general: boolean, p: Pen
             ] as const)
           : []),
         { href: "/admin/familias", texto: "Clientes", icono: "usuario" },
+        { href: "/admin/accesos", texto: "Accesos", icono: "personal" },
       ],
     });
   if (area)
@@ -54,7 +56,7 @@ export function gruposAdministracion(area: Area | null, general: boolean, p: Pen
       enlaces: [
         { href: "/admin/avisos", texto: "Avisos", icono: "campana" },
         { href: "/admin/galeria", texto: "Galería", icono: "imagen" },
-        { href: "/admin/whatsapp", texto: "WhatsApp", icono: "mensaje" },
+        ...(whatsapp ? [{ href: "/admin/whatsapp", texto: "WhatsApp", icono: "mensaje" } as const] : []),
       ],
     });
   if (general)

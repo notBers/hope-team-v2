@@ -19,9 +19,9 @@ function fallo(que: string, error: { message: string }): never {
   throw new Error(`No se pudo cargar ${que}: ${error.message}`);
 }
 
-export type ResumenFamilia = { id: string; nombre: string; archivada: boolean; representantes: number; alumnos: number; invitacionesPendientes: number };
+export type ResumenFamilia = { id: string; nombre: string; externa: boolean; archivada: boolean; representantes: number; alumnos: number; invitacionesPendientes: number };
 
-type FamiliaFila = { id: string; nombre: string; archivado_en: string | null; familia_miembros: Vigencia[]; familia_alumnos: Vigencia[]; invitaciones: InvitacionFila[] };
+type FamiliaFila = { id: string; nombre: string; externa: boolean; archivado_en: string | null; familia_miembros: Vigencia[]; familia_alumnos: Vigencia[]; invitaciones: InvitacionFila[] };
 
 // Una página de cuentas filtrada en la base por su nombre visible, sin tildes ni
 // mayúsculas. Orden por nombre con desempate por id.
@@ -29,7 +29,7 @@ export async function buscarFamilias(supabase: SupabaseClient, filtros: FiltrosF
   const consulta = () => {
     let c = supabase
       .from("familias")
-      .select(`id, nombre, archivado_en, familia_miembros(vigente_desde, revocado_en), familia_alumnos(vigente_desde, revocado_en), invitaciones(${columnasInvitacion})`, {
+      .select(`id, nombre, externa, archivado_en, familia_miembros(vigente_desde, revocado_en), familia_alumnos(vigente_desde, revocado_en), invitaciones(${columnasInvitacion})`, {
         count: "exact",
       });
     for (const patron of patronesBusqueda(filtros.q)) c = c.ilike("busqueda", patron);
@@ -41,6 +41,7 @@ export async function buscarFamilias(supabase: SupabaseClient, filtros: FiltrosF
     filas: pagina.filas.map((f) => ({
       id: f.id,
       nombre: f.nombre,
+      externa: f.externa,
       archivada: f.archivado_en !== null,
       representantes: f.familia_miembros.filter((m) => estaVigente(m.vigente_desde, m.revocado_en)).length,
       alumnos: f.familia_alumnos.filter((v) => estaVigente(v.vigente_desde, v.revocado_en)).length,
@@ -52,6 +53,9 @@ export async function buscarFamilias(supabase: SupabaseClient, filtros: FiltrosF
 export type DetalleFamilia = {
   id: string;
   nombre: string;
+  externa: boolean;
+  correo: string | null;
+  telefono: string | null;
   archivada: boolean;
   representantes: { userId: string; email: string; desde: string; vigente: boolean }[];
   alumnos: { id: string; nombre: string }[];
@@ -62,7 +66,7 @@ export async function obtenerFamilia(supabase: SupabaseClient, id: string): Prom
   if (!esUuid(id)) return null;
   const { data, error } = await supabase
     .from("familias")
-    .select(`id, nombre, archivado_en, familia_alumnos(vigente_desde, revocado_en, alumno:alumnos(id, nombres, apellidos)), invitaciones(${columnasInvitacion})`)
+    .select(`id, nombre, externa, correo, telefono, archivado_en, familia_alumnos(vigente_desde, revocado_en, alumno:alumnos(id, nombres, apellidos)), invitaciones(${columnasInvitacion})`)
     .eq("id", id)
     .order("creado_en", { referencedTable: "invitaciones", ascending: false })
     .maybeSingle()
@@ -70,6 +74,9 @@ export async function obtenerFamilia(supabase: SupabaseClient, id: string): Prom
       {
         id: string;
         nombre: string;
+        externa: boolean;
+        correo: string | null;
+        telefono: string | null;
         archivado_en: string | null;
         familia_alumnos: (Vigencia & { alumno: { id: string; nombres: string; apellidos: string } | null })[];
         invitaciones: InvitacionFila[];
@@ -85,6 +92,9 @@ export async function obtenerFamilia(supabase: SupabaseClient, id: string): Prom
   return {
     id: data.id,
     nombre: data.nombre,
+    externa: data.externa,
+    correo: data.correo,
+    telefono: data.telefono,
     archivada: data.archivado_en !== null,
     representantes: (representantes.data as ({ user_id: string; email: string } & Vigencia)[]).map((r) => ({
       userId: r.user_id,

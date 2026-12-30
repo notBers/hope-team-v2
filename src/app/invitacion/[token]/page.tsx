@@ -13,9 +13,9 @@ type Consulta = { estado: "vigente" | "usada" | "caducada" | "cancelada" | "no_e
 
 const motivos: Record<Exclude<Consulta["estado"], "vigente">, string> = {
   usada: "Esta invitación ya se usó. Si ya creaste tu contraseña, entra desde el acceso.",
-  caducada: "Esta invitación caducó. Pide a la administración del equipo que te envíe otra.",
-  cancelada: "Esta invitación fue cancelada. Pide a la administración del equipo que te envíe otra.",
-  no_existe: "No encontramos esta invitación. Revisa el enlace o pide a la administración del equipo que te envíe otra.",
+  caducada: "Esta invitación caducó. Pide a la administración que te envíe otra.",
+  cancelada: "Esta invitación fue cancelada. Pide a la administración que te envíe otra.",
+  no_existe: "No encontramos esta invitación. Revisa el enlace o pide a la administración que te envíe otra.",
 };
 
 export default async function InvitacionPage({ params }: PageProps<"/invitacion/[token]">) {

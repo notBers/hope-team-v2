@@ -244,3 +244,11 @@ form + form, form + details, .aviso-alerta + form, h1 + :is(.admin-card, .admin-
 p > .estado-tag:not(:first-child) { margin-inline-start: 12px; }
 .admin-lead > .estado-tag { margin-inline-start: 8px; }
 .admin-lead > .status-tag { margin-inline-start: 8px; }
+
+/* ===== Accesos y contraseñas ===== */
+.fila-acceso { flex-wrap: wrap; }
+.acceso-contacto { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-width: 0; }
+.acceso-contacto > .muted { overflow-wrap: anywhere; }
+.crear-enlace:has(.invitation-link) { flex: 1 1 100%; }
+.access-pasos { display: grid; gap: 10px; margin: 0 0 20px; padding-inline-start: 22px; list-style: decimal; }
+.cuenta-contrasena { color: var(--tenue); font-size: 13px; line-height: 20px; text-decoration: underline; text-underline-offset: 3px; }

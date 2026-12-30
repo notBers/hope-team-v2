@@ -27,7 +27,6 @@ export default async function AuditoriaPage({ searchParams }: PageProps<"/admin/
   return (
     <main className="shell admin-page">
       <h1>Auditoría</h1>
-      <p className="admin-lead">Ves los cambios generales y los de las áreas que puedes consultar.</p>
       <Form className="admin-filters list-search" action="/admin/general/auditoria" key={ruta(1)} aria-label="Filtrar cambios">
         <div className="field">
           <label htmlFor="a-entidad">Sobre</label>

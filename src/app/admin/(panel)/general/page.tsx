@@ -57,7 +57,6 @@ export default async function ConsolidadoPage() {
         </div>
       ) : (
         <>
-          <p className="admin-lead">Cada área lleva su dinero por separado; no se suman.</p>
           <section aria-labelledby="comparar">
             <h2 id="comparar">{tableros.length > 1 ? "Comparativo" : "Dinero"}</h2>
             <table className="admin-table" aria-label="Cifras por área">

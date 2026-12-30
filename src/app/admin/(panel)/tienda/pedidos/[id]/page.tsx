@@ -73,7 +73,6 @@ export default async function PedidoAdminPage({ params }: PageProps<"/admin/tien
             {pedido.pago === "pagado" ? (
               <FormularioAccion accion={entregarPedido.bind(null, pedido.id)} boton="Marcar como entregado" enviando="Guardando…" etiqueta="Entregar pedido">
                 <input type="hidden" name="clave" value={randomUUID()} />
-                <p className="field-help">Las piezas salen de las existencias del taller.</p>
               </FormularioAccion>
             ) : (
               <p className="admin-fact">Se entrega cuando el cargo esté pagado por completo.</p>

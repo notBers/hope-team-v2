@@ -12,3 +12,8 @@
 10. **Demostración:** pensión, transporte, alimentación, entrenamiento personalizado y campamentos pertenecen al equipo; servicios mecánicos y especiales, a tienda y taller. Se cambia en Planes y servicios.
 11. **Categorías iniciales:** Selección A, B y C, las documentadas en la app original.
 12. **Moneda:** solo MXN; tope por operación $500,000.
+13. **Accesos (30 dic 2026):** sin correo propio no hay recuperación automática. La administración crea enlaces de un solo uso: 7 días para el alta, 48 horas para cambiar la contraseña. Un área no puede cambiar la de otro administrador; eso es de la administración general.
+14. **Cliente externo:** es una cuenta normal con una marca. Se ve en Clientes, Accesos y Taller; en su portal no aparecen calendario, plan ni secciones de alumno. Deja de ser externo al vincularle un alumno.
+15. **WhatsApp y envíos simulados:** ocultos en producción por decisión del propietario, sin borrar el módulo.
+16. **Cobro automático dentro de la base** con `pg_cron`, para no depender de secretos ni del plan de Vercel.
+17. **Ficha del alumno:** incluye apodo, fecha de ingreso, padre, madre, hospital y póliza. La fecha de ingreso solo la cambia la administración. «Ninguna» no cuenta como alerta médica.

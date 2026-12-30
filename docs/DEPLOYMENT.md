@@ -1,35 +1,42 @@
 # Despliegue
 
 ## Servicios
-- GitHub `notBers/hope-team-v2` (privado), rama `main`.
+- GitHub `notBers/hope-team-v2`, rama `main`. Nunca se guardan aquí datos de alumnos ni claves.
 - Supabase `hope-team-v2` (`tjkldjlnpyuevuwlfynr`, us-west-2, plan gratuito). Independiente de Leones.
-- Vercel: proyecto `hope-team-v2`, importado desde el repositorio. Cada push a `main` publica.
+- Vercel: proyecto `hope-team-v2`, plan gratuito. Cada push a `main` publica.
 
 ## Variables en Vercel
-| Variable | Origen |
+| Variable | Uso |
 |---|---|
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Públicas, del proyecto |
-| `SUPABASE_SECRET_KEY` | Panel de Supabase. Solo servidor. La pone el propietario |
-| `PROGRAMADOR_EMISION_SECRETO`, `WA_PROGRAMADOR_SECRETO` | Aleatorias, 32 bytes o más |
-| `WA_APP_SECRET`, `WA_VERIFY_TOKEN`, `WA_TEST_PHONE_NUMBER_ID=0` | Aleatorias y cero mientras no haya Meta |
-| `DEMO_ACTIVA=1` | Solo en la demostración. Quitar para operar |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Obligatorias, públicas |
+| `SUPABASE_SECRET_KEY` | Obligatoria, solo servidor. La pone el propietario |
+| `CORREO_RECUPERACION=1` y `URL_APLICACION` | Opcionales: recuperación por correo. Exigen un SMTP propio en Supabase Auth |
+| `WHATSAPP_ACTIVO=1` y las `WA_*` | Opcionales: muestran WhatsApp y la cola de envíos |
 
-## Instalar la base
-La base descarga los guiones del commit desplegado desde `/api/demo/instalacion` (requiere `DEMO_ACTIVA=1` y el secreto del programador) y los ejecuta en orden. También se puede con la CLI: `supabase link` y `supabase db push`.
-1. `create extension http with schema extensions;`
-2. Leer la lista, ejecutar cada migración y anotarla en `supabase_migrations.schema_migrations`.
-3. `limpiar.sql` y `datos.sql`, sustituyendo `__CLAVE__` por una contraseña generada.
-4. `POST /api/demo/archivos` sube las imágenes de muestra.
+`DEMO_ACTIVA` es solo para pruebas locales. En producción la ruta de muestras responde 404 aunque exista la variable.
 
-## Ajustes de Auth
-Desactivar el registro público («Allow new users to sign up») y fijar Site URL con el dominio de Vercel. La aplicación no necesita registro: las cuentas nacen por invitación.
+## Cambios en la base
+Aplicar primero la migración nueva (`supabase db push` o el conector) y después publicar el código. Anotarla en `supabase_migrations.schema_migrations` con la versión del archivo.
+
+## Tareas automáticas
+Las ejecuta la propia base con `pg_cron`; no necesitan secretos ni Vercel.
+| Tarea | Cuándo (Ciudad de México) |
+|---|---|
+| `hope-tarea-diaria`: reservas vencidas y cobro automático | 6:00 y repaso a las 9:00 |
+| `hope-reservas`: libera reservas de la tienda | Cada hora |
+| `hope-limpiar-historial`: borra el registro de tareas de más de 30 días | Domingos |
+
+El cobro respeta la pausa de Administración general, Áreas. Repetirlo no duplica cargos. Revisión: `select * from cron.job_run_details order by start_time desc limit 10`.
+
+## Accesos
+- El registro público está cerrado en la base (`altas_solo_por_invitacion`). Las cuentas nacen al aceptar una invitación.
+- Contraseñas: Administración, Accesos crea un enlace de un solo uso (48 horas). La persona puede cambiarla desde su cuenta.
+- Si nadie de la administración general puede entrar, se crea una invitación general por SQL (`invitaciones`, con `personal.general = true`).
+
+## Crecer
+- **Dominio propio:** comprarlo, añadirlo en Vercel, Settings, Domains, y apuntar el DNS. El dominio `vercel.app` sigue funcionando. Los enlaces usan el dominio desde el que se abre la aplicación.
+- **Base de datos:** Supabase Pro en el mismo proyecto. No hay migración ni corte: añade copias diarias y quita la pausa por inactividad.
+- **Servidor:** Vercel Pro en el mismo equipo. El plan gratuito es para uso no comercial.
 
 ## Comprobación
-Commit de Vercel = `git rev-parse origin/main`; `/acceso` responde 200; una ruta privada sin sesión redirige; `/api/demo/instalacion` sin secreto responde 401; asesores de seguridad de Supabase sin errores.
-
-## Pasar a operación real
-1. Ejecutar `scripts/demo/limpiar.sql` (se niega si encuentra cuentas reales) y borrar los archivos de los buckets.
-2. Quitar `DEMO_ACTIVA`. Crear la primera cuenta general desde el panel de Auth y su fila en `administradores` con `general = true`; el resto entra por invitación.
-3. Escribir las instrucciones de pago reales de cada área en Administración general.
-4. Activar el cobro automático y programar la llamada diaria a `/api/programador/emision` con el secreto (pg_cron + pg_net o Vercel Cron).
-5. Contratar respaldos: el plan gratuito de Supabase pausa proyectos inactivos y no guarda copias diarias.
+Commit de Vercel = `git rev-parse origin/main`; `/acceso` responde 200; una ruta privada sin sesión redirige; asesores de Supabase sin errores nuevos; tareas de `cron.job` activas.

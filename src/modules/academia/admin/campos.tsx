@@ -59,18 +59,30 @@ function Campo({ nombre, etiqueta, valores, maximo, tipo = "text", modo }: {
   );
 }
 
-export function CamposPersonales({ valores }: { valores?: Partial<DatosPersonales> }) {
+export function CamposPersonales({ valores, conIngreso = false }: { valores?: Partial<DatosPersonales>; conIngreso?: boolean }) {
   return (
     <>
+      {conIngreso ? (
+        <div className="field-pair">
+          <Campo nombre="apodo" etiqueta="Apodo" maximo={60} valores={valores} />
+          <Campo nombre="fecha_ingreso" etiqueta="Fecha de ingreso" tipo="date" valores={valores} />
+        </div>
+      ) : (
+        <Campo nombre="apodo" etiqueta="Apodo" maximo={60} valores={valores} />
+      )}
       <div className="field-pair">
         <Campo nombre="fecha_nacimiento" etiqueta="Fecha de nacimiento" tipo="date" valores={valores} />
         <Campo nombre="telefono" etiqueta="Teléfono del alumno" tipo="tel" maximo={20} valores={valores} />
+      </div>
+      <div className="field-pair">
+        <Campo nombre="madre" etiqueta="Nombre de la madre" maximo={120} valores={valores} />
+        <Campo nombre="padre" etiqueta="Nombre del padre" maximo={120} valores={valores} />
       </div>
       <fieldset>
         <legend>Contacto de emergencia</legend>
         <Campo nombre="emergencia_nombre" etiqueta="Nombre" maximo={120} valores={valores} />
         <div className="field-pair">
-          <Campo nombre="emergencia_telefono" etiqueta="Teléfono" tipo="tel" maximo={20} valores={valores} />
+          <Campo nombre="emergencia_telefono" etiqueta="Teléfono" tipo="tel" maximo={60} valores={valores} />
           <Campo nombre="emergencia_parentesco" etiqueta="Parentesco" maximo={40} valores={valores} />
         </div>
       </fieldset>
@@ -89,7 +101,11 @@ export function CamposMedicos({ valores }: { valores?: Partial<DatosPersonales> 
     <>
       <div className="field-pair">
         <Campo nombre="tipo_sangre" etiqueta="Tipo de sangre" maximo={5} valores={valores} />
-        <Campo nombre="seguro" etiqueta="Seguro y póliza" maximo={200} valores={valores} />
+        <Campo nombre="hospital" etiqueta="Hospital de preferencia" maximo={160} valores={valores} />
+      </div>
+      <div className="field-pair">
+        <Campo nombre="seguro" etiqueta="Seguro de gastos médicos" maximo={200} valores={valores} />
+        <Campo nombre="poliza" etiqueta="Número de póliza" maximo={80} valores={valores} />
       </div>
       {largo("alergias", "Alergias", 500)}
       {largo("condiciones", "Condiciones o lesiones", 500)}

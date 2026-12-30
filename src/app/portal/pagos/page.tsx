@@ -84,7 +84,7 @@ export default async function CuentaPage({ searchParams }: PageProps<"/portal/pa
       </p>
 
       {familias.length === 0 ? (
-        <p className="empty-note">Todavía no hay una cuenta ligada a tu usuario. Si es un error, avisa a la administración.</p>
+        <p className="empty-note">Tu acceso no tiene una cuenta. Avisa a Hope Team.</p>
       ) : (
         cuentas.map(({ familia, resumen, destinos }) => (
           <section key={familia.id} className="fin-estado" aria-label={variasCuentas ? `Cuentas de ${familia.nombre}` : "Tus cuentas"}>

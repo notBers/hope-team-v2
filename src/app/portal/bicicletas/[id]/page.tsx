@@ -84,7 +84,7 @@ export default async function BicicletaPage({ params }: PageProps<"/portal/bicic
             <details>
               <summary>Archivar</summary>
               <FormularioAccion accion={archivarBicicleta.bind(null, bici.id, true)} boton="Archivar bici" enviando="Archivando…" variante="secundario" className="tll-peligro">
-                <p className="muted">{ocupada ? "Tiene un trabajo abierto: podrás archivarla cuando se cierre." : "Sale de tu garaje, pero su historial se conserva."}</p>
+                <p className="muted">{ocupada ? "Tiene un trabajo abierto. Podrás archivarla cuando termine." : "Sale de tu garaje, pero su historial se conserva."}</p>
               </FormularioAccion>
             </details>
           </>

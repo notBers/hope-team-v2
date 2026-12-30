@@ -3,7 +3,7 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { createPrivilegedSupabaseClient } from "../../../../shared/supabase/privileged";
 
 // Sube las imágenes de muestra que la base de demostración ya referencia.
-// Solo existe con DEMO_ACTIVA=1 y el secreto del programador; repetirlo es inocuo.
+// Nunca existe en producción; fuera de ella, solo con DEMO_ACTIVA=1 y el secreto del programador; repetirlo es inocuo.
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
@@ -13,7 +13,7 @@ const taller = ["taller-1.jpg", "taller-2.jpg", "taller-3.jpg", "taller-4.jpg"];
 const galeria = ["galeria-1.jpg", "galeria-2.jpg", "galeria-3.jpg", "galeria-4.jpg"];
 
 export async function POST(peticion: Request) {
-  if (process.env.DEMO_ACTIVA !== "1") return new Response(null, { status: 404 });
+  if (process.env.DEMO_ACTIVA !== "1" || process.env.VERCEL_ENV === "production") return new Response(null, { status: 404 });
   const secreto = process.env.PROGRAMADOR_EMISION_SECRETO ?? "";
   const recibido = /^Bearer (.+)$/.exec(peticion.headers.get("authorization") ?? "")?.[1] ?? "";
   if (secreto.length < 32 || !timingSafeEqual(resumen(recibido), resumen(secreto))) return Response.json({ error: "No autorizado." }, { status: 401 });

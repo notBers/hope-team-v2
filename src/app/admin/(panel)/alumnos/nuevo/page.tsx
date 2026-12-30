@@ -36,11 +36,11 @@ export default async function NuevoAlumnoPage() {
           <ElegirCuenta familias={familias.filter((f) => f.archivado_en === null)} claveNueva={randomUUID()} />
           <details className="admin-details">
             <summary>Datos y contacto de emergencia (opcional)</summary>
-            <CamposPersonales />
+            <CamposPersonales conIngreso />
           </details>
           <details className="admin-details">
             <summary>Expediente médico (opcional)</summary>
-            <p className="field-help">Acceso restringido: solo el área deportiva y la cuenta del alumno.</p>
+            <p className="field-help">Solo lo ven Hope Team y la cuenta del alumno.</p>
             <CamposMedicos />
           </details>
         </FormularioAccion>

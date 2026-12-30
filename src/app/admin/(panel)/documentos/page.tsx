@@ -35,7 +35,6 @@ export default async function DocumentosAdminPage({ searchParams }: PageProps<"/
   return (
     <main className="shell admin-page">
       <h1>Documentos</h1>
-      <p className="admin-lead">Al pedir una corrección, la cuenta ve tu observación y puede subir un archivo nuevo.</p>
       <nav className="admin-tabs" aria-label="Estado de los documentos">
         {bandejas.map((b) => (
           <Link key={b.estado} href={ruta({ estado: b.estado, pagina: 1 })} aria-current={b.estado === bandeja.estado ? "page" : undefined}>

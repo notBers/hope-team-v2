@@ -17,7 +17,7 @@
 1. `scripts/pila-local/pila.sh iniciar && scripts/pila-local/pila.sh prueba`.
 2. `npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e`.
 3. Intentar romper: con la sesión de `ursu`, leer `cargos`, `pagos` y `movimientos_financieros` del equipo por la API REST; invocar `admin_cobrar` con `p_area` ajena; repetir claves de operación con otros datos; aprobar un presupuesto de otra cuenta; leer `alumno_medico` como entrenador o mecánico.
-4. Revisar cada función `security definer`: `search_path = ''`, comprobación de actor antes de leer, y `execute` revocado a `anon` salvo `consultar_invitacion` y `aceptar_invitacion`.
+4. Revisar cada función `security definer`: `search_path = ''`, comprobación de actor antes de leer, y `execute` revocado a `anon` salvo las de invitación y enlace de contraseña (`consultar_*`, `aceptar_invitacion`, `usar_enlace_contrasena`).
 5. Contrastar un mes: cargos − aplicado = por cobrar; pagos validados = en caja + sin registrar + notas de crédito.
 
 ## Integraciones que necesitan a una persona

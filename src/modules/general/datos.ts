@@ -40,7 +40,7 @@ export async function tableroDeArea(supabase: SupabaseClient, area: Area): Promi
 }
 
 export type Administrador = { user_id: string; nombre: string; email: string; general: boolean; activo: boolean; areas: PermisoArea[] };
-export type Entrenador = { id: string; nombre: string; email: string | null; activo: boolean };
+export type Entrenador = { id: string; user_id: string | null; nombre: string; email: string | null; activo: boolean };
 export type Mecanico = Entrenador & { puede_cotizar: boolean };
 export type Personal = { administradores: Administrador[]; entrenadores: Entrenador[]; mecanicos: Mecanico[] };
 

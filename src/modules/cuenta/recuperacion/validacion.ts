@@ -5,7 +5,7 @@ export const minimoContrasena = 8;
 export const maximoContrasena = 72; // límite en bytes de bcrypt en Supabase Auth
 
 export const mensajeSolicitud =
-  "Si ese correo tiene una cuenta en el club, te llegará un enlace para elegir una contraseña nueva. Revisa también la carpeta de correo no deseado.";
+  "Si ese correo tiene una cuenta, te llegará un enlace para elegir una contraseña nueva. Revisa también la carpeta de correo no deseado.";
 export const mensajeEnlaceInvalido = "Ese enlace ya se usó o venció. Pide uno nuevo y ábrelo en la siguiente hora.";
 
 export function leerCorreo(form: FormData): { email: string } | { error: string } {

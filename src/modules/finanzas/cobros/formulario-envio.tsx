@@ -7,7 +7,7 @@ import type { ModoPropuesta } from "./propuestas";
 import { agruparDestinos, conceptoDestino, conReintento, centavosDeTexto, cuadrar, nombreDestino, resumenEnvio, textoImporte, type Destino } from "./reparto";
 import { maximoReferencia } from "./validacion";
 
-const enviarSeguro = conReintento<EstadoCobro>(enviarPago, { error: "No pudimos confirmar si se guardó. Revisa tu conexión y vuelve a pulsar el botón: no se registrará dos veces.", reintentable: true });
+const enviarSeguro = conReintento<EstadoCobro>(enviarPago, { error: "No pudimos confirmar si se guardó. Revisa tu conexión y vuelve a pulsar el botón. No se registra dos veces.", reintentable: true });
 
 type Props = {
   familiaId: string;

@@ -37,7 +37,7 @@ const textoEstado: Record<NonNullable<Destino["estado"]>, string> = {
 // hace quien revisa, y la explicación a la familia es obligatoria si lo
 // aprobado difiere de lo pedido.
 export function RevisionCobro({ modo, vista, accion, cuentas, hoy, clave, areaId }: Props) {
-  const [accionSegura] = useState(() => conReintento<EstadoCobro>(accion, { error: "No pudimos confirmar si se guardó. Revisa tu conexión y vuelve a pulsar el botón: no se registrará dos veces.", reintentable: true }));
+  const [accionSegura] = useState(() => conReintento<EstadoCobro>(accion, { error: "No pudimos confirmar si se guardó. Revisa tu conexión y vuelve a pulsar el botón. No se registra dos veces.", reintentable: true }));
   const [estado, ejecutar, pendiente] = useActionState<EstadoCobro, FormData>(accionSegura, {});
   const router = useRouter();
   const id = useId();

@@ -26,7 +26,6 @@ test.describe("Administración general", () => {
     await expect(page.getByRole("main")).not.toContainText(formatMxn(cifra(equipo) + cifra(comercial)));
     expect(caja(EQUIPO)).not.toBe(0);
     expect(caja(COMERCIAL)).not.toBe(0);
-    await expect(page.getByRole("main")).toContainText("no se suman");
   });
 
   test("la auditoría se filtra por área", async ({ como }) => {

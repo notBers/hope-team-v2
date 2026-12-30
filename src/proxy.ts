@@ -32,4 +32,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/", "/portal/:path*", "/acceso", "/recuperar/:path*", "/auth/:path*", "/admin/:path*", "/entrenador/:path*", "/mecanico/:path*", "/archivos/:path*", "/comprobantes/:path*", "/fotos/:path*", "/galeria/:path*", "/recibos/:path*", "/tienda/imagen/:path*", "/taller/:path*"] };
+export const config = { matcher: ["/", "/portal/:path*", "/acceso", "/recuperar/:path*", "/contrasena/:path*", "/auth/:path*", "/admin/:path*", "/entrenador/:path*", "/mecanico/:path*", "/archivos/:path*", "/comprobantes/:path*", "/fotos/:path*", "/galeria/:path*", "/recibos/:path*", "/tienda/imagen/:path*", "/taller/:path*"] };

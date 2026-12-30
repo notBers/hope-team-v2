@@ -38,7 +38,10 @@ export default async function FichaPage({ params }: PageProps<"/admin/taller/[id
   const { supabase, puedeGestionar } = await exigirArea(`/admin/taller/${id}`, "taller");
   const v = await detalleVoucher(supabase, id);
   if (!v || v.acceso !== "admin") notFound();
-  const mecanicos = await listarMecanicos(supabase);
+  const [mecanicos, { data: cuenta }] = await Promise.all([
+    listarMecanicos(supabase),
+    supabase.from("familias").select("externa").eq("id", v.familia_id).maybeSingle(),
+  ]);
 
   const hoy = hoyEnMexicoIso();
   const paso = siguientePaso(v, "admin");
@@ -63,6 +66,7 @@ export default async function FichaPage({ params }: PageProps<"/admin/taller/[id
           </h1>
           <p className="muted">
             {nombreBici(v.bicicleta)} · <Link className="enlace" href={`/admin/familias/${v.familia_id}`}>{v.cliente}</Link>
+            {cuenta?.externa ? " · Cliente externo" : ""}
             {v.alumno ? ` · ${v.alumno}` : ""}
           </p>
         </div>

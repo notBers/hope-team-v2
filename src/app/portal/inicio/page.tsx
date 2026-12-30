@@ -34,7 +34,7 @@ export default async function InicioPage() {
   const { supabase } = await exigirSesionFamiliar("/portal/inicio");
   const hoy = hoyMexico();
   const [familia, riders, agenda, trabajos, avisos, planes] = await Promise.all([
-    supabase.from("familias").select("id, nombre").order("creado_en").limit(1).maybeSingle(),
+    supabase.from("familias").select("id, nombre, externa").order("creado_en").limit(1).maybeSingle(),
     supabase.from("alumnos").select("id, nombres, apellidos, estado").order("nombres"),
     supabase.rpc("calendario_visible", { p_desde: hoy, p_hasta: sumarDias(hoy, 60) }),
     supabase.from("vouchers").select("id, numero, titulo, estado, prometido_para, bicicletas(marca, modelo), voucher_presupuestos(estado, total_centavos)").not("estado", "in", "(entregado,cancelado)").order("creado_en", { ascending: false }).limit(4),
@@ -52,6 +52,8 @@ export default async function InicioPage() {
   const nombre = lista.length === 1 ? lista[0].nombres : (familia.data?.nombre ?? "");
   const abiertos = (trabajos.data ?? []) as unknown as Trabajo[];
   const porAutorizar = abiertos.filter((t) => t.voucher_presupuestos.some((p) => p.estado === "enviado"));
+  // Un cliente externo no tiene calendario ni plan: su inicio empieza en el taller.
+  const externo = familia.data?.externa === true;
   const nuevos = avisos.filter((a) => !a.visto);
 
   return (
@@ -73,8 +75,8 @@ export default async function InicioPage() {
                 <Icono nombre="montana" /> {[proxima.punto_encuentro, proxima.ubicacion].filter(Boolean).join(", ") || "Lugar por confirmar"}
               </span>
             </Link>
-          ) : (
-            <p className="proxima-lugar">Todavía no hay salidas programadas. Cuando el equipo publique la próxima, aparecerá aquí.</p>
+          ) : externo ? null : (
+            <p className="proxima-lugar">Sin salidas programadas.</p>
           )}
           {carrera ? (
             <p className="cuenta-atras">
@@ -131,6 +133,7 @@ export default async function InicioPage() {
         </section>
 
         <div className="inicio-rejilla">
+          {externo ? null : (
           <section aria-labelledby="t-agenda">
             <div className="bloque-titulo">
               <h2 id="t-agenda">Próximas salidas</h2>
@@ -158,6 +161,7 @@ export default async function InicioPage() {
               </ul>
             )}
           </section>
+          )}
 
           <section aria-labelledby="t-taller">
             <div className="bloque-titulo">
@@ -193,6 +197,7 @@ export default async function InicioPage() {
             )}
           </section>
 
+          {externo ? null : (
           <section aria-labelledby="t-plan">
             <div className="bloque-titulo">
               <h2 id="t-plan">{lista.length > 1 ? "Riders y planes" : "Tu plan"}</h2>
@@ -219,6 +224,7 @@ export default async function InicioPage() {
               })}
             </ul>
           </section>
+          )}
 
           <section aria-labelledby="t-avisos">
             <div className="bloque-titulo">

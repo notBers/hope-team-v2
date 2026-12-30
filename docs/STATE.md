@@ -1,16 +1,13 @@
 # Estado
 
-Rama `main`. Aplicación completa y probada en local (`QA_REPORT.md`).
+Rama `main`. En producción desde el 30 de diciembre de 2026, sin datos de demostración.
 
-## Siguiente paso exacto
-1. El propietario importa el repositorio en Vercel como `hope-team-v2` y pone `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SECRET_KEY`.
-2. Añadir las variables restantes de `DEPLOYMENT.md` y volver a desplegar.
-3. Instalar la base alojada desde `/api/demo/instalacion`, subir las muestras y pasar los asesores de Supabase.
-4. Comprobar commit publicado = `origin/main` y recorrer cada rol en el sitio.
+## Siguiente paso
+1. Tata y Ursu entran con su invitación y crean los enlaces de las familias en Accesos.
+2. Escribir los datos de pago reales de cada área, los planes y los precios.
+3. Asignar categoría y plan a cada alumno. El cobro automático se activa después de eso, en Administración general, Áreas.
 
-## Bloqueos externos
-- Vercel rechaza crear el proyecto con la conexión actual (403). El proyecto de Supabase ya existe y está vacío.
-
-## Decisiones abiertas para el propietario
+## En espera
+- WhatsApp: oculto hasta tener la cuenta de Meta (`WHATSAPP_ACTIVO`).
+- Correo de recuperación: oculto hasta tener un SMTP propio (`CORREO_RECUPERACION`).
 - Si Tata y Ursu deben ver el historial de cambios de las cuentas (hoy solo la administración general).
-- Datos bancarios reales, precios, fotos de productos y del equipo.

@@ -3,8 +3,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // Datos personales, contacto de emergencia y expediente médico. RLS los entrega
 // solo al área deportiva y a la cuenta del alumno.
 
-export const clavesPersonales = ["fecha_nacimiento", "telefono", "emergencia_nombre", "emergencia_telefono", "emergencia_parentesco"] as const;
-export const clavesMedicas = ["tipo_sangre", "alergias", "condiciones", "medicamentos", "seguro"] as const;
+export const clavesPersonales = [
+  "apodo",
+  "fecha_nacimiento",
+  "fecha_ingreso",
+  "telefono",
+  "padre",
+  "madre",
+  "emergencia_nombre",
+  "emergencia_telefono",
+  "emergencia_parentesco",
+] as const;
+export const clavesMedicas = ["tipo_sangre", "alergias", "condiciones", "medicamentos", "seguro", "poliza", "hospital"] as const;
 export type ClaveDato = (typeof clavesPersonales)[number] | (typeof clavesMedicas)[number];
 export type DatosPersonales = Record<ClaveDato, string>;
 

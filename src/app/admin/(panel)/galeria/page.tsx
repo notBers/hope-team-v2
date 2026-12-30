@@ -47,7 +47,7 @@ export default async function GaleriaAdminPage({ searchParams }: PageProps<"/adm
         <div>
           <h1>Galería</h1>
           <p className="admin-lead">
-            Elige qué cuentas ven cada álbum y publícalo tras revisar la vista previa. Las fotos se ven en el portal, sin descarga.
+            Elige qué cuentas ven cada álbum. Las fotos se ven en el portal, sin descarga.
           </p>
         </div>
       </div>

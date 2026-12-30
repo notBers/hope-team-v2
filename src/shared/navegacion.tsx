@@ -42,6 +42,9 @@ function BloqueCuenta({ cuenta }: { cuenta: Cuenta }) {
       <div className="cuenta-datos">
         <strong>{cuenta.rol}</strong>
         {cuenta.identificador ? <span title={cuenta.identificador}>{cuenta.identificador}</span> : null}
+        <Link href="/contrasena" className="cuenta-contrasena">
+          Cambiar contraseña
+        </Link>
       </div>
       <form action={cuenta.cerrarSesion}>
         <button type="submit" className="cuenta-salir" title="Cerrar sesión">

@@ -9,6 +9,7 @@ import { avisoAdmin, type Destinatario, destinatariosDeAviso, type EnvioDeAviso,
 import { FormularioAviso, TextoAviso } from "../../../../../modules/comunicacion/avisos/formulario-aviso";
 import { textoEstadoAviso } from "../../../../../modules/comunicacion/avisos/validacion";
 import { textoEstadoEnvio } from "../../../../../modules/comunicacion/envios/datos";
+import { whatsappActivo } from "../../../../../modules/whatsapp/activo";
 import { exigirArea } from "../../../../../modules/areas/areas";
 
 export const metadata: Metadata = { title: "Aviso" };
@@ -24,7 +25,7 @@ function TablaDestinatarios({ filas, envios }: { filas: Destinatario[]; envios: 
           <th scope="col">Alumnos</th>
           <th scope="col">Acceso al portal</th>
           {envios ? <th scope="col">Lectura</th> : null}
-          {envios ? <th scope="col">Envío simulado</th> : null}
+          {envios && whatsappActivo() ? <th scope="col">Envío simulado</th> : null}
         </tr>
       </thead>
       <tbody>
@@ -44,7 +45,7 @@ function TablaDestinatarios({ filas, envios }: { filas: Destinatario[]; envios: 
                 )}
               </td>
               {envios ? <td data-etiqueta="Lectura">{d.visto_en ? `Visto ${formatearFecha(d.visto_en)}` : "Sin abrir"}</td> : null}
-              {envios ? (
+              {envios && whatsappActivo() ? (
                 <td data-etiqueta="Envío simulado">
                   {envio ? `${textoEstadoEnvio[envio.estado]} · ${envio.intentos} ${envio.intentos === 1 ? "intento" : "intentos"}` : "Sin envío"}
                 </td>
@@ -103,9 +104,9 @@ export default async function AvisoAdminPage({ params }: PageProps<"/admin/aviso
           <h2 id="destinatarios">{publicado ? "Destinatarios guardados" : "Destinatarios"}</h2>
           <p className="admin-fact">
             {n === 0
-              ? "Con los vínculos vigentes de hoy, este aviso no llega a ninguna cuenta."
-              : `${n} ${n === 1 ? "cuenta" : "cuentas"}${publicado ? " recibieron el aviso." : " según los vínculos vigentes de hoy."}`}
-            {sinAcceso > 0 ? ` ${sinAcceso} sin representante con acceso: no podrán leerlo en el portal hasta aceptar su invitación.` : ""}
+              ? "Este aviso no llega a ninguna cuenta."
+              : `${n} ${n === 1 ? "cuenta" : "cuentas"}${publicado ? " recibieron el aviso." : " lo recibirán."}`}
+            {sinAcceso > 0 ? ` ${sinAcceso} todavía sin acceso al portal.` : ""}
           </p>
           {n > 0 ? <TablaDestinatarios filas={destinatarios} envios={envios} /> : null}
           {editable ? (
@@ -125,7 +126,7 @@ export default async function AvisoAdminPage({ params }: PageProps<"/admin/aviso
               </label>
             </FormularioAccion>
           ) : null}
-          {publicado ? (
+          {publicado && whatsappActivo() ? (
             <p className="admin-fact">
               <Link href="/admin/avisos/envios">Ver la cola de envíos</Link>
             </p>

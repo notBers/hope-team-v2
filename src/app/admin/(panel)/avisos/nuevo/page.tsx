@@ -27,7 +27,6 @@ export default async function NuevoAvisoPage({ searchParams }: PageProps<"/admin
         Volver a avisos
       </Link>
       <h1>Nuevo aviso</h1>
-      <p className="admin-lead">Se guarda como borrador. Antes de publicar verás la vista previa y a quién llega.</p>
       <FormularioAviso
         id={randomUUID()}
         version={0}

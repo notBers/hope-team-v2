@@ -29,7 +29,7 @@ export default async function PedidosAdminPage({ searchParams }: PageProps<"/adm
     <main className="shell admin-page tnd">
       <h1>Pedidos</h1>
       <PestanasTienda actual="/admin/tienda/pedidos" />
-      <p className="admin-lead">Entrega en el taller solo lo pagado. Al cancelar, lo que se pagó vuelve como saldo a favor.</p>
+      <p className="admin-lead">Entrega solo lo pagado. Al cancelar, lo pagado queda como saldo a favor.</p>
       <nav className="admin-tabs" aria-label="Estado de los pedidos">
         {bandejasPedidos.map((b) => (
           <Link key={b.valor} href={construirRuta("/admin/tienda/pedidos", { bandeja: b.valor })} aria-current={b.valor === bandeja ? "page" : undefined}>

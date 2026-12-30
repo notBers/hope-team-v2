@@ -64,7 +64,7 @@ describe("datos personales y médicos", () => {
 
   it("devuelve solo las claves del grupo para no borrar las otras", () => {
     const r = leerDatosPersonales(formulario({ alergias: " Nuez ", telefono: "5512345678" }), "medicos", hoy);
-    expect("datos" in r && Object.keys(r.datos)).toEqual(["tipo_sangre", "alergias", "condiciones", "medicamentos", "seguro"]);
+    expect("datos" in r && Object.keys(r.datos)).toEqual(["tipo_sangre", "alergias", "condiciones", "medicamentos", "seguro", "poliza", "hospital"]);
     expect("datos" in r && r.datos.alergias).toBe("Nuez");
   });
 

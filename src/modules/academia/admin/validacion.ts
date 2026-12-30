@@ -54,6 +54,16 @@ export function leerNombreFamilia(form: FormData): Resultado<string> {
   return texto(form, "nombre", "el nombre de la cuenta");
 }
 
+export type ContactoCuenta = { correo: string; telefono: string; externa: boolean };
+
+export function leerContactoCuenta(form: FormData): Resultado<ContactoCuenta> {
+  const correo = limpiarTexto(form.get("correo")).toLowerCase();
+  const telefono = limpiarTexto(form.get("telefono"));
+  if (correo && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) || correo.length > 254)) return { campo: "correo", error: "Escribe una dirección de correo completa." };
+  if (telefono && !/^\+?[\d\s()-]{7,30}$/.test(telefono)) return { campo: "telefono", error: "Escribe el teléfono solo con números." };
+  return { datos: { correo, telefono, externa: form.get("externa") === "si" } };
+}
+
 export function leerDatosAlumno(form: FormData): Resultado<DatosAlumno> {
   return primero<DatosAlumno>({
     nombres: texto(form, "nombres", "los nombres"),
@@ -63,16 +73,22 @@ export function leerDatosAlumno(form: FormData): Resultado<DatosAlumno> {
 }
 
 const limites: Record<ClaveDato, [number, string]> = {
+  apodo: [60, "el apodo"],
   fecha_nacimiento: [10, "la fecha de nacimiento"],
+  fecha_ingreso: [10, "la fecha de ingreso"],
+  padre: [120, "el nombre del padre"],
+  madre: [120, "el nombre de la madre"],
   telefono: [20, "el teléfono"],
   emergencia_nombre: [120, "el nombre del contacto"],
-  emergencia_telefono: [20, "el teléfono de emergencia"],
+  emergencia_telefono: [60, "el teléfono de emergencia"],
   emergencia_parentesco: [40, "el parentesco"],
   tipo_sangre: [5, "el tipo de sangre"],
   alergias: [500, "las alergias"],
   condiciones: [500, "las condiciones"],
   medicamentos: [500, "los medicamentos"],
   seguro: [200, "el seguro"],
+  poliza: [80, "la póliza"],
+  hospital: [160, "el hospital"],
 };
 
 export type GrupoDatos = "personales" | "medicos" | "todos";
@@ -95,8 +111,14 @@ export function leerDatosPersonales(form: FormData, grupo: GrupoDatos, hoy: stri
       return { campo: "fecha_nacimiento", error: "Revisa la fecha de nacimiento." };
     }
   }
+  const ingreso = datos.fecha_ingreso;
+  if (ingreso && (!dia.test(ingreso) || Number.isNaN(Date.parse(ingreso)) || (nacimiento && ingreso <= nacimiento))) {
+    return { campo: "fecha_ingreso", error: "Revisa la fecha de ingreso." };
+  }
   for (const clave of ["telefono", "emergencia_telefono"] as const) {
-    if (datos[clave] && !/^\+?[\d\s()-]{7,20}$/.test(datos[clave])) return { campo: clave, error: "Escribe el teléfono solo con números." };
+    // El de emergencia admite varios números separados con «/».
+    const numeros = clave === "telefono" ? [datos[clave]] : datos[clave]?.split("/").map((n) => n.trim());
+    if (datos[clave] && !numeros!.every((n) => /^\+?[\d\s()-]{7,20}$/.test(n!))) return { campo: clave, error: "Escribe el teléfono solo con números." };
   }
   return { datos };
 }
@@ -198,5 +220,5 @@ export function mensajeDeError(error: { code?: string; message: string } | null)
   // HTM02: algo cambió desde que se revisó. El mensaje lo escribe la base.
   if (error.code === "P0001" || error.code === "HTM02") return error.message;
   if (error.code === "42501") return "Esta cuenta no tiene permisos para hacer este cambio.";
-  return "No se pudo guardar el cambio. Inténtalo de nuevo; si se repite, avisa al responsable técnico.";
+  return "No se pudo guardar el cambio. Inténtalo de nuevo; si se repite, avisa a la administración.";
 }

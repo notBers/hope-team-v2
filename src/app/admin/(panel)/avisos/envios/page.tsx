@@ -14,6 +14,7 @@ import {
   type Envio,
 } from "../../../../../modules/comunicacion/envios/datos";
 import { estadosEnvio, filtrandoEnvios, leerFiltrosEnvios, rutaEnvios, type FiltrosEnvios } from "../../../../../modules/comunicacion/envios/filtros";
+import { exigirWhatsapp } from "../../../../../modules/whatsapp/activo";
 import { exigirArea } from "../../../../../modules/areas/areas";
 import { FormularioBusqueda, Paginacion, ResumenResultados } from "../../../../../shared/listado";
 import { esConsultaCanonica, TAMANO_PAGINA, totalPaginas } from "../../../../../shared/listados";
@@ -36,6 +37,8 @@ function siguiente(e: Envio) {
 }
 
 export default async function EnviosPage({ searchParams }: PageProps<"/admin/avisos/envios">) {
+  // El canal de envíos llega con WhatsApp.
+  exigirWhatsapp();
   const { supabase, area, puedeGestionar } = await exigirArea("/admin/avisos/envios");
   const deportiva = area.modulos.includes("academia");
   // La cola, su pausa y el procesamiento pertenecen al área deportiva.

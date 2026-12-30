@@ -57,3 +57,8 @@ Una **cuenta** (`familias`) es quien paga: una familia con menores, un adulto so
 
 ## Tableros
 `tablero_equipo()` y `tablero_comercial()`: por cobrar, vencido, por revisar, cobrado del mes, meses[], comprobantes[] y lo propio de cada operación.
+
+## Accesos y clientes externos
+- `admin_accesos()`: una fila por cuenta activa con su estado (`con_acceso | invitada | caducada | sin_invitar | sin_correo`).
+- `admin_crear_enlace_contrasena(p_usuario)` → `{token, email, caduca_en}`; `consultar_enlace_contrasena(p_token)`; `usar_enlace_contrasena(p_token, p_password)` cierra las sesiones abiertas. `admin_cambiar_acceso_contacto(p_familia, p_usuario, p_activo)`.
+- `admin_guardar_contacto_cuenta(p_familia, p_correo, p_telefono, p_externa)`. Una cuenta con alumnos no puede ser externa.

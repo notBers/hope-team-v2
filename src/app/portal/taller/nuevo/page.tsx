@@ -26,7 +26,7 @@ export default async function NuevoTrabajoPage({ searchParams }: PageProps<"/por
       </Link>
       <h1>Pedir servicio</h1>
       {!cuenta ? (
-        <p className="empty-note">Tu acceso todavía no tiene una cuenta ligada. Pídele a Hope Team que la revise.</p>
+        <p className="empty-note">Tu acceso no tiene una cuenta. Avisa a Hope Team.</p>
       ) : (
         <>
           {cuentas.length > 1 ? (

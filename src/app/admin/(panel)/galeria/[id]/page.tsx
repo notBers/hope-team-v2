@@ -208,7 +208,7 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
               {album.audiencia === null
                 ? "Elige la audiencia para ver qué cuentas recibirán el álbum."
                 : n === 0
-                  ? "Con los vínculos vigentes de hoy, el álbum no llega a ninguna cuenta."
+                  ? "Este álbum no llega a ninguna cuenta."
                   : `${n === 1 ? "1 cuenta lo verá" : `${n} cuentas lo verán`} según los vínculos vigentes de hoy.`}
               {sinAcceso > 0 ? ` ${sinAcceso} sin representante con acceso: no podrán verlo hasta aceptar su invitación.` : ""}
             </p>

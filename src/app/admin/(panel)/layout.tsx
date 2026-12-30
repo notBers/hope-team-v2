@@ -6,6 +6,7 @@ import { SelectorArea } from "../../../modules/areas/selector-area";
 import { COOKIE_AREA, elegirArea } from "../../../modules/areas/tipos";
 import { cerrarSesion } from "../../../modules/cuenta/acceso/acciones";
 import { exigirAdministrador } from "../../../modules/cuenta/sesion";
+import { whatsappActivo } from "../../../modules/whatsapp/activo";
 import { AvisoContrasena } from "../../../shared/aviso-contrasena";
 import { PanelRol } from "../../../shared/navegacion";
 
@@ -31,7 +32,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
     <PanelRol
       variante="admin"
       etiqueta="Administración"
-      grupos={gruposAdministracion(area, general.data === true, pendientes)}
+      grupos={gruposAdministracion(area, general.data === true, pendientes, whatsappActivo())}
       encabezado={<SelectorArea areas={areas} activa={area} />}
       plegado={jarra.get("hope_lateral")?.value === "1"}
       cuenta={{ rol: general.data === true ? "Administración general" : (area?.responsable ?? "Administración"), identificador: user.email, cerrarSesion }}
