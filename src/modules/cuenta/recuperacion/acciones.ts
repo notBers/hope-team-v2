@@ -1,25 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "../../../shared/supabase/server";
 import { sesionDeRecuperacion } from "./sesion";
-import { destinoPorRol, leerCorreo, leerNuevaContrasena, mensajeEnlaceInvalido, origenPermitido, type ErroresContrasena } from "./validacion";
-
-export type EstadoSolicitud = { enviado?: boolean; error?: string; email?: string };
-
-// Pide el correo de recuperación. La respuesta es la misma exista o no la
-// cuenta, y también si Supabase limita los envíos: no revela quién es usuario.
-export async function solicitarRecuperacion(_previo: EstadoSolicitud, form: FormData): Promise<EstadoSolicitud> {
-  const leido = leerCorreo(form);
-  if ("error" in leido) return { error: leido.error, email: String(form.get("email") ?? "") };
-  const cabeceras = await headers();
-  const origen = origenPermitido(process.env, cabeceras.get("x-forwarded-host") ?? cabeceras.get("host"), cabeceras.get("x-forwarded-proto"));
-  if (!origen) return { error: "La recuperación no está disponible en esta dirección. Pide ayuda a la administración." };
-  const supabase = await createSupabaseServerClient();
-  await supabase.auth.resetPasswordForEmail(leido.email, { redirectTo: `${origen}/auth/confirmar` });
-  return { enviado: true };
-}
+import { destinoPorRol, leerNuevaContrasena, mensajeEnlaceInvalido, type ErroresContrasena } from "./validacion";
 
 export type EstadoContrasena = { errores?: ErroresContrasena & { formulario?: string } };
 

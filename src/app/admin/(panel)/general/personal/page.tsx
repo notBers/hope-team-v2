@@ -1,3 +1,4 @@
+import { claveDeCorreo } from "../../../../../modules/correo/config";
 import type { Metadata } from "next";
 import { FormularioAccion } from "../../../../../modules/academia/admin/formulario-accion";
 import { crearEnlaceContrasena } from "../../../../../modules/cuenta/enlace/acciones";
@@ -105,7 +106,7 @@ export default async function PersonalPage() {
 
       <section className="admin-card admin-block" aria-labelledby="invitar">
         <h2 id="invitar">Invitar</h2>
-        <InvitarPersonal accion={invitarPersonal} areas={areas} entrenadores={sinCuenta(personal.entrenadores)} mecanicos={sinCuenta(personal.mecanicos)} />
+        <InvitarPersonal accion={invitarPersonal} areas={areas} entrenadores={sinCuenta(personal.entrenadores)} mecanicos={sinCuenta(personal.mecanicos)} clave={claveDeCorreo(process.env)} />
       </section>
 
       <Fichas titulo="Entrenadores" fichas={personal.entrenadores} vacio="Todavía no hay entrenadores." />

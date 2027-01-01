@@ -1,3 +1,4 @@
+import { claveDeCorreo } from "../../../../../modules/correo/config";
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -73,7 +74,7 @@ export default async function MecanicosPage() {
                         {!m.user_id ? (
                           <details>
                             <summary>Invitar a la aplicación</summary>
-                            <InvitarMecanico id={m.id} nombre={m.nombre} />
+                            <InvitarMecanico id={m.id} nombre={m.nombre} clave={claveDeCorreo(process.env)} />
                           </details>
                         ) : null}
                         <details>

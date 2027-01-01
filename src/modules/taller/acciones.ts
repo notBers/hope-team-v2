@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { createPrivilegedSupabaseClient } from "../../shared/supabase/privileged";
 import { createSupabaseServerClient } from "../../shared/supabase/server";
@@ -9,6 +10,8 @@ import type { EstadoFormulario } from "../academia/admin/acciones";
 import { esUuid, limpiarTexto, mensajeDeError, type Resultado } from "../academia/admin/validacion";
 import { formatMxn } from "../../shared/format-mxn";
 import { procesarFotoTaller } from "./imagen";
+import { vaciarCola } from "../correo/cola";
+import { correoListo } from "../correo/config";
 import type { Estado, Refaccion } from "./tipos";
 import { bucketTaller, leerBici, leerConceptos, leerFecha, leerTexto, leerUuid, leerVersion, momentos, tiposTrabajo } from "./validacion";
 
@@ -294,13 +297,21 @@ export async function archivarMecanico(id: string, archivar: boolean): Promise<E
   return ok(archivar ? "Ficha archivada." : "Ficha restaurada.");
 }
 
-export type EstadoInvitacionMecanico = { error?: string; enlace?: string };
+export type EstadoInvitacionMecanico = { error?: string; enlace?: string; enviado?: string };
 
 export async function invitarMecanico(fichaId: string, nombre: string, _previo: EstadoInvitacionMecanico, form: FormData): Promise<EstadoInvitacionMecanico> {
   const email = limpiarTexto(form.get("email")).toLowerCase();
   if (!esUuid(fichaId)) return { error: "La ficha no es válida." };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Escribe un correo válido." };
   const supabase = await createSupabaseServerClient();
+  if (form.get("via") === "correo") {
+    const clave = String(form.get("clave") ?? "");
+    if (!correoListo(process.env) || !esUuid(clave)) return { error: "El envío de correos no está activado." };
+    const { error: sinEnviar } = await supabase.rpc("enviar_invitacion_personal", { p_clave: clave, p_email: email, p_personal: { rol: "mecanico", nombre, ficha_id: fichaId } });
+    if (sinEnviar) return { error: mensajeDeError(sinEnviar) };
+    after(() => vaciarCola());
+    return { enviado: email };
+  }
   const { data, error: fallo } = await supabase.rpc("invitar_personal", { p_email: email, p_personal: { rol: "mecanico", nombre, ficha_id: fichaId } });
   if (fallo) return { error: mensajeDeError(fallo) };
   const fila = (Array.isArray(data) ? data[0] : data) as { token?: string } | null;

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatearFecha } from "../../../modules/academia/admin/vigencia";
 import { FormularioInvitacion } from "../../../modules/cuenta/invitacion/formulario-invitacion";
 import { enlaceConFormato } from "../../../modules/cuenta/invitacion/validacion";
+import { correoListo } from "../../../modules/correo/config";
 import { MarcoAcceso } from "../../acceso/marco";
 import { createSupabaseServerClient } from "../../../shared/supabase/server";
 
@@ -43,10 +44,9 @@ export default async function InvitacionPage({ params }: PageProps<"/invitacion/
             <p className="form-alert" role="alert">
               {motivos[consulta.estado === "vigente" ? "no_existe" : consulta.estado]}
             </p>
-            <p className="access-intro">
-              <Link className="back-link" href="/acceso">
-                Ir al acceso
-              </Link>
+            <p className="access-links">
+              {correoListo(process.env) && consulta.estado !== "usada" ? <Link href="/primera-vez">Pedir otro enlace</Link> : null}
+              <Link href="/acceso">Ir a la entrada</Link>
             </p>
           </>
         )}

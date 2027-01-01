@@ -1,10 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import type { CoincidenciaPago } from "../../finanzas/cobros/coincidencias";
 import { hoyEnMexico } from "../../actividad/calendario/fechas";
 import { exigirAdministrador, exigirSesionFamiliar } from "../../cuenta/sesion";
+import { vaciarCola } from "../../correo/cola";
+import { correoListo } from "../../correo/config";
 import { obtenerDatosPersonales } from "../datos-personales";
 import {
   esUuid,
@@ -274,19 +277,28 @@ export async function archivarUbicacion(id: string, archivar: boolean, _previo: 
 export type EstadoInvitar = EstadoFormulario & { enlace?: { token: string; email: string; caduca: string } };
 
 // La base devuelve el enlace secreto una sola vez; la pantalla lo muestra para
-// copiarlo y entregarlo. No se envía correo desde la plataforma.
-async function invitar(form: FormData, llamada: (email: string) => Promise<{ data: unknown; error: { code?: string; message: string } | null }>, rutas: string[]): Promise<EstadoInvitar> {
+// copiarlo y entregarlo. Con el correo activado también puede mandarse.
+type Llamada = (email: string, clave: string) => Promise<{ data: unknown; error: { code?: string; message: string } | null }>;
+async function invitar(form: FormData, llamada: Llamada, enviar: Llamada, rutas: string[]): Promise<EstadoInvitar> {
   const email = leerCorreo(form);
   if ("error" in email) return fallo(email.error, email.campo);
-  const { data, error } = await llamada(email.datos);
+  const clave = String(form.get("clave") ?? "");
+  const porCorreo = form.get("via") === "correo";
+  if (porCorreo && (!correoListo(process.env) || !esUuid(clave))) return fallo("El envío de correos no está activado.");
+  const { data, error } = await (porCorreo ? enviar : llamada)(email.datos, clave);
   if (error) return fallo(mensajeDeError(error));
+  if (porCorreo) {
+    after(() => vaciarCola());
+    for (const ruta of rutas) revalidatePath(ruta);
+    return { ok: `Invitación en camino a ${email.datos}.`, vez: Date.now() };
+  }
   const [creada] = data as { token: string; caduca_en: string }[];
   for (const ruta of rutas) revalidatePath(ruta);
   return { ok: "Invitación creada.", vez: Date.now(), enlace: { token: creada.token, email: email.datos, caduca: creada.caduca_en } };
 }
 
 export async function invitarRepresentante(familiaId: string, _previo: EstadoInvitar, form: FormData): Promise<EstadoInvitar> {
-  return invitar(form, async (email) => rpc("admin_invitar_representante", { p_familia: familiaId, p_email: email }), [
+  return invitar(form, async (email) => rpc("admin_invitar_representante", { p_familia: familiaId, p_email: email }), async (email, clave) => rpc("admin_enviar_invitacion", { p_clave: clave, p_familia: familiaId, p_email: email }), [
     `/admin/familias/${familiaId}`,
     "/admin/familias",
   ]);
@@ -296,6 +308,7 @@ export async function invitarEntrenador(entrenadorId: string, nombre: string, _p
   return invitar(
     form,
     async (email) => rpc("invitar_personal", { p_email: email, p_personal: { rol: "entrenador", nombre, ficha_id: entrenadorId } }),
+    async (email, clave) => rpc("enviar_invitacion_personal", { p_clave: clave, p_email: email, p_personal: { rol: "entrenador", nombre, ficha_id: entrenadorId } }),
     organizacion,
   );
 }

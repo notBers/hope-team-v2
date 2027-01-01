@@ -62,3 +62,10 @@ Una **cuenta** (`familias`) es quien paga: una familia con menores, un adulto so
 - `admin_accesos()`: una fila por cuenta activa con su estado (`con_acceso | invitada | caducada | sin_invitar | sin_correo`).
 - `admin_crear_enlace_contrasena(p_usuario)` → `{token, email, caduca_en}`; `consultar_enlace_contrasena(p_token)`; `usar_enlace_contrasena(p_token, p_password)` cierra las sesiones abiertas. `admin_cambiar_acceso_contacto(p_familia, p_usuario, p_activo)`.
 - `admin_guardar_contacto_cuenta(p_familia, p_correo, p_telefono, p_externa)`. Una cuenta con alumnos no puede ser externa.
+
+## Correos
+- Cola e historial en `correos` (`en_cola | enviando | enviado | fallido | cancelado`). Nadie lee la tabla directamente.
+- Con sesión: `admin_correos()`, `admin_enviar_invitacion(p_clave, p_familia, p_email)`, `enviar_invitacion_personal(p_clave, p_email, p_personal)`, `admin_enviar_contrasena(p_clave, p_usuario)`, `admin_invitar_todos(p_clave, p_recordar)`, `admin_reintentar_correo(p_correo)`, `general_enviar_prueba(p_clave)`.
+- Solo servidor: `servicio_solicitar_correo(p_email, p_origen)`, `servicio_tomar_correo(p_transporte, p_dia, p_mes)`, `servicio_confirmar_correo(p_correo, p_resultado, p_motivo)`.
+- «Por invitar»: tiene correo y nunca tuvo enlace. «Por recordar»: su último enlace tiene 48 horas o más y no ha entrado. Los correos del personal solo los ve la administración general.
+- Los envíos a todos dejan libres 20 correos del tope diario para contraseñas.

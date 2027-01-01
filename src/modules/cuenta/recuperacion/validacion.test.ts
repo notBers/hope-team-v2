@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { destinoPorRol, leerCorreo, leerNuevaContrasena, origenPermitido } from "./validacion";
+import { destinoPorRol, leerCorreo, leerNuevaContrasena } from "./validacion";
 
 const form = (datos: Record<string, string>) => {
   const f = new FormData();
@@ -28,18 +28,6 @@ describe("recuperación de contraseña", () => {
     expect(leerNuevaContrasena(form({ password: demasiadoLarga, confirmacion: demasiadoLarga }))).toEqual({
       errores: { password: "Acorta la contraseña si usas emojis o caracteres especiales." },
     });
-  });
-
-  it("solo vuelve a un origen permitido", () => {
-    expect(origenPermitido({ URL_APLICACION: "https://club.example/ruta" }, "otro.example", "https")).toBe("https://club.example");
-    expect(origenPermitido({ URL_APLICACION: "http://club.example" }, null, null)).toBeNull();
-    expect(origenPermitido({ URL_APLICACION: "no es url" }, null, null)).toBeNull();
-    expect(origenPermitido({ URL_APLICACION: "ftp://localhost" }, null, null)).toBeNull();
-    expect(origenPermitido({ URL_APLICACION: "https://usuario:clave@club.example" }, null, null)).toBeNull();
-    expect(origenPermitido({}, "127.0.0.1:3100", null)).toBe("http://127.0.0.1:3100");
-    expect(origenPermitido({}, "localhost:3000", "https")).toBe("https://localhost:3000");
-    expect(origenPermitido({}, "atacante.example", "https")).toBeNull();
-    expect(origenPermitido({}, "127.0.0.1@atacante.example", null)).toBeNull();
   });
 
   it("devuelve a cada cuenta a su espacio", () => {

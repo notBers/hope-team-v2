@@ -10,7 +10,10 @@
 |---|---|
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Obligatorias, públicas |
 | `SUPABASE_SECRET_KEY` | Obligatoria, solo servidor. La pone el propietario |
-| `CORREO_RECUPERACION=1` y `URL_APLICACION` | Opcionales: recuperación por correo. Exigen un SMTP propio en Supabase Auth |
+| `URL_APLICACION` | Dirección que llevan los enlaces de los correos. Sin ella se usa el dominio de producción de Vercel |
+| `GMAIL_USUARIO`, `GMAIL_CLAVE_APP` | Envío de correos con Gmail. Las pone el propietario |
+| `RESEND_API_KEY`, `RESEND_DOMINIO` | Envío con Resend. Manda sobre Gmail cuando están las dos |
+| `CRON_SECRET` | Protege el repaso diario de la cola de correos (`/api/correo/cola`) |
 | `WHATSAPP_ACTIVO=1` y las `WA_*` | Opcionales: muestran WhatsApp y la cola de envíos |
 
 `DEMO_ACTIVA` es solo para pruebas locales. En producción la ruta de muestras responde 404 aunque exista la variable.
@@ -28,13 +31,15 @@ Las ejecuta la propia base con `pg_cron`; no necesitan secretos ni Vercel.
 
 El cobro respeta la pausa de Administración general, Áreas. Repetirlo no duplica cargos. Revisión: `select * from cron.job_run_details order by start_time desc limit 10`.
 
+Aparte, `vercel.json` repasa una vez al día la cola de correos. Los envíos normales no esperan a esa tarea.
+
 ## Accesos
 - El registro público está cerrado en la base (`altas_solo_por_invitacion`). Las cuentas nacen al aceptar una invitación.
 - Contraseñas: Administración, Accesos crea un enlace de un solo uso (48 horas). La persona puede cambiarla desde su cuenta.
 - Si nadie de la administración general puede entrar, se crea una invitación general por SQL (`invitaciones`, con `personal.general = true`).
 
 ## Crecer
-- **Dominio propio:** comprarlo, añadirlo en Vercel, Settings, Domains, y apuntar el DNS. El dominio `vercel.app` sigue funcionando. Los enlaces usan el dominio desde el que se abre la aplicación.
+- **Dominio propio:** comprarlo, añadirlo en Vercel, Settings, Domains, y apuntar el DNS. El dominio `vercel.app` sigue funcionando. Los pasos completos, con el correo, están en [CORREO.md](CORREO.md).
 - **Base de datos:** Supabase Pro en el mismo proyecto. No hay migración ni corte: añade copias diarias y quita la pausa por inactividad.
 - **Servidor:** Vercel Pro en el mismo equipo. El plan gratuito es para uso no comercial.
 

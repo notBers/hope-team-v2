@@ -66,6 +66,7 @@ export function gruposAdministracion(area: Area | null, general: boolean, p: Pen
         { href: "/admin/general", texto: "Consolidado", icono: "montana", exacto: true },
         { href: "/admin/general/personal", texto: "Personal y permisos", icono: "personal" },
         { href: "/admin/general/areas", texto: "Áreas", icono: "engrane" },
+        { href: "/admin/general/correo", texto: "Correo", icono: "mensaje" },
         { href: "/admin/general/auditoria", texto: "Auditoría", icono: "historial" },
       ],
     });

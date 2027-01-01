@@ -1,8 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { esUuid, limpiarTexto, mensajeDeError } from "../academia/admin/validacion";
 import type { EstadoFormulario } from "../academia/admin/acciones";
+import { vaciarCola } from "../correo/cola";
+import { correoListo } from "../correo/config";
 import { exigirGeneral } from "../cuenta/sesion";
 import { leerInvitacion, leerPermisos } from "./validacion";
 
@@ -31,17 +34,26 @@ export async function guardarAdministrador(usuario: string, _previo: EstadoFormu
   return { ok: "Permisos guardados.", vez: Date.now() };
 }
 
-export type EstadoInvitacion = { error?: string; enlace?: string; email?: string; caduca?: string; vez?: number };
+export type EstadoInvitacion = { error?: string; enlace?: string; email?: string; caduca?: string; enviado?: string; vez?: number };
+
+const mensajeInvitar = (e: { code?: string; message: string }) =>
+  e.code === "42501" ? "Para invitar entrenadores o mecánicos necesitas gestionar su área. Otórgate el permiso primero." : mensajeDeError(e);
 
 export async function invitarPersonal(_previo: EstadoInvitacion, form: FormData): Promise<EstadoInvitacion> {
   const leida = leerInvitacion(form);
   if ("error" in leida) return error(leida.error);
   const { supabase } = await exigirGeneral("/admin/general/personal");
-  const { data, error: fallo } = await supabase.rpc("invitar_personal", { p_email: leida.datos.email, p_personal: leida.datos.personal }).single<{ token: string; caduca_en: string }>();
-  if (fallo) {
-    if (fallo.code === "42501") return error("Para invitar entrenadores o mecánicos necesitas gestionar su área. Otórgate el permiso primero.");
-    return error(mensajeDeError(fallo));
+  if (form.get("via") === "correo") {
+    const clave = String(form.get("clave") ?? "");
+    if (!correoListo(process.env) || !esUuid(clave)) return error("El envío de correos no está activado.");
+    const { error: sinEnviar } = await supabase.rpc("enviar_invitacion_personal", { p_clave: clave, p_email: leida.datos.email, p_personal: leida.datos.personal });
+    if (sinEnviar) return error(mensajeInvitar(sinEnviar));
+    after(() => vaciarCola());
+    revalidatePath("/admin/general/personal");
+    return { enviado: leida.datos.email, vez: Date.now() };
   }
+  const { data, error: fallo } = await supabase.rpc("invitar_personal", { p_email: leida.datos.email, p_personal: leida.datos.personal }).single<{ token: string; caduca_en: string }>();
+  if (fallo) return error(mensajeInvitar(fallo));
   revalidatePath("/admin/general/personal");
   return { enlace: `/invitacion/${data.token}`, email: leida.datos.email, caduca: data.caduca_en, vez: Date.now() };
 }

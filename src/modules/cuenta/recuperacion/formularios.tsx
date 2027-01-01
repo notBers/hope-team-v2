@@ -1,43 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { guardarNuevaContrasena, solicitarRecuperacion, type EstadoContrasena, type EstadoSolicitud } from "./acciones";
-import { maximoContrasena, mensajeSolicitud, minimoContrasena } from "./validacion";
-
-export function FormularioSolicitud() {
-  const [estado, accion, enviando] = useActionState<EstadoSolicitud, FormData>(solicitarRecuperacion, {});
-  if (estado.enviado) {
-    return (
-      <p className="form-ok access-sent" role="status">
-        {mensajeSolicitud}
-      </p>
-    );
-  }
-  return (
-    <form action={accion} className="access-form" aria-label="Recuperar contraseña" noValidate>
-      <div className="field">
-        <label htmlFor="email">Correo electrónico</label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          defaultValue={estado.email}
-          aria-invalid={estado.error ? true : undefined}
-          aria-describedby={estado.error ? "email-error" : undefined}
-        />
-        {estado.error ? (
-          <p id="email-error" className="field-error">
-            {estado.error}
-          </p>
-        ) : null}
-      </div>
-      <button type="submit" className="primary-action" disabled={enviando}>
-        {enviando ? "Enviando…" : "Enviar enlace"}
-      </button>
-    </form>
-  );
-}
+import { guardarNuevaContrasena, type EstadoContrasena } from "./acciones";
+import { maximoContrasena, minimoContrasena } from "./validacion";
 
 export function FormularioNuevaContrasena() {
   const [estado, accion, enviando] = useActionState<EstadoContrasena, FormData>(guardarNuevaContrasena, {});

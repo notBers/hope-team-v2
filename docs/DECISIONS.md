@@ -17,3 +17,5 @@
 15. **WhatsApp y envíos simulados:** ocultos en producción por decisión del propietario, sin borrar el módulo.
 16. **Cobro automático dentro de la base** con `pg_cron`, para no depender de secretos ni del plan de Vercel.
 17. **Ficha del alumno:** incluye apodo, fecha de ingreso, padre, madre, hospital y póliza. La fecha de ingreso solo la cambia la administración. «Ninguna» no cuenta como alerta médica.
+18. **Correo (1 ene 2027):** lo envía la aplicación, no Supabase. Empieza con el Gmail del equipo porque Resend exige un dominio comprobado; cuando exista, Resend toma el relevo por variables. La base decide a quién se escribe, guarda la cola y crea el enlace al momento de enviarlo, así que ningún enlace queda guardado. Un envío interrumpido se marca como fallido y no se repite solo, para no mandar dos.
+19. **Primera vez y contraseña olvidada** responden siempre lo mismo para no revelar quién tiene cuenta. Por correo: 1 por minuto, 3 por hora y 6 al día.

@@ -91,7 +91,7 @@ test.describe("Accesibilidad y adaptación", () => {
         const errores: string[] = [];
         page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
         page.on("pageerror", (e) => errores.push(e.message));
-        for (const ruta of ["/acceso", "/recuperar"]) await revisar(page, ruta, ancho);
+        for (const ruta of ["/acceso", "/recuperar", "/primera-vez"]) await revisar(page, ruta, ancho);
         await revisarFoco(page, "/acceso");
         expect(errores).toEqual([]);
       });

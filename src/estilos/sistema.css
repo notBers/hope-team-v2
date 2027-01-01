@@ -252,3 +252,21 @@ p > .estado-tag:not(:first-child) { margin-inline-start: 12px; }
 .crear-enlace:has(.invitation-link) { flex: 1 1 100%; }
 .access-pasos { display: grid; gap: 10px; margin: 0 0 20px; padding-inline-start: 22px; list-style: decimal; }
 .cuenta-contrasena { color: var(--tenue); font-size: 13px; line-height: 20px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ===== Correo ===== */
+.acceso-botones { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; min-width: 0; }
+.acceso-botones:has(.invitation-link, .form-alert, .form-ok) { flex: 1 1 100%; }
+.boton-correo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.boton-correo :is(.form-ok, .form-alert) { padding: 7px 12px; font-size: 14px; }
+.envio-todos { display: grid; gap: 12px; margin: 16px 0 20px; }
+.envio-todos + .aviso-alerta { margin: 0 0 20px; }
+.access-links { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.access-sent p { margin: 0; }
+.access-sent p + p { margin-top: 8px; }
+.datos-correo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 24px; margin: 14px 0 20px; }
+.datos-correo dt { color: var(--tenue); font-size: 13px; }
+.datos-correo dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.registros-dns { margin: 12px 0 16px; }
+.envio-todos .admin-notice p { margin: 0 0 12px; }
+.access-sent p { font-weight: 450; }
+.boton-correo + .field-help { margin: 10px 0 0; }

@@ -4,6 +4,7 @@ import { usarEnlaceContrasena } from "../../../modules/cuenta/enlace/acciones";
 import { FormularioContrasena } from "../../../modules/cuenta/enlace/formulario-contrasena";
 import { enlaceConFormato } from "../../../modules/cuenta/invitacion/validacion";
 import { createSupabaseServerClient } from "../../../shared/supabase/server";
+import { correoListo } from "../../../modules/correo/config";
 import { MarcoAcceso } from "../../acceso/marco";
 
 export const metadata: Metadata = { title: "Contraseña nueva", referrer: "no-referrer", robots: { index: false } };
@@ -39,6 +40,7 @@ export default async function ContrasenaConEnlacePage({ params }: PageProps<"/co
             {motivos[consulta.estado] ?? motivos.no_existe}
           </p>
           <p className="access-links">
+            {correoListo(process.env) ? <Link href="/recuperar">Pedir otro enlace</Link> : null}
             <Link href="/acceso">Ir a la entrada</Link>
           </p>
         </>

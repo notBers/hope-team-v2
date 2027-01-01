@@ -1,3 +1,4 @@
+import { claveDeCorreo } from "../../../../../modules/correo/config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -172,7 +173,7 @@ export default async function CuentaAdminPage({ params, searchParams }: PageProp
       <section className="seccion" aria-labelledby="invitaciones-titulo">
         <h2 id="invitaciones-titulo">Invitaciones</h2>
         {cuenta.archivada ? <p className="muted">La cuenta está archivada: no admite invitaciones.</p> : null}
-        {editable ? <FormularioInvitar accion={invitarRepresentante.bind(null, cuenta.id)} correo={cuenta.representantes.length === 0 ? (cuenta.correo ?? undefined) : undefined} /> : null}
+        {editable ? <FormularioInvitar accion={invitarRepresentante.bind(null, cuenta.id)} correo={cuenta.representantes.length === 0 ? (cuenta.correo ?? undefined) : undefined} clave={claveDeCorreo(process.env)} /> : null}
         {cuenta.invitaciones.length === 0 ? (
           <p className="empty-note">Sin invitaciones.</p>
         ) : (

@@ -1,3 +1,4 @@
+import { claveDeCorreo } from "../../../../modules/correo/config";
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -152,7 +153,7 @@ export default async function OrganizacionPage() {
                             </fieldset>
                           </FormularioAccion>
                           {!e.con_acceso ? (
-                            <FormularioInvitar accion={invitarEntrenador.bind(null, e.id, e.nombre)} etiqueta="Correo para invitarlo" id={`entrenador-${e.id}`} />
+                            <FormularioInvitar accion={invitarEntrenador.bind(null, e.id, e.nombre)} etiqueta="Correo para invitarlo" id={`entrenador-${e.id}`} clave={claveDeCorreo(process.env)} />
                           ) : null}
                         </>
                       ) : null}

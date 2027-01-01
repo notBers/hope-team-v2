@@ -111,6 +111,9 @@ test.describe("Rider", () => {
   test("con adeudo vencido en el equipo, el equipo no le agrega cargos", async ({ como }) => {
     const page = await como("zamora");
     const id = familiaDe("Familia Zamora Gil");
+    // Los primeros días del mes las mensualidades de muestra todavía no vencen: un cargo pasa al año anterior.
+    sql(`update public.cargos set periodo_desde = periodo_desde - 365, periodo_hasta = periodo_hasta - 365, vence_el = vence_el - 365
+      where id in (select cargo_id from privado.estado_destinos('${id}', '${EQUIPO}', null, null) where estado = 'vigente')`);
     const antes = pendiente(id, EQUIPO);
     const tarjeta = await pedirServicio(page, "Comida de ruta");
     await expect(tarjeta.getByRole("alert")).toContainText("adeudo vencido");

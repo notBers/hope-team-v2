@@ -12,11 +12,13 @@ export function InvitarPersonal({
   areas,
   entrenadores,
   mecanicos,
+  clave,
 }: {
   accion: (previo: EstadoInvitacion, form: FormData) => Promise<EstadoInvitacion>;
   areas: { id: string; nombre: string }[];
   entrenadores: Ficha[];
   mecanicos: Ficha[];
+  clave?: string;
 }) {
   const [estado, ejecutar, pendiente] = useActionState<EstadoInvitacion, FormData>(accion, {});
   const [rol, setRol] = useState("administrador");
@@ -24,7 +26,7 @@ export function InvitarPersonal({
 
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const datos = new FormData(e.currentTarget);
+    const datos = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
     startTransition(() => ejecutar(datos));
   }
 
@@ -70,12 +72,25 @@ export function InvitarPersonal({
           </div>
         ) : null}
         <div className="admin-form-actions">
-          <button type="submit" className="primary-action admin-button" disabled={pendiente}>
-            {pendiente ? "Creando…" : "Crear invitación"}
+          {clave ? (
+            <>
+              <input type="hidden" name="clave" value={clave} />
+              <button type="submit" name="via" value="correo" className="primary-action admin-button" disabled={pendiente}>
+                Enviar invitación
+              </button>
+            </>
+          ) : null}
+          <button type="submit" className={`${clave ? "secondary" : "primary"}-action admin-button`} disabled={pendiente}>
+            {pendiente ? "Creando…" : (clave ? "Crear enlace" : "Crear invitación")}
           </button>
           {estado.error ? (
             <p className="form-alert" role="alert">
               {estado.error}
+            </p>
+          ) : null}
+          {estado.enviado && !pendiente ? (
+            <p className="form-ok" role="status">
+              Invitación en camino a {estado.enviado}.
             </p>
           ) : null}
         </div>

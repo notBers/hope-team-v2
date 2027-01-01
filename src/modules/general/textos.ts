@@ -9,6 +9,7 @@ export const textoEntidad: Record<string, string> = {
   beneficio: "Beneficio",
   cargo: "Cargo",
   categoria: "Categoría",
+  correo: "Correos",
   cuenta_financiera: "Cuenta de dinero",
   documento: "Documento",
   emision: "Cobro automático",
@@ -38,6 +39,10 @@ export const textoEntidad: Record<string, string> = {
 };
 
 const textoAccion: Record<string, string> = {
+  enviar_enlace_contrasena: "Envió un enlace de contraseña por correo",
+  enviar_invitacion: "Envió la invitación por correo",
+  invitar_a_todos: "Invitó a todos por correo",
+  recordar_a_todos: "Recordó a los que faltan",
   aceptar_invitacion: "Aceptó su invitación",
   actualizar_datos: "Actualizó datos",
   ampliar_lote: "Amplió el lote",
