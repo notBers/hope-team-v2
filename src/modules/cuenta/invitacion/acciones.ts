@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "../../../shared/supabase/server";
+import { inicioDe } from "../acceso/credenciales";
+import { espaciosDe } from "../acceso/espacios";
 import { enlaceConFormato, validarContrasenaNueva, type ErroresContrasena } from "./validacion";
 
 export type EstadoAceptacion = { errores?: ErroresContrasena };
@@ -22,5 +24,5 @@ export async function aceptarInvitacion(token: string, _previo: EstadoAceptacion
   }
   const acceso = await supabase.auth.signInWithPassword({ email: email as string, password: resultado.datos.password });
   if (acceso.error) redirect("/acceso");
-  redirect("/portal/inicio");
+  redirect(inicioDe[(await espaciosDe(supabase))[0]]);
 }

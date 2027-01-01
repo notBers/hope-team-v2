@@ -66,3 +66,9 @@ test("nadie se registra por su cuenta", async ({ request }) => {
   const respuesta = await request.get("/contrasena/enlace-inventado");
   expect(await respuesta.text()).toContain("No reconocemos este enlace");
 });
+
+test("la administración no entra a la vista de familia", async ({ como }) => {
+  const page = await como("general");
+  await page.goto("/portal/pagos");
+  await expect(page).toHaveURL(/\/admin(\?|$)/);
+});

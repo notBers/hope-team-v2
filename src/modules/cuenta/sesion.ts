@@ -13,6 +13,11 @@ const sesionActual = cache(async () => {
 export async function exigirSesionFamiliar(rutaActual: string) {
   const { supabase, data } = await sesionActual();
   if (!data.user) redirect(`/acceso?siguiente=${encodeURIComponent(rutaActual)}`);
+  // La administración puede leer todas las cuentas: en la vista de familia vería
+  // las de otros como propias. Su espacio es el panel.
+  const { data: esAdministrador, error } = await supabase.rpc("es_administrador");
+  if (error) throw new Error(`No se pudo comprobar el permiso: ${error.message}`);
+  if (esAdministrador === true) redirect("/admin");
   return { supabase, user: data.user };
 }
 

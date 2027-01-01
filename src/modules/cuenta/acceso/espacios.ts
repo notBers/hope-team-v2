@@ -9,7 +9,8 @@ export async function espaciosDe(supabase: SupabaseClient): Promise<Espacio[]> {
   if (admin.data === true) espacios.push("admin");
   if (entrenador.data === true) espacios.push("entrenador");
   if (mecanico.data === true) espacios.push("mecanico");
-  // El portal queda al final: una persona del equipo también puede tener su cuenta de rider.
-  espacios.push("portal");
+  // El portal queda al final: un entrenador o mecánico también puede ser rider.
+  // La administración no lo usa: ver exigirSesionFamiliar.
+  if (admin.data !== true) espacios.push("portal");
   return espacios;
 }
